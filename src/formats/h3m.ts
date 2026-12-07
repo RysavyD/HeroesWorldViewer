@@ -1,0 +1,644 @@
+import { BinReader } from './binreader.ts';
+import type { Hero, MapObject, ObjectTemplate, Tile, World } from '../model/world.ts';
+
+/**
+ * Heroes III map (.h3m, gzip-decompressed) parser.
+ * Supports RoE / AB / SoD (and WoG, which uses the SoD layout). HotA is detected but not supported yet.
+ * Layout follows VCMI's CMapLoaderH3M; only what the viewer needs is kept, the rest is skipped.
+ */
+
+export const H3M_VERSION = { RoE: 0x0e, AB: 0x15, SoD: 0x1c, HotA: 0x20, WoG: 0x33 } as const;
+
+/** Object class ids used while parsing object bodies (subset of VCMI Obj enum). */
+export const OBJ = {
+  ARTIFACT: 5,
+  PANDORAS_BOX: 6,
+  CREATURE_GENERATOR1: 17,
+  CREATURE_GENERATOR2: 18,
+  CREATURE_GENERATOR3: 19,
+  CREATURE_GENERATOR4: 20,
+  EVENT: 26,
+  GARRISON: 33,
+  HERO: 34,
+  GRAIL: 36,
+  LIGHTHOUSE: 42,
+  MINE: 53,
+  MONSTER: 54,
+  OCEAN_BOTTLE: 59,
+  PRISON: 62,
+  RANDOM_ART: 65,
+  RANDOM_TREASURE_ART: 66,
+  RANDOM_MINOR_ART: 67,
+  RANDOM_MAJOR_ART: 68,
+  RANDOM_RELIC_ART: 69,
+  RANDOM_HERO: 70,
+  RANDOM_MONSTER: 71,
+  RANDOM_MONSTER_L1: 72,
+  RANDOM_MONSTER_L2: 73,
+  RANDOM_MONSTER_L3: 74,
+  RANDOM_MONSTER_L4: 75,
+  RANDOM_RESOURCE: 76,
+  RANDOM_TOWN: 77,
+  RESOURCE: 79,
+  SCHOLAR: 81,
+  SEER_HUT: 83,
+  SHIPYARD: 87,
+  SHRINE_1: 88,
+  SHRINE_2: 89,
+  SHRINE_3: 90,
+  SIGN: 91,
+  SPELL_SCROLL: 93,
+  TOWN: 98,
+  WITCH_HUT: 113,
+  RANDOM_MONSTER_L5: 162,
+  RANDOM_MONSTER_L6: 163,
+  RANDOM_MONSTER_L7: 164,
+  HERO_PLACEHOLDER: 214,
+  QUEST_GUARD: 215,
+  RANDOM_DWELLING: 216,
+  RANDOM_DWELLING_LVL: 217,
+  RANDOM_DWELLING_FACTION: 218,
+  GARRISON2: 219,
+  ABANDONED_MINE: 220,
+} as const;
+
+export interface H3mHeader {
+  version: number;
+  size: number;
+  levels: number;
+  name: string;
+  description: string;
+}
+
+class H3mParser {
+  private r: BinReader;
+  private v = 0;
+  readonly notes: string[] = [];
+
+  constructor(data: Uint8Array) {
+    this.r = new BinReader(data);
+  }
+
+  private get isAB() {
+    return this.v >= H3M_VERSION.AB;
+  }
+  private get isSoD() {
+    return this.v >= H3M_VERSION.SoD;
+  }
+
+  parse(): World {
+    const header = this.header();
+    this.players();
+    this.victoryLoss();
+    this.teams();
+    this.allowedHeroes();
+    this.disposedHeroes();
+    this.r.skip(31);
+    this.allowedArtifactsSpellsSkills();
+    this.rumors();
+    this.predefinedHeroes();
+    const tiles = this.tiles(header.size, header.levels);
+    const templates = this.templates();
+    const { objects, heroes } = this.objects(templates);
+    return {
+      source: 'h3m',
+      name: header.name,
+      size: header.size,
+      levels: header.levels,
+      tiles,
+      objects,
+      heroes,
+      notes: this.notes,
+    };
+  }
+
+  header(): H3mHeader {
+    const r = this.r;
+    this.v = r.u32();
+    const known: number[] = Object.values(H3M_VERSION);
+    if (!known.includes(this.v)) throw new Error(`Unknown h3m version 0x${this.v.toString(16)}`);
+    if (this.v === H3M_VERSION.HotA) throw new Error('HotA maps are not supported yet');
+    r.u8(); // areAnyPlayers
+    const size = r.u32();
+    const levels = r.bool() ? 2 : 1;
+    const name = r.str();
+    const description = r.str();
+    r.u8(); // difficulty
+    if (this.isAB) r.u8(); // hero level limit
+    return { version: this.v, size, levels, name, description };
+  }
+
+  private players(): void {
+    const r = this.r;
+    for (let p = 0; p < 8; p++) {
+      const human = r.bool();
+      const ai = r.bool();
+      if (!human && !ai) {
+        r.skip(this.isSoD ? 13 : this.isAB ? 12 : 6);
+        continue;
+      }
+      r.u8(); // AI tactic
+      if (this.isSoD) r.u8(); // allowed factions selectable
+      if (this.isAB) r.u16();
+      else r.u8(); // allowed factions
+      r.u8(); // is faction random
+      const hasMainTown = r.bool();
+      if (hasMainTown) {
+        if (this.isAB) r.skip(2); // generate hero at main town, generate hero
+        r.skip(3); // position
+      }
+      r.u8(); // has random hero
+      const mainHero = r.u8();
+      if (mainHero !== 0xff) {
+        r.u8(); // portrait
+        r.str();
+      }
+      if (this.isAB) {
+        r.u8(); // power placeholders
+        const n = r.u8();
+        r.skip(3);
+        for (let i = 0; i < n; i++) {
+          r.u8();
+          r.str();
+        }
+      }
+    }
+  }
+
+  private victoryLoss(): void {
+    const r = this.r;
+    const vic = r.u8();
+    if (vic !== 0xff) {
+      r.skip(2); // allow normal victory, applies to AI
+      switch (vic) {
+        case 0: // artifact
+          this.isAB ? r.u16() : r.u8();
+          break;
+        case 1: // gather troop
+          this.isAB ? r.u16() : r.u8();
+          r.u32();
+          break;
+        case 2: // gather resource
+          r.u8();
+          r.u32();
+          break;
+        case 3: // build city
+          r.skip(5);
+          break;
+        case 4: // grail
+        case 5: // beat hero
+        case 6: // capture city
+        case 7: // beat monster
+          r.skip(3);
+          break;
+        case 8:
+        case 9:
+          break;
+        case 10: // transport artifact
+          r.u8();
+          r.skip(3);
+          break;
+        default:
+          throw new Error(`Unknown victory condition ${vic}`);
+      }
+    }
+    const loss = r.u8();
+    if (loss === 0 || loss === 1) r.skip(3);
+    else if (loss === 2) r.u16();
+  }
+
+  private teams(): void {
+    if (this.r.u8() > 0) this.r.skip(8);
+  }
+
+  private allowedHeroes(): void {
+    this.r.skip(this.isAB ? 20 : 16);
+    if (this.isAB) {
+      const n = this.r.u32();
+      this.r.skip(n);
+    }
+  }
+
+  private disposedHeroes(): void {
+    if (!this.isSoD) return;
+    const n = this.r.u8();
+    for (let i = 0; i < n; i++) {
+      this.r.skip(2);
+      this.r.str();
+      this.r.u8();
+    }
+  }
+
+  private allowedArtifactsSpellsSkills(): void {
+    if (this.isAB) this.r.skip(this.isSoD ? 18 : 17);
+    if (this.isSoD) this.r.skip(9 + 4);
+  }
+
+  private rumors(): void {
+    const n = this.r.u32();
+    for (let i = 0; i < n; i++) {
+      this.r.str();
+      this.r.str();
+    }
+  }
+
+  private predefinedHeroes(): void {
+    if (!this.isSoD) return;
+    const r = this.r;
+    for (let h = 0; h < 156; h++) {
+      if (!r.bool()) continue;
+      if (r.bool()) r.u32(); // experience
+      if (r.bool()) r.skip(r.u32() * 2); // secondary skills
+      this.heroArtifacts();
+      if (r.bool()) r.str(); // biography
+      r.u8(); // gender
+      if (r.bool()) r.skip(9); // spells
+      if (r.bool()) r.skip(4); // primary skills
+    }
+  }
+
+  private artId(): void {
+    this.isAB ? this.r.u16() : this.r.u8();
+  }
+
+  private heroArtifacts(): void {
+    const r = this.r;
+    if (!r.bool()) return;
+    for (let i = 0; i < 16; i++) this.artId();
+    if (this.isSoD) this.artId(); // MACH4 (catapult)
+    this.artId(); // spellbook
+    if (this.isAB) this.artId(); // MISC5
+    else r.skip(1);
+    const n = r.u16();
+    for (let i = 0; i < n; i++) this.artId();
+  }
+
+  private creatureSet(n: number): void {
+    for (let i = 0; i < n; i++) {
+      this.isAB ? this.r.u16() : this.r.u8();
+      this.r.u16();
+    }
+  }
+
+  tiles(size: number, levels: number): Tile[][] {
+    const r = this.r;
+    const out: Tile[][] = [];
+    for (let z = 0; z < levels; z++) {
+      const level: Tile[] = new Array(size * size);
+      for (let i = 0; i < size * size; i++) {
+        level[i] = {
+          terrain: r.u8(),
+          terrainFrame: r.u8(),
+          river: r.u8(),
+          riverFrame: r.u8(),
+          road: r.u8(),
+          roadFrame: r.u8(),
+          mirror: r.u8(),
+        };
+      }
+      out.push(level);
+    }
+    return out;
+  }
+
+  templates(): ObjectTemplate[] {
+    const r = this.r;
+    const n = r.u32();
+    const out: ObjectTemplate[] = [];
+    for (let i = 0; i < n; i++) {
+      const defName = r.str(255);
+      const passable = r.bytes(6).slice();
+      const visitable = r.bytes(6).slice();
+      r.u16(); // allowed terrains
+      r.u16(); // editor group
+      const objClass = r.u32();
+      const objSubclass = r.u32();
+      r.u8(); // editor menu type
+      const printPriority = r.u8();
+      r.skip(16);
+      out.push({ defName, passable, visitable, objClass, objSubclass, printPriority });
+    }
+    return out;
+  }
+
+  objects(templates: ObjectTemplate[]): { objects: MapObject[]; heroes: Hero[] } {
+    const r = this.r;
+    const n = r.u32();
+    const objects: MapObject[] = [];
+    const heroes: Hero[] = [];
+    for (let i = 0; i < n; i++) {
+      const x = r.u8();
+      const y = r.u8();
+      const z = r.u8();
+      const tIdx = r.u32();
+      r.skip(5);
+      const template = templates[tIdx];
+      if (!template) throw new Error(`Object ${i} references missing template ${tIdx}`);
+      const obj: MapObject = { x, y, z, template };
+      try {
+        const hero = this.objectBody(template);
+        if (hero && template.objClass !== OBJ.PRISON) {
+          // Hero sprite anchor is one tile right of the tile the hero stands on.
+          heroes.push({ ...hero, x: x - 1, y, z });
+        }
+      } catch (err) {
+        this.notes.push(`Parsování objektů přerušeno u #${i}/${n} (${template.defName}, třída ${template.objClass}): ${(err as Error).message}`);
+        objects.push(obj);
+        break;
+      }
+      objects.push(obj);
+    }
+    return { objects, heroes };
+  }
+
+  private messageAndGuards(): void {
+    const r = this.r;
+    if (r.bool()) {
+      r.str();
+      if (r.bool()) this.creatureSet(7);
+      r.skip(4);
+    }
+  }
+
+  private rewardsBox(): void {
+    const r = this.r;
+    r.u32(); // exp
+    r.i32(); // mana
+    r.i8(); // morale
+    r.i8(); // luck
+    r.skip(7 * 4); // resources
+    r.skip(4); // primary
+    r.skip(r.u8() * 2); // secondary
+    const arts = r.u8();
+    for (let i = 0; i < arts; i++) this.artId();
+    r.skip(r.u8()); // spells
+    this.creatureSet(r.u8());
+    r.skip(8);
+  }
+
+  private quest(): number {
+    const r = this.r;
+    const type = r.u8();
+    switch (type) {
+      case 0:
+        return 0;
+      case 1:
+      case 3:
+      case 4:
+        r.u32();
+        break;
+      case 2:
+        r.skip(4);
+        break;
+      case 5:
+        r.skip(r.u8() * 2);
+        break;
+      case 6:
+        r.skip(r.u8() * 4);
+        break;
+      case 7:
+        r.skip(7 * 4);
+        break;
+      case 8:
+      case 9:
+        r.u8();
+        break;
+      default:
+        throw new Error(`Unknown quest type ${type}`);
+    }
+    r.u32(); // deadline
+    r.str();
+    r.str();
+    r.str();
+    return type;
+  }
+
+  private seerHut(): void {
+    const r = this.r;
+    let mission: number;
+    if (this.isAB) mission = this.quest();
+    else mission = r.u8() !== 0xff ? 5 : 0;
+    if (mission === 0) {
+      r.skip(3);
+      return;
+    }
+    const reward = r.u8();
+    switch (reward) {
+      case 0:
+        break;
+      case 1:
+      case 2:
+        r.u32();
+        break;
+      case 3:
+      case 4:
+        r.u8();
+        break;
+      case 5:
+        r.u8();
+        r.u32();
+        break;
+      case 6:
+      case 7:
+        r.skip(2);
+        break;
+      case 8:
+        this.artId();
+        break;
+      case 9:
+        r.u8();
+        break;
+      case 10:
+        this.isAB ? r.u16() : r.u8();
+        r.u16();
+        break;
+      default:
+        throw new Error(`Unknown seer reward ${reward}`);
+    }
+    r.skip(2);
+  }
+
+  private hero(): Hero {
+    const r = this.r;
+    if (this.isAB) r.u32(); // identifier
+    const owner = r.u8();
+    const heroType = r.u8();
+    let name = '';
+    if (r.bool()) name = r.str();
+    if (this.isSoD) {
+      if (r.bool()) r.u32();
+    } else r.u32();
+    if (r.bool()) r.u8(); // portrait
+    if (r.bool()) r.skip(r.u32() * 2);
+    if (r.bool()) this.creatureSet(7);
+    r.u8(); // formation
+    this.heroArtifacts();
+    r.u8(); // patrol radius
+    if (this.isAB) {
+      if (r.bool()) r.str();
+      r.u8(); // gender
+    }
+    if (this.isSoD) {
+      if (r.bool()) r.skip(9);
+    } else if (this.isAB) r.u8();
+    if (this.isSoD && r.bool()) r.skip(4);
+    r.skip(16);
+    return { name: name || `Hrdina #${heroType === 0xff ? '?' : heroType}`, x: 0, y: 0, z: 0, owner, heroType };
+  }
+
+  private town(): void {
+    const r = this.r;
+    if (this.isAB) r.u32();
+    r.u8(); // owner
+    if (r.bool()) r.str();
+    if (r.bool()) this.creatureSet(7);
+    r.u8(); // formation
+    if (r.bool()) r.skip(12);
+    else r.u8(); // has fort
+    if (this.isAB) r.skip(9);
+    r.skip(9);
+    const events = r.u32();
+    for (let i = 0; i < events; i++) {
+      r.str();
+      r.str();
+      r.skip(7 * 4);
+      r.u8(); // players
+      if (this.isSoD) r.u8(); // human affected
+      r.u8(); // computer affected
+      r.u16(); // first occurrence
+      r.u8(); // next occurrence
+      r.skip(17);
+      r.skip(6); // buildings
+      r.skip(7 * 2); // creatures
+      r.skip(4);
+    }
+    if (this.isSoD) r.u8(); // alignment
+    r.skip(3);
+  }
+
+  /** Reads the type-specific object data. Returns hero info for hero objects. */
+  private objectBody(t: ObjectTemplate): Hero | undefined {
+    const r = this.r;
+    switch (t.objClass) {
+      case OBJ.EVENT:
+        this.messageAndGuards();
+        this.rewardsBox();
+        r.skip(3 + 4); // available for, computer activate, remove after visit, junk
+        return;
+      case OBJ.HERO:
+      case OBJ.RANDOM_HERO:
+      case OBJ.PRISON:
+        return this.hero();
+      case OBJ.MONSTER:
+      case OBJ.RANDOM_MONSTER:
+      case OBJ.RANDOM_MONSTER_L1:
+      case OBJ.RANDOM_MONSTER_L2:
+      case OBJ.RANDOM_MONSTER_L3:
+      case OBJ.RANDOM_MONSTER_L4:
+      case OBJ.RANDOM_MONSTER_L5:
+      case OBJ.RANDOM_MONSTER_L6:
+      case OBJ.RANDOM_MONSTER_L7:
+        if (this.isAB) r.u32();
+        r.u16(); // count
+        r.u8(); // character
+        if (r.bool()) {
+          r.str();
+          r.skip(7 * 4);
+          this.artId();
+        }
+        r.skip(2 + 2); // never flees, not growing, junk
+        return;
+      case OBJ.OCEAN_BOTTLE:
+      case OBJ.SIGN:
+        r.str();
+        r.skip(4);
+        return;
+      case OBJ.SEER_HUT:
+        this.seerHut();
+        return;
+      case OBJ.WITCH_HUT:
+        if (this.isAB) r.skip(4);
+        return;
+      case OBJ.SCHOLAR:
+        r.skip(2 + 6);
+        return;
+      case OBJ.GARRISON:
+      case OBJ.GARRISON2:
+        r.u8();
+        r.skip(3);
+        this.creatureSet(7);
+        if (this.isAB) r.u8();
+        r.skip(8);
+        return;
+      case OBJ.ARTIFACT:
+      case OBJ.RANDOM_ART:
+      case OBJ.RANDOM_TREASURE_ART:
+      case OBJ.RANDOM_MINOR_ART:
+      case OBJ.RANDOM_MAJOR_ART:
+      case OBJ.RANDOM_RELIC_ART:
+      case OBJ.SPELL_SCROLL:
+        this.messageAndGuards();
+        if (t.objClass === OBJ.SPELL_SCROLL) r.u32();
+        return;
+      case OBJ.RANDOM_RESOURCE:
+      case OBJ.RESOURCE:
+        this.messageAndGuards();
+        r.u32();
+        r.skip(4);
+        return;
+      case OBJ.RANDOM_TOWN:
+      case OBJ.TOWN:
+        this.town();
+        return;
+      case OBJ.MINE:
+      case OBJ.ABANDONED_MINE:
+      case OBJ.CREATURE_GENERATOR1:
+      case OBJ.CREATURE_GENERATOR2:
+      case OBJ.CREATURE_GENERATOR3:
+      case OBJ.CREATURE_GENERATOR4:
+      case OBJ.SHIPYARD:
+      case OBJ.LIGHTHOUSE:
+        r.skip(4);
+        return;
+      case OBJ.SHRINE_1:
+      case OBJ.SHRINE_2:
+      case OBJ.SHRINE_3:
+        r.skip(4);
+        return;
+      case OBJ.PANDORAS_BOX:
+        this.messageAndGuards();
+        this.rewardsBox();
+        return;
+      case OBJ.GRAIL:
+        r.u32();
+        return;
+      case OBJ.RANDOM_DWELLING:
+      case OBJ.RANDOM_DWELLING_LVL:
+      case OBJ.RANDOM_DWELLING_FACTION: {
+        r.u32(); // owner
+        if (t.objClass !== OBJ.RANDOM_DWELLING_FACTION) {
+          if (r.u32() === 0) r.u16();
+        }
+        if (t.objClass !== OBJ.RANDOM_DWELLING_LVL) r.skip(2);
+        return;
+      }
+      case OBJ.QUEST_GUARD:
+        this.quest();
+        return;
+      case OBJ.HERO_PLACEHOLDER:
+        r.u8();
+        if (r.u8() === 0xff) r.u8();
+        return;
+      default:
+        return;
+    }
+  }
+}
+
+export function parseH3m(data: Uint8Array): World {
+  return new H3mParser(data).parse();
+}
+
+export function isH3mVersion(v: number): boolean {
+  return (Object.values(H3M_VERSION) as number[]).includes(v);
+}

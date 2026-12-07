@@ -1,0 +1,142 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  --bg: #17130f;
+  --panel: #231c15;
+  --gold: #e0c070;
+  --text: #e8e0d0;
+  --muted: #a09480;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#panel {
+  width: 320px;
+  flex: none;
+  overflow-y: auto;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-right: 2px solid #5a4528;
+}
+
+h1 {
+  font-size: 18px;
+  color: var(--gold);
+  margin: 4px 0 12px;
+}
+
+h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+  margin: 16px 0 6px;
+}
+
+h2 small {
+  text-transform: none;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+.hint {
+  color: var(--muted);
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+code {
+  color: var(--text);
+}
+
+input[type='file'],
+select,
+button {
+  width: 100%;
+  margin: 4px 0;
+}
+
+button {
+  padding: 6px;
+  background: #5a4528;
+  color: var(--text);
+  border: 1px solid #8a6a38;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+label {
+  display: block;
+  margin: 6px 0;
+}
+
+label input[type='range'] {
+  width: 150px;
+  vertical-align: middle;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#notes {
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#view {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+#view canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+#hud:empty {
+  display: none;
+}
+
+#empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
+}

@@ -1,0 +1,29 @@
+# Stav projektu
+
+Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
+
+## Hotovo
+
+- 2026-12-07 — Kostra aplikace (Vite + TypeScript + Three.js), testy (vitest, syntetická data).
+  - Čtení LOD archivů a DEF spritů (formáty 0–3, stíny).
+  - Parser `.h3m` map RoE/AB/SoD (terén, šablony, objekty, hrdinové).
+  - Heuristické čtení savegamu (hlavička, dlaždice, pole hrdinů) — **neověřeno na skutečném savu**.
+  - Spojení savu s původní mapou (objekty z mapy, terén a hrdinové ze savu).
+  - 360° pohled: zem jako canvas textura (terén, řeky, cesty, ploché objekty), objekty jako billboardy,
+    obloha, mlha, rozhlížení myší a šipkami, zoom kolečkem, kompas.
+  - Export equirectangular PNG (2048–8192 px), střed = aktuální směr pohledu.
+  - Demo svět se zástupnou grafikou (funguje bez herních souborů).
+
+## Další kroky
+
+1. Otestovat se skutečnými soubory: `H3sprite.lod` + `.h3m` mapa (ověřit DEF dekodér, kotvy objektů, cesty/řeky).
+2. Průzkum skutečného `.GM1` savu podle `docs/SAVEGAME_FORMAT.md` a úprava `h3save.ts`.
+3. Animace vlajek / barvy hráčů na objektech (paleta indexy hráčských barev).
+4. Pamatovat si vybranou složku hry (File System Access API + IndexedDB).
+5. XMP metadata v PNG (GPano), aby export poznaly 360° prohlížeče (Facebook, Google Photos).
+6. HotA mapy (`.h3m` verze 0x20), později HoMM2 (`.MP2`, `.SAV`).
+
+## Známá omezení
+
+- Billboardy jsou svislé ploché sprity z pohledu shora → budovy působí jako kulisy.
+- Objekty sebrané během hry se zobrazují, dokud neumíme číst seznam objektů ze savu.

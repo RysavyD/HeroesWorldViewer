@@ -1,0 +1,43 @@
+# dependencies & build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Game assets and savegames are copyrighted / private - NEVER commit them.
+# Put your own files into ./local/ (ignored) or anywhere outside the repo.
+local/
+*.lod
+*.LOD
+*.snd
+*.vid
+*.def
+*.DEF
+*.pcx
+*.PCX
+*.h3m
+*.H3M
+*.h3c
+*.GM?
+*.gm?
+*.CGM
+*.cgm
+*.TGM
+*.tgm
+*.sav
+*.SAV
+*.mp2
+*.MP2
+*.agg
+*.AGG
+
+# machine-specific config (each PC has its own)
+.env.local
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

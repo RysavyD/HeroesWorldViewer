@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import { BinReader } from '../src/formats/binreader.ts';
+import { firstFrame, frameToRgba, parseDef } from '../src/formats/def.ts';
+import { parseH3m } from '../src/formats/h3m.ts';
+import { findHeroArray, findMapHeader, HERO_STRUCT_SIZE, parseH3Save } from '../src/formats/h3save.ts';
+import { loadWorldFile, mergeSaveWithMap } from '../src/formats/loader.ts';
+import { LodArchive } from '../src/formats/lod.ts';
+import { templateFootprint } from '../src/model/world.ts';
+import { BinWriter, buildSodMap, deflate, gzip, sodHeroBody } from './builders.ts';
+
+describe('BinReader', () => {
+  it('reads little-endian values and strings', () => {
+    const r = new BinReader(new BinWriter().u16(0x1234).u32(0xdeadbeef).str('Ahoj').build());
+    expect(r.u16()).toBe(0x1234);
+    expect(r.u32()).toBe(0xdeadbeef);
+    expect(r.str()).toBe('Ahoj');
+    expect(r.remaining).toBe(0);
+    expect(() => r.u8()).toThrow(RangeError);
+  });
+});
+
+describe('h3m', () => {
+  const map = () =>
+    buildSodMap({
+      size: 36,
+      levels: 2,
+      name: 'Testovací mapa',
+      tile: (x, y, z) => [z ? 6 : (x + y) % 10, x % 20, 0, 0, y === 3 ? 1 : 0, 0, 0],
+      templates: [
+        { def: 'AVLtree1.def', cls: 155 },
+        { def: 'AH00_.def', cls: 34 },
+      ],
+      objects: [
+        { x: 5, y: 6, z: 0, template: 0 },
+        { x: 10, y: 11, z: 1, template: 1, body: sodHeroBody('Gelu', 3, 7) },
+        { x: 20, y: 20, z: 0, template: 0 },
+      ],
+    });
+
+  it('parses header, tiles, templates and objects', () => {
+    const w = parseH3m(map());
+    expect(w.name).toBe('Testovací mapa');
+    expect(w.size).toBe(36);
+    expect(w.levels).toBe(2);
+    expect(w.tiles[0][3 * 36 + 4]).toMatchObject({ terrain: 7, terrainFrame: 4, road: 1 });
+    expect(w.tiles[1][0].terrain).toBe(6);
+    expect(w.objects).toHaveLength(3);
+    expect(w.objects[2]).toMatchObject({ x: 20, y: 20, z: 0 });
+    expect(w.heroes).toEqual([{ name: 'Gelu', x: 9, y: 11, z: 1, owner: 3, heroType: 7 }]);
+    expect(w.notes).toEqual([]);
+  });
+
+  it('loads gzipped maps through the generic loader', async () => {
+    const w = await loadWorldFile('test.h3m', await gzip(map()));
+    expect(w.source).toBe('h3m');
+    expect(w.objects).toHaveLength(3);
+  });
+
+  it('computes template footprint from masks', () => {
+    const w = parseH3m(map());
+    expect(templateFootprint(w.objects[0].template)).toEqual({ w: 2, h: 2 });
+  });
+});
+
+describe('LOD + DEF', () => {
+  /** DEF with one 2x2 frame in format 0. */
+  function tinyDef(): Uint8Array {
+    const w = new BinWriter();
+    w.u32(0x43).u32(2).u32(2).u32(1);
+    const pal = new Uint8Array(768);
+    pal.set([255, 0, 0], 10 * 3);
+    w.bytes(pal);
+    w.u32(0).u32(1).zeros(8).fixedStr('frame0.pcx', 13);
+    const frameOffset = w.pos + 4;
+    w.u32(frameOffset);
+    w.u32(4).u32(0).u32(2).u32(2).u32(2).u32(2).u32(0).u32(0).bytes([10, 0, 4, 10]);
+    return w.build();
+  }
+
+  it('decodes a DEF frame to RGBA with shadow handling', () => {
+    const def = parseDef(tinyDef());
+    const f = firstFrame(def)!;
+    expect(f.name).toBe('frame0.pcx');
+    expect(Array.from(f.indices)).toEqual([10, 0, 4, 10]);
+    const rgba = frameToRgba(def, f);
+    expect(Array.from(rgba.subarray(0, 4))).toEqual([255, 0, 0, 255]);
+    expect(rgba[7]).toBe(0); // transparent
+    expect(rgba[11]).toBe(128); // shadow
+    expect(frameToRgba(def, f, { shadows: false })[11]).toBe(0);
+  });
+
+  it('reads compressed and plain entries from a LOD archive', async () => {
+    const def = tinyDef();
+    const packed = await deflate(def);
+    const w = new BinWriter();
+    w.u32(0x00444f4c).u32(200).u32(2).zeros(80);
+    const dataStart = 92 + 2 * 32;
+    w.fixedStr('TREE.DEF', 16).u32(dataStart).u32(def.length).u32(0x43).u32(packed.length);
+    w.fixedStr('plain.def', 16).u32(dataStart + packed.length).u32(def.length).u32(0x43).u32(0);
+    w.bytes(packed).bytes(def);
+    const lod = new LodArchive('test.lod', w.build());
+    expect(await lod.read('tree.def')).toEqual(def);
+    expect(await lod.read('PLAIN.DEF')).toEqual(def);
+    expect(await lod.read('missing.def')).toBeUndefined();
+  });
+});
+
+describe('savegame heuristics', () => {
+  /** Fake save: magic, h3m-like header, garbage, tile array (stride 7), garbage, heroes array. */
+  function fakeSave(): Uint8Array {
+    const size = 36;
+    const w = new BinWriter();
+    w.fixedStr('H3SVG', 8).zeros(23);
+    w.u32(0x1c).u8(1).u32(size).u8(0).str('Uložená mapa').str('');
+    for (let i = 0; i < 301; i++) w.u8((i * 37 + 200) & 0xff);
+    for (let i = 0; i < size * size; i++) w.bytes([i % 3 === 0 ? 8 : 2, i % 23, 0, 0, 0, 0, 0]);
+    for (let i = 0; i < 97; i++) w.u8(0xee);
+    const names = ['Orrin', 'Valeska', 'Edric', 'Sylvia', 'Lord Haart', 'Sorsha', 'Christian', 'Tyris', 'Rion'];
+    for (let h = 0; h < names.length; h++) {
+      const s = new BinWriter();
+      const onMap = h !== 2;
+      s.u16(onMap ? 3 + h : 0xffff).u16(onMap ? 7 : 0xffff).u16(onMap ? h % 2 : 0xffff);
+      s.zeros(0x22 - s.pos).u8(h % 8).fixedStr(names[h], 13);
+      s.zeros(HERO_STRUCT_SIZE - s.pos);
+      w.bytes(s.build());
+    }
+    w.zeros(64);
+    return w.build();
+  }
+
+  it('finds header, tiles and heroes', () => {
+    const data = fakeSave();
+    expect(findMapHeader(data)).toMatchObject({ size: 36, levels: 1, name: 'Uložená mapa' });
+    const heroes = findHeroArray(data, 36)!;
+    expect(heroes.heroes.map((h) => h.name)).toEqual(['Orrin', 'Valeska', 'Sylvia', 'Lord Haart', 'Sorsha', 'Christian', 'Tyris', 'Rion']);
+    expect(heroes.heroes[1]).toMatchObject({ x: 4, y: 7, z: 1, owner: 1 });
+
+    const { world, scan } = parseH3Save(data);
+    expect(scan.tileStride).toBe(7);
+    expect(world.tiles[0][3].terrain).toBe(8);
+    expect(world.tiles[0][1].terrainFrame).toBe(1);
+  });
+
+  it('loads a gzipped save via the loader and merges objects from the map', async () => {
+    const save = await loadWorldFile('test.GM1', await gzip(fakeSave()));
+    expect(save.source).toBe('h3save');
+    const map = parseH3m(
+      buildSodMap({ size: 36, levels: 1, templates: [{ def: 'AVLtree1.def', cls: 155 }], objects: [{ x: 1, y: 1, z: 0, template: 0 }] }),
+    );
+    const merged = mergeSaveWithMap(save, map);
+    expect(merged.objects).toHaveLength(1);
+    expect(merged.heroes.length).toBe(8);
+    expect(merged.tiles[0][3].terrain).toBe(8); // terrain from the save wins
+  });
+});

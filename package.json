@@ -1,0 +1,29 @@
+{
+  "name": "heroes-world-viewer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "360° first-person view of the adventure map from a Heroes of Might and Magic III savegame",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "inspect": "node --experimental-strip-types tools/inspect.ts"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

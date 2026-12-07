@@ -1,0 +1,57 @@
+# CLAUDE.md — Heroes World Viewer
+
+Webová aplikace, která načte savegame (nebo mapu) z Heroes of Might and Magic III (později II)
+a zobrazí **360° pohled z první osoby z místa vybraného hrdiny**. Kamera se nehýbe, jen rotuje.
+Výstup: interaktivní pohled v prohlížeči + export equirectangular PNG (2:1).
+
+## Práce ze dvou počítačů / dvou účtů
+
+Na projektu se pracuje střídavě ze **dvou PC a dvou účtů Claude Code**; jediná synchronizace je git/GitHub.
+Paměť Claude Code (`~/.claude/...`) se mezi počítači **nesynchronizuje** — vše důležité patří do repa.
+
+- **Na začátku session:** `git pull` a `npm ci` (když se změnil `package-lock.json`). Přečti `docs/PROGRESS.md`.
+- **Na konci session:** aktualizuj `docs/PROGRESS.md` (co je hotové, co dál, otevřené otázky), commit + push.
+- Rozhodnutí, zjištění o formátech souborů a TODO zapisuj do `docs/`, ne do lokální paměti.
+- Commity malé a popisné; před pushem `npm test` a `npm run build` musí projít.
+- Konce řádků: LF (vynuceno `.gitattributes`), odsazení 2 mezery.
+- Lokální věci každého PC (cesty ke hře, savy) patří do `local/` (ignorováno gitem) nebo `.env.local`.
+
+## Autorská práva — nikdy necommitovat
+
+Herní soubory (`*.lod`, `*.def`, `*.pcx`, `*.snd`), savegamy (`*.GM?`, `*.CGM`) ani mapy (`*.h3m`)
+**nepatří do gitu** (`.gitignore` je blokuje). Aplikace grafiku čte z instalace uživatele za běhu.
+Testy používají jen syntetická data generovaná v `tests/builders.ts`.
+
+## Příkazy
+
+```
+npm run dev        # vývojový server http://localhost:5173
+npm test           # vitest (testy v tests/)
+npm run build      # typecheck + produkční build
+npm run inspect -- local/save.GM1 [--dump out.bin] [--find Orrin]   # průzkum skutečného savu/mapy
+```
+
+## Struktura
+
+- `src/formats/` — čtení binárních formátů (bez závislosti na DOM, testovatelné v Node)
+  - `binreader.ts` little-endian čtečka, řetězce Windows-1250
+  - `decompress.ts` gzip/zlib přes `DecompressionStream`, toleruje poškozený konec
+  - `lod.ts` LOD archivy, `def.ts` DEF sprity → RGBA
+  - `h3m.ts` mapy RoE/AB/SoD (HotA zatím ne), podle VCMI `CMapLoaderH3M`
+  - `h3save.ts` **heuristické** čtení savů (viz `docs/SAVEGAME_FORMAT.md`)
+  - `loader.ts` detekce typu souboru, spojení savu s původní mapou
+- `src/model/world.ts` — herně nezávislý model (`World`, `Tile`, `MapObject`, `Hero`); `demo.ts` demo svět
+- `src/render/assets.ts` — sprity z LOD nebo procedurální zástupná grafika
+- `src/render/panorama.ts` — Three.js scéna: zem = canvas textura, objekty = billboardy, export PNG
+- `src/main.ts`, `index.html`, `src/ui/style.css` — UI (česky)
+
+## Konvence souřadnic
+
+1 dlaždice = 1 jednotka; +X = východ (x na mapě), +Z = jih (y na mapě), +Y nahoru.
+Pozice objektu v h3m = pravá dolní dlaždice spritu. Hrdina v h3m stojí na `x-1`.
+Yaw 0 = pohled na sever (−Z).
+
+## Ověřování
+
+UI ověřuj v prohlížeči (`.claude/launch.json` → konfigurace `dev`) tlačítkem „Načíst demo svět“.
+Export lze otestovat z konzole: `await hwv.view.exportEquirect(2048)`.

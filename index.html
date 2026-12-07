@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Heroes World Viewer</title>
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <aside id="panel">
+      <h1>Heroes World Viewer</h1>
+
+      <section>
+        <h2>1. Herní soubory <small>(volitelné)</small></h2>
+        <p class="hint">Vyber <code>H3sprite.lod</code> ze složky <code>Data</code> své instalace HoMM3 (případně i HotA .lod). Soubory zůstávají jen v prohlížeči.</p>
+        <input type="file" id="lodInput" accept=".lod" multiple />
+        <div id="lodStatus" class="status">Bez herních souborů — zástupná grafika.</div>
+      </section>
+
+      <section>
+        <h2>2. Savegame nebo mapa</h2>
+        <p class="hint"><code>.GM1</code> / <code>.GM2–8</code> / <code>.CGM</code> nebo <code>.h3m</code></p>
+        <input type="file" id="worldInput" />
+        <p class="hint">Původní mapa (.h3m) savegamu — doplní objekty:</p>
+        <input type="file" id="mapInput" accept=".h3m" />
+        <button id="demoBtn" type="button">Načíst demo svět</button>
+      </section>
+
+      <section>
+        <h2>3. Hrdina</h2>
+        <select id="heroSelect" disabled></select>
+        <label>Výška očí <input type="range" id="eyeHeight" min="0.2" max="3" step="0.05" value="0.6" /> <span id="eyeVal"></span></label>
+        <label>Dohled (dlaždice) <input type="range" id="radius" min="8" max="40" step="1" value="24" /> <span id="radiusVal"></span></label>
+        <label><input type="checkbox" id="pixelated" checked /> Pixelový vzhled</label>
+      </section>
+
+      <section>
+        <h2>4. Export</h2>
+        <select id="exportSize">
+          <option value="2048">2048 × 1024</option>
+          <option value="4096" selected>4096 × 2048</option>
+          <option value="8192">8192 × 4096</option>
+        </select>
+        <button id="exportBtn" type="button" disabled>Stáhnout 360° PNG</button>
+      </section>
+
+      <section>
+        <h2>Diagnostika</h2>
+        <ul id="notes"></ul>
+      </section>
+    </aside>
+    <main id="view">
+      <div id="hud"></div>
+      <div id="empty">Načti savegame, mapu nebo demo svět.<br />Táhni myší pro rozhlížení, kolečko = zoom.</div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
