@@ -42,6 +42,17 @@ nad syntetickými daty v `tests/builders.ts`, zjištění o formátech jsou zaps
 
 ---
 
+## Rozhodnutí (2026-12-14, třetí část)
+
+- **Referenční data:** na PC s hrou je **HD Edition ze Steamu** (vychází ze SoD), ne Complete.
+  Referenční sada je v `local/reference/` (není v gitu): mapa „Zakopaný poklad“ (`Buried Treasure.h3m`,
+  RoE, 72×72, podzemí), `save-1.gm1` ze 3. dne a `screen-1.png` ze hry (hrdina Ivor). Na ní ověřujeme
+  M1 a M2. Complete zůstává cílovou verzí; rozdíly mezi HD a Complete zapisujeme, až je potkáme.
+- Savy HD Edition: `Dokumenty\Ubisoft\Heroes of Might & Magic III - HD Edition\pref\games\`,
+  mapy: `<Steam>\steamapps\common\Heroes of Might & Magic III - HD Edition\data\maps\CZ\`.
+
+---
+
 ## M0 — Kostra aplikace ✅ (2026-12-07)
 
 LOD/DEF, parser h3m (RoE/AB/SoD), heuristický save, 360° scéna s billboardy, export PNG, demo svět.
@@ -57,7 +68,7 @@ Rozpad na tasky T1–T13: [M1_TASKS.md](M1_TASKS.md).
 - [ ] Netlify: propojit repo, deploy z `main`, náhledy z PR (deploy previews)
 - [ ] Načíst `H3sprite.lod`, `H3bitmap.lod` z instalace Complete a ověřit DEF dekodér (formáty 0–3, stíny, průhlednost)
 - [ ] Projít několik map (malá/obří, s podzemím, RoE/AB/SoD) přes `npm run inspect` — parser nesmí spadnout
-- [ ] Ověřit kotvy objektů (pravý dolní roh) a masky průchodnosti/obsazení dlaždic (potřeba pro rozmístění 3D modelů)
+- [x] Ověřit kotvy objektů (pravý dolní roh) a masky průchodnosti/obsazení dlaždic (potřeba pro rozmístění 3D modelů) — T4, 2026-12-14
 - [ ] Ověřit terén, řeky, cesty včetně zrcadlení a přechodů
 - [ ] Ověřit pozici hrdiny (`x-1`) a směr pohledu (yaw 0 = sever)
 - [ ] Statistika četnosti typů objektů přes všechny dostupné mapy (`npm run inspect -- --stats`) → pořadí, v jakém dělat 3D modely
@@ -73,9 +84,9 @@ seřazený podle četnosti.
 
 Cíl: z `.GM1` se správně zobrazí aktuální stav světa, ne jen původní mapa.
 
-- [ ] Potvrdit gzip + magii `H3SVG` a strukturu hlavičky na savu z Complete
-- [ ] Najít pole hrdinů a ověřit layout (souřadnice, vlastník, jméno) metodou „dva savy, jeden krok“
-- [ ] Najít pole dlaždic a jeho krok; ověřit terén/řeky/cesty proti mapě
+- [ ] Potvrdit gzip + magii `H3SVG` a strukturu hlavičky na savu z Complete — **na savu z HD Edition (SoD) ověřeno 2026-12-14**
+- [x] Najít pole hrdinů a ověřit layout (souřadnice, vlastník, jméno) — 2026-12-14 na savu z HD Edition: pozice, vlastník, třída, armáda, jméno (porovnáno se screenshotem); `h3save.ts` je čte
+- [ ] Najít pole dlaždic a jeho krok; ověřit terén/řeky/cesty proti mapě — 2026-12-14: jednoduché hledání (krok 1–64 B) nic nenašlo, viz `SAVEGAME_FORMAT.md`
 - [ ] Najít seznam objektů: sebrané artefakty/zdroje, poražené příšery, vlastníci dolů a měst
 - [ ] Když původní mapa chybí: aspoň terén + hrdinové ze savu, nebo srozumitelná hláška
 - [ ] Builder syntetického savu v `tests/builders.ts` podle zjištěného formátu

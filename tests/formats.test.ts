@@ -15,7 +15,7 @@ import {
 } from '../src/formats/h3save.ts';
 import { loadWorldFile, mergeSaveWithMap } from '../src/formats/loader.ts';
 import { LodArchive } from '../src/formats/lod.ts';
-import { templateFootprint } from '../src/model/world.ts';
+import { blockMasks, templateFootprint, templateTiles, type ObjectTemplate } from '../src/model/world.ts';
 import { BinWriter, buildSodMap, deflate, gzip, sodHeroBody } from './builders.ts';
 
 describe('BinReader', () => {
@@ -69,6 +69,53 @@ describe('h3m', () => {
   it('computes template footprint from masks', () => {
     const w = parseH3m(map());
     expect(templateFootprint(w.objects[0].template)).toEqual({ w: 2, h: 2 });
+  });
+});
+
+describe('template masks (anchor = bottom row, bit 0x80)', () => {
+  const tpl = (passable: number[], visitable: number[]): ObjectTemplate => ({
+    defName: 'x.def',
+    passable: Uint8Array.from(passable),
+    visitable: Uint8Array.from(visitable),
+    objClass: 0,
+    objSubclass: 0,
+    printPriority: 0,
+  });
+  const key = (t: ObjectTemplate) =>
+    templateTiles(t).map((c) => `${c.dx},${c.dy}${c.blocked ? 'B' : ''}${c.visitable ? 'V' : ''}`);
+
+  it('1×1 resource (real mask: block … FF 7F, visit … 00 80)', () => {
+    const t = tpl([0xff, 0xff, 0xff, 0xff, 0xff, 0x7f], [0, 0, 0, 0, 0, 0x80]);
+    expect(key(t)).toEqual(['0,0BV']);
+    expect(templateFootprint(t)).toEqual({ w: 1, h: 1 });
+  });
+
+  it('2×2 block', () => {
+    expect(key(tpl([0xff, 0xff, 0xff, 0xff, 0x3f, 0x3f], [0, 0, 0, 0, 0, 0]))).toEqual(['-1,-1B', '0,-1B', '-1,0B', '0,0B']);
+  });
+
+  it('3×2 mine with the entrance in the bottom middle (real mask: … 1F 1F, visit … 00 40)', () => {
+    const t = tpl([0xff, 0xff, 0xff, 0xff, 0x1f, 0x1f], [0, 0, 0, 0, 0, 0x40]);
+    expect(templateFootprint(t)).toEqual({ w: 3, h: 2 });
+    expect(templateTiles(t).filter((c) => c.visitable)).toEqual([{ dx: -1, dy: 0, blocked: true, visitable: true }]);
+  });
+
+  it('5×3 town with the entrance two tiles left of the anchor (real mask: … 8F 07 07, visit … 20)', () => {
+    const t = tpl([0xff, 0xff, 0xff, 0x8f, 0x07, 0x07], [0, 0, 0, 0, 0, 0x20]);
+    expect(templateFootprint(t)).toEqual({ w: 5, h: 3 });
+    expect(templateTiles(t).filter((c) => c.dy === -2).map((c) => c.dx)).toEqual([-3, -2, -1]);
+    expect(templateTiles(t).find((c) => c.visitable)).toMatchObject({ dx: -2, dy: 0 });
+  });
+
+  it('non-contiguous mask and empty mask', () => {
+    expect(key(tpl([0xff, 0xff, 0xff, 0xff, 0xff, 0x5f], [0, 0, 0, 0, 0, 0]))).toEqual(['-2,0B', '0,0B']);
+    expect(key(tpl([0xff, 0xff, 0xff, 0xff, 0xff, 0xff], [0, 0, 0, 0, 0, 0]))).toEqual(['0,0']);
+  });
+
+  it('blockMasks round-trips', () => {
+    const m = blockMasks(3, 2, { dx: -1, dy: 0 });
+    expect([...m.passable]).toEqual([0xff, 0xff, 0xff, 0xff, 0x1f, 0x1f]);
+    expect([...m.visitable]).toEqual([0, 0, 0, 0, 0, 0x40]);
   });
 });
 

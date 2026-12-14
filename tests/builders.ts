@@ -62,7 +62,7 @@ export function buildSodMap(opts: {
   levels: 1 | 2;
   name?: string;
   tile?: (x: number, y: number, z: number) => number[];
-  templates: { def: string; cls: number; sub?: number }[];
+  templates: { def: string; cls: number; sub?: number; passable?: number[]; visitable?: number[] }[];
   objects: TestObject[];
 }): Uint8Array {
   const w = new BinWriter();
@@ -83,8 +83,8 @@ export function buildSodMap(opts: {
   w.u32(opts.templates.length);
   for (const t of opts.templates) {
     w.str(t.def)
-      .bytes([0xff, 0xff, 0xff, 0xff, 0xfc, 0xfc]) // 2x2 blocked
-      .zeros(6)
+      .bytes(t.passable ?? [0xff, 0xff, 0xff, 0xff, 0x3f, 0x3f]) // default: 2x2 blocked (anchor = bit 0x80)
+      .bytes(t.visitable ?? [0, 0, 0, 0, 0, 0])
       .u16(0x1ff)
       .u16(0)
       .u32(t.cls)
