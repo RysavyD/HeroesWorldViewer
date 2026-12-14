@@ -37,7 +37,9 @@ Pořadí pro příští session:
 2. **T3** `inspect` v2 (dávka, striktní režim, JSON, podpříkazy). 🧪 jde kdekoli.
 3. **T10** debug pohled shora. 🧪 jde kdekoli.
 4. **T1** Netlify — potřebuje člověka (propojit repo v účtu Netlify).
-5. Na PC s hrou: T5 (`tools/lod.ts`), T7, T8, T9, T11, T12 a průzkum pole dlaždic v savu.
+5. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
+   aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
+6. Na PC s hrou dál: T5 (`tools/lod.ts`), T7, T8, T9, T11, T12.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.
