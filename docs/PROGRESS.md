@@ -14,6 +14,12 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   - Export equirectangular PNG (2048–8192 px), střed = aktuální směr pohledu.
   - Demo svět se zástupnou grafikou (funguje bez herních souborů).
 
+- 2026-12-14 — Referenční data na PC s hrou (HD Edition ze Steamu) v `local/reference/`: mapa
+  „Zakopaný poklad“ (`Buried Treasure.h3m`), `save-1.gm1`, `screen-1.png`. Savy HD Edition jsou
+  v `Dokumenty\Ubisoft\Heroes of Might & Magic III - HD Edition\pref\games\`.
+  Na savu ověřena hlavička a pole hrdinů (pozice, vlastník, třída, armáda, jméno) — viz `SAVEGAME_FORMAT.md`.
+  `h3save.ts` zatím podle toho upravený není.
+
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). Aktuálně: **M1 — skutečná data z Complete edice + nasazení na Netlify**.
