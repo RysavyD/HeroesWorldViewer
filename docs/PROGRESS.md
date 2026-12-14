@@ -19,6 +19,11 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). Aktuálně: **M1 — skutečná data z Complete edice + nasazení na Netlify**.
 Rozhodnuto 2026-12-14: primárně Complete edice, nasazení na Netlify, cílová grafika plné realistické 3D.
 
+2026-12-14 — M1 rozpadnuto na tasky T1–T13: **[M1_TASKS.md](M1_TASKS.md)** (pořadí, závislosti, kritéria).
+Hned paralelně: T1 Netlify, T2 katalog tříd objektů, T3 `inspect` v2, T4 masky šablon.
+Pozor: revize kódu ukázala, že `templateFootprint()` má nejspíš obrácené pořadí bitů ve sloupcích masky
+(kotva = bit 0x80 dle VCMI) — řeší T4.
+
 1. Otestovat se skutečnými soubory: `H3sprite.lod` + `.h3m` mapa (ověřit DEF dekodér, kotvy objektů, cesty/řeky).
 2. Průzkum skutečného `.GM1` savu podle `docs/SAVEGAME_FORMAT.md` a úprava `h3save.ts`.
 3. Animace vlajek / barvy hráčů na objektech (paleta indexy hráčských barev).

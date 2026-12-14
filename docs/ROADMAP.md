@@ -52,6 +52,8 @@ LOD/DEF, parser h3m (RoE/AB/SoD), heuristický save, 360° scéna s billboardy, 
 
 Cíl: z originálních map a LOD souborů Complete edice správně vznikne model světa; aplikace běží na Netlify.
 
+Rozpad na tasky T1–T13: [M1_TASKS.md](M1_TASKS.md).
+
 - [ ] Netlify: propojit repo, deploy z `main`, náhledy z PR (deploy previews)
 - [ ] Načíst `H3sprite.lod`, `H3bitmap.lod` z instalace Complete a ověřit DEF dekodér (formáty 0–3, stíny, průhlednost)
 - [ ] Projít několik map (malá/obří, s podzemím, RoE/AB/SoD) přes `npm run inspect` — parser nesmí spadnout
