@@ -29,8 +29,13 @@ export interface Tile {
 
 export interface ObjectTemplate {
   defName: string;
-  /** 6 rows x 8 columns, bit set = blocked. Row 5 / column 7 is the object's anchor (bottom-right). */
+  /**
+   * 6 rows × 8 columns, **bit clear = blocked**. Byte 5 is the anchor row (the bottom one), bit 0x80
+   * the anchor column (the right one); bit `0x80 >> n` is n tiles left of the anchor. Read it only via
+   * `templateTiles()`.
+   */
   passable: Uint8Array;
+  /** Same layout as `passable`, bit set = visitable (entrance). */
   visitable: Uint8Array;
   objClass: number;
   objSubclass: number;
@@ -78,22 +83,51 @@ export function tileAt(world: World, x: number, y: number, z: number): Tile | un
   return world.tiles[z]?.[y * world.size + x];
 }
 
-/** Width/height of a template in tiles, derived from the blocked/visitable masks. */
+/** One tile occupied by an object template, relative to its anchor (dx, dy ≤ 0). */
+export interface TemplateTile {
+  dx: number;
+  dy: number;
+  blocked: boolean;
+  visitable: boolean;
+}
+
+/**
+ * Tiles occupied by a template (blocked or visitable). Bit order as in VCMI `ObjectTemplate::readMap`:
+ * row `5 + dy`, bit `0x80 >> -dx` — the anchor column is the highest bit. Verified on real maps
+ * (docs/H3M_NOTES.md). The anchor tile itself is always included, even when the masks are empty
+ * (e.g. decorations that block nothing).
+ */
+export function templateTiles(t: ObjectTemplate): TemplateTile[] {
+  const out: TemplateTile[] = [];
+  for (let dy = -5; dy <= 0; dy++) {
+    for (let dx = -7; dx <= 0; dx++) {
+      const bit = 0x80 >> -dx;
+      const blocked = (t.passable[5 + dy] & bit) === 0;
+      const visitable = (t.visitable[5 + dy] & bit) !== 0;
+      if (blocked || visitable || (dx === 0 && dy === 0)) out.push({ dx, dy, blocked, visitable });
+    }
+  }
+  return out;
+}
+
+/** Width/height of a template in tiles (bounding box of `templateTiles`). */
 export function templateFootprint(t: ObjectTemplate): { w: number; h: number } {
   let w = 1;
   let h = 1;
-  for (let row = 0; row < 6; row++) {
-    for (let col = 0; col < 8; col++) {
-      const bit = 1 << (7 - col);
-      const blocked = (t.passable[row] & bit) === 0; // in h3m a 0 bit means "blocked"
-      const visit = (t.visitable[row] & bit) !== 0;
-      if (blocked || visit) {
-        w = Math.max(w, 8 - col);
-        h = Math.max(h, 6 - row);
-      }
-    }
+  for (const { dx, dy } of templateTiles(t)) {
+    w = Math.max(w, 1 - dx);
+    h = Math.max(h, 1 - dy);
   }
   return { w, h };
+}
+
+/** Builds `passable`/`visitable` masks for a w×h block anchored at the bottom-right (for demo/tests). */
+export function blockMasks(w: number, h: number, visit?: { dx: number; dy: number }): { passable: Uint8Array; visitable: Uint8Array } {
+  const passable = new Uint8Array(6).fill(0xff);
+  const visitable = new Uint8Array(6);
+  for (let dy = 1 - h; dy <= 0; dy++) for (let dx = 1 - w; dx <= 0; dx++) passable[5 + dy] &= ~(0x80 >> -dx);
+  if (visit) visitable[5 + visit.dy] |= 0x80 >> -visit.dx;
+  return { passable, visitable };
 }
 
 export const PLAYER_COLORS = ['#e02020', '#3060e0', '#c09060', '#30a030', '#e08020', '#9030c0', '#20a0a0', '#d070a0'];

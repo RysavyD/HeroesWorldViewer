@@ -53,7 +53,7 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 | T1 | Netlify deploy + deploy previews | — | — | S |
 | T2 | Katalog tříd objektů (id → název, kategorie) | 🧪 | — | S |
 | T3 | `inspect` v2: podpříkazy, dávka nad složkou, striktní režim, JSON | 🧪 | — | M |
-| T4 | Masky šablon: ověřit pořadí bitů, `templateTiles()`, opravit builder | 🧪 + 🎮 ověření | — | S |
+| T4 ✅ | Masky šablon: ověřit pořadí bitů, `templateTiles()`, opravit builder | 🧪 + 🎮 ověření | — | S |
 | T5 | `tools/lod.ts`: výpis LOD, export DEF → PNG, kontrola všech DEF | 🎮 | — | M |
 | T6 | UI: načtení všech LOD z Complete (`H3ab_*`), pořadí, hlášky | 🧪 | T5 (zjištění) | S |
 | T7 | Lokální regresní testy nad skutečnými mapami (`tests/local/`) | 🎮 | T3 | S |
@@ -94,6 +94,9 @@ navěsí generátory 3D modelů.
   dotazem na kategorii.
 - Funkce `describeObject(cls, sub)` → čitelný text (u dolů/zdrojů i podtyp: „Mine: Ore“).
 
+Zjištěno 2026-12-14: `MOUNTAIN_CLASSES` v `assets.ts` obsahuje třídu 135, ale na reálné mapě jsou
+135 stromy (`AVLAUTR*`, `AVLSPTR*`) → v 360° pohledu se kreslí jako hory. Opravit v rámci T2.
+
 **Hotovo, když:** test pokrývá pár známých tříd (5 artefakt, 53 důl, 98 město, 34 hrdina) a
 mapování kategorií; renderer se chová stejně jako dřív na demo světě.
 
@@ -122,7 +125,9 @@ npm run inspect -- stats <složka> [--md docs/OBJECT_STATS.md]      # viz T9
 **Hotovo, když:** syntetické mapy z `tests/builders.ts` projdou všemi podpříkazy (test volá funkce, ne CLI),
 dávka nad složkou s jedním poškozeným souborem vypíše `FAIL` a skončí kódem ≠ 0.
 
-## T4 — Masky šablon a obsazené dlaždice
+## T4 — Masky šablon a obsazené dlaždice ✅ (2026-12-14)
+
+Hotovo: chyba potvrzena a opravena, ověřeno na „Zakopaném pokladu“ → `H3M_NOTES.md`.
 
 1. V `src/model/world.ts` zavést:
    ```ts
@@ -247,7 +252,7 @@ pro standardní objekty; test `LodLibrary` na přednost archivů.
 
 ## Otevřené otázky (k rozhodnutí uživatele)
 
-- Na kterém PC je instalace Complete a mapy? Tam poběží T5, T7, T8, T9, T11, T12.
+- ~~Na kterém PC je instalace Complete a mapy?~~ Na PC s hrou je HD Edition (Steam), viz ROADMAP — tam poběží T5, T7, T8, T9, T11, T12.
 - Je k dispozici editor map (`h3maped.exe` z Complete) pro ruční porovnání? Bez něj se kotvy a
   pozice hrdinů dají ověřit jen proti hře.
 - Kampaně (`.h3c`, gzip s několika mapami) — chceme je v M1 alespoň rozbalit do jednotlivých map,

@@ -1,4 +1,4 @@
-import type { MapObject, ObjectTemplate, Tile, World } from './world.ts';
+import { blockMasks, type MapObject, type ObjectTemplate, type Tile, type World } from './world.ts';
 
 /** Small generated world so the viewer can be tried (and tested) without any game files. */
 export function demoWorld(): World {
@@ -26,9 +26,7 @@ export function demoWorld(): World {
   }
 
   const tpl = (defName: string, objClass: number, w: number, h: number): ObjectTemplate => {
-    const passable = new Uint8Array(6).fill(0xff);
-    const visitable = new Uint8Array(6);
-    for (let row = 6 - h; row < 6; row++) for (let col = 8 - w; col < 8; col++) passable[row] &= ~(1 << (7 - col));
+    const { passable, visitable } = blockMasks(w, h);
     return { defName, passable, visitable, objClass, objSubclass: 0, printPriority: 0 };
   };
   const tree = tpl('AVLtree1.def', 155, 2, 2);
