@@ -7,7 +7,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-07 — Kostra aplikace (Vite + TypeScript + Three.js), testy (vitest, syntetická data).
   - Čtení LOD archivů a DEF spritů (formáty 0–3, stíny).
   - Parser `.h3m` map RoE/AB/SoD (terén, šablony, objekty, hrdinové).
-  - Heuristické čtení savegamu (hlavička, dlaždice, pole hrdinů) — **neověřeno na skutečném savu**.
+  - Heuristické čtení savegamu (hlavička, dlaždice, pole hrdinů) — hrdinové a hlavička později ověřeni (viz níže).
   - Spojení savu s původní mapou (objekty z mapy, terén a hrdinové ze savu).
   - 360° pohled: zem jako canvas textura (terén, řeky, cesty, ploché objekty), objekty jako billboardy,
     obloha, mlha, rozhlížení myší a šipkami, zoom kolečkem, kompas.
@@ -28,18 +28,32 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 
 ## Další kroky
 
-Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). Aktuálně: **M1 — skutečná data z Complete edice + nasazení na Netlify**.
-Rozhodnuto 2026-12-14: primárně Complete edice, nasazení na Netlify, cílová grafika plné realistické 3D.
+Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
+Aktuálně **M1** (skutečná data + Netlify). Hotovo: T4. Rozpracováno mimo M1: pole hrdinů v savu (M2).
 
-2026-12-14 — M1 rozpadnuto na tasky T1–T13: **[M1_TASKS.md](M1_TASKS.md)** (pořadí, závislosti, kritéria).
-Hned paralelně: T1 Netlify, T2 katalog tříd objektů, T3 `inspect` v2, T4 masky šablon.
+Pořadí pro příští session:
 
-1. Otestovat se skutečnými soubory: `H3sprite.lod` + `.h3m` mapa (ověřit DEF dekodér, kotvy objektů, cesty/řeky).
-2. Průzkum skutečného `.GM1` savu podle `docs/SAVEGAME_FORMAT.md` a úprava `h3save.ts`.
-3. Animace vlajek / barvy hráčů na objektech (paleta indexy hráčských barev).
-4. Pamatovat si vybranou složku hry (File System Access API + IndexedDB).
-5. XMP metadata v PNG (GPano), aby export poznaly 360° prohlížeče (Facebook, Google Photos).
-6. HotA mapy (`.h3m` verze 0x20), později HoMM2 (`.MP2`, `.SAV`).
+1. **T2** katalog tříd objektů — mimo jiné třída 135 jsou stromy, renderer je teď kreslí jako hory. 🧪 jde kdekoli.
+2. **T3** `inspect` v2 (dávka, striktní režim, JSON, podpříkazy). 🧪 jde kdekoli.
+3. **T10** debug pohled shora. 🧪 jde kdekoli.
+4. **T1** Netlify — potřebuje člověka (propojit repo v účtu Netlify).
+5. Na PC s hrou: T5 (`tools/lod.ts`), T7, T8, T9, T11, T12 a průzkum pole dlaždic v savu.
+
+Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
+XMP/GPano metadata v PNG, HotA mapy, HoMM2.
+
+## Předání mezi počítači
+
+- **Herní data a referenční sada jsou jen na PC s hrou** (HD Edition ze Steamu), ve
+  `C:\Prace\HeroesWorldViewer\local\reference\` — mapa `Buried Treasure.h3m`, `save-1.gm1`, `screen-1.png`
+  a `README.txt` / `notes.txt`. Do gitu nepatří. Na druhém PC jdou jen tasky 🧪 (syntetická data),
+  pokud tam sadu nezkopíruješ ručně (USB / vlastní cloud) do stejné složky `local/reference/`.
+- Referenční situace: Ivor (červený, Ranger) na [2, 67, 0], 20 kentaurů, 12 lesních elfů, 14 kentaurů,
+  1. měsíc 1. týden 3. den. Kotva jeho města [8, 68].
+- Pomocné skripty v Node: `--experimental-strip-types` nestačí na soubory, které importují
+  `src/model/world.ts` (obsahuje `enum`) — použij `--experimental-transform-types`.
+- Ověření 360° pohledu na reálných datech bez LOD: načíst `save-1.gm1` a k němu `Buried Treasure.h3m`,
+  vybrat Ivora; zástupná grafika (bez `H3sprite.lod`) je v pořádku.
 
 ## Známá omezení
 
