@@ -16,6 +16,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 
 ## Další kroky
 
+Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). Aktuálně: **M1 — skutečná data z Complete edice + nasazení na Netlify**.
+Rozhodnuto 2026-12-14: primárně Complete edice, nasazení na Netlify, cílová grafika plné realistické 3D.
+
 1. Otestovat se skutečnými soubory: `H3sprite.lod` + `.h3m` mapa (ověřit DEF dekodér, kotvy objektů, cesty/řeky).
 2. Průzkum skutečného `.GM1` savu podle `docs/SAVEGAME_FORMAT.md` a úprava `h3save.ts`.
 3. Animace vlajek / barvy hráčů na objektech (paleta indexy hráčských barev).
