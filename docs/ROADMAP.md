@@ -88,7 +88,10 @@ Cíl: z `.GM1` se správně zobrazí aktuální stav světa, ne jen původní ma
 - [x] Najít pole hrdinů a ověřit layout (souřadnice, vlastník, jméno) — 2026-12-14 na savu z HD Edition: pozice, vlastník, třída, armáda, jméno (porovnáno se screenshotem); `h3save.ts` je čte
 - [ ] Najít pole dlaždic a jeho krok; ověřit terén/řeky/cesty proti mapě — 2026-12-14: jednoduché hledání (krok 1–64 B) nic nenašlo, viz `SAVEGAME_FORMAT.md`
 - [ ] Najít seznam objektů: sebrané artefakty/zdroje, poražené příšery, vlastníci dolů a měst
-- [ ] Když původní mapa chybí: aspoň terén + hrdinové ze savu, nebo srozumitelná hláška
+- [ ] **Stačí jen save (bez `.h3m`)** — rozhodnuto 2026-12-14, priorita: ze savu číst terén/řeky/cesty
+      (pole dlaždic) a seznam objektů se šablonami, aby uživatel nemusel hledat původní mapu.
+      Krok 1 terén (pohled bez objektů), krok 2 objekty. Do té doby, když mapa chybí: terén + hrdinové
+      nebo srozumitelná hláška. Potřebuje referenční save → jen PC s hrou.
 - [ ] Builder syntetického savu v `tests/builders.ts` podle zjištěného formátu
 - [ ] Aktualizovat `docs/SAVEGAME_FORMAT.md` (ověřeno vs. hypotéza)
 
