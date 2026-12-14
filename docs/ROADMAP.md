@@ -16,6 +16,30 @@ nad syntetickými daty v `tests/builders.ts`, zjištění o formátech jsou zaps
   (billboard) pro objekty, které zatím nemají 3D model. 3D modely a textury jsou vlastní nebo s licencí
   umožňující redistribuci (CC0/CC-BY) — nikdy ne extrahovaná herní data. Licence evidujeme v `docs/ASSETS.md`.
 
+## Rozhodnutí (2026-12-14, druhá část)
+
+- **3D modely generuje AI (Claude) jako kód.** Každý model je parametrický generátor v TypeScriptu
+  (`src/render/models/…`), který postaví Three.js geometrii a materiál; varianty se tvoří seedem
+  (každý strom/skála jiná, ale deterministicky). Textury jsou procedurální (šum v shaderu nebo canvas
+  generovaný při startu). Výhody: žádné binární soubory v gitu, žádné licenční problémy, minimální velikost
+  dat, model lze upravit popisem v chatu. Kontrolu kvality dělá člověk v **galerii modelů** (dev stránka).
+  Externí AI nástroje text/obrázek→3D (Meshy, Tripo…) jsou jen záložní varianta pro objekty, kde
+  procedurální přístup nestačí (bytosti) — výstup by uživatel vygeneroval a dodal jako GLB.
+- **Datový rozpočet** (navrženo):
+  - úvodní JS ≤ 1 MB gzip; generátory modelů načítané po kategoriích (`import()`) až když jsou v dohledu,
+  - vygenerovaná geometrie se cachuje v paměti, instancing pro opakované objekty (stromy, skály, tráva),
+  - jediné binární assety (pokud vůbec): GLB s meshopt kompresí, textury KTX2/Basis, celkem ≤ 20 MB,
+    servírované s dlouhou cache (`/assets/*` v `netlify.toml`),
+  - sdílený pohled (viz níže) ≤ 8 kB, aby se vešel do odkazu.
+- **Mobil = prohlížeč sdílených pohledů.** Nahrávání map/savů a herních LOD je jen na desktopu.
+  Na mobilu se otevře odkaz, který někdo poslal: plný 3D pohled s gyroskopem / dotykem, nižší kvalita.
+  Sdílený pohled je **snapshot světa v okolí stanoviště** (dlaždice + typy a pozice objektů v dohledu,
+  pozice a směr kamery, denní doba), zkomprimovaný a uložený ve fragmentu URL (`#v1=…`) — fragment
+  se neposílá na server, takže nepotřebujeme backend. Neobsahuje žádnou herní grafiku, proto je sdílený
+  pohled vždy 3D. Krátké odkazy (Netlify Functions + Blobs) až případně později.
+- **Klasický 2D vzhled (billboardy ze spritů) zůstává jako volitelný přepínač** — jen na desktopu
+  s načtenými LOD; nízká priorita, ale kód neodstraňujeme.
+
 ---
 
 ## M0 — Kostra aplikace ✅ (2026-12-07)
@@ -68,14 +92,21 @@ Cíl: místo plochých kulis stojí hrdina v 3D krajině s 3D objekty. Ještě n
 - [ ] Návrh 3D architektury (`docs/RENDER_3D.md`): měřítko (1 dlaždice = ? m), výška oka, LOD/instancing, rozpočet výkonu
 - [ ] 3D terén: výšková mapa odvozená z typu terénu a objektů (hory/kopce → reliéf, voda → hladina níž), plynulé přechody mezi terény
 - [ ] Voda jako samostatný povrch (odraz, vlnky), řeky a cesty jako zahloubené/vydlážděné pásy v terénu
-- [ ] Pipeline modelů: formát glTF/GLB, katalog „typ/podtyp objektu → model + měřítko + natočení“, lazy načítání
+- [ ] Rozhraní generátoru modelu: `(params, seed) → Object3D` + metadata (stopa v dlaždicích, výška, kategorie)
+- [ ] Katalog „typ/podtyp objektu → generátor + parametry + měřítko + natočení“, lazy načítání po kategoriích
+- [ ] Galerie modelů (dev stránka `/gallery.html`): všechny modely vedle sebe, otáčení, přepínání seedu,
+      srovnání se spritem ze hry (pokud jsou načtené LOD) — slouží ke schvalování modelů
+- [ ] Procedurální materiály: kůra, listí, kámen, dřevo, omítka, střešní tašky, kov
 - [ ] Rozmístění modelu podle masky obsazení dlaždic (víc dlaždic = větší model / skupina modelů)
-- [ ] Záloha: objekt bez modelu → billboard ze spritu (LOD) nebo neutrální placeholder
-- [ ] První sada modelů pro nejčastější objekty dle statistiky z M1: stromy, hory/skály, zdroje, doly, města, hrdina na koni, příšery (obecná postava)
-- [ ] `docs/ASSETS.md`: zdroj, autor a licence každého modelu/textury
+- [ ] Záloha: objekt bez modelu → neutrální placeholder (nebo billboard ze spritu, je-li načtený LOD)
+- [ ] První sada modelů pro nejčastější objekty dle statistiky z M1: stromy, hory/skály, zdroje, doly,
+      města, hrdina na koni, příšery (obecná postava)
+- [ ] `docs/ASSETS.md`: seznam generátorů a případných externích assetů (zdroj, licence)
+- [ ] Přepínač „klasický 2D vzhled“ zachovat funkční (nízká priorita)
 
 **Hotovo, když:** na referenční mapě má 3D model aspoň 70 % objektů v dohledu (dle statistiky četnosti),
-terén má reliéf a vodu, výkon je ≥ 30 FPS na běžném notebooku a export 4096 px funguje.
+modely první sady jsou schválené v galerii, terén má reliéf a vodu, výkon je ≥ 30 FPS na běžném notebooku,
+export 4096 px funguje a úvodní JS se vejde do rozpočtu (≤ 1 MB gzip).
 
 ---
 
@@ -98,17 +129,24 @@ artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 3
 
 ---
 
-## M5 — UX a export
+## M5 — UX, export a sdílení na mobil
 
 - [ ] Zapamatovat složku hry (File System Access API + IndexedDB), fallback pro prohlížeče bez API
 - [ ] XMP metadata GPano v PNG (Facebook, Google Photos poznají 360°)
 - [ ] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště, nastavení denní doby
-- [ ] Dotyk / gyroskop na mobilu, celá obrazovka
-- [ ] Chybové hlášky pro nepodporované soubory (HotA, poškozený save, chybějící LOD)
-- [ ] README s návodem pro uživatele (kde v Complete najít LOD a savy)
+- [ ] Formát snapshotu `v1` (`src/model/snapshot.ts`): výřez světa v dohledu + kamera, binárně, deflate,
+      base64url; verzovaný, s testy kódování/dekódování a limitem velikosti (≤ 8 kB)
+- [ ] Tlačítko „Sdílet“: vytvoří odkaz `…/#v1=…` (Web Share API na mobilu, jinak kopírování do schránky)
+- [ ] Režim prohlížeče: při otevření odkazu se nezobrazí nahrávání souborů, jen 3D pohled
+- [ ] Mobil: dotyk a gyroskop (DeviceOrientation, žádost o povolení na iOS), celá obrazovka,
+      automaticky nižší kvalita podle výkonu zařízení
+- [ ] Chybové hlášky pro nepodporované soubory (HotA, poškozený save, chybějící LOD) a neplatný odkaz
+- [ ] README s návodem pro uživatele (kde v Complete najít LOD a savy, jak sdílet)
 
-**Hotovo, když:** nový uživatel podle README zobrazí svůj save na Netlify verzi do 2 minut, při dalším
-otevření nemusí znovu vybírat složku hry a export se na Facebooku/Google Photos zobrazí jako 360° fotka.
+**Hotovo, když:** nový uživatel podle README zobrazí svůj save na Netlify verzi do 2 minut a vytvoří odkaz;
+ten odkaz se na iPhonu i Androidu otevře jako 3D pohled ovládaný gyroskopem (≥ 30 FPS na nízké kvalitě);
+při dalším otevření na desktopu není třeba znovu vybírat složku hry a export se na Facebooku/Google Photos
+zobrazí jako 360° fotka.
 
 ---
 
@@ -135,8 +173,9 @@ otevření nemusí znovu vybírat složku hry a export se na Facebooku/Google Ph
 
 ## Otevřené otázky
 
-- Zdroj 3D modelů: CC0 knihovny (Poly Haven, Quaternius, Kenney), vlastní modelování (Blender),
-  nebo AI generování modelů? Nejspíš kombinace — rozhodnout v rámci M3 podle kvality a licencí.
-- Velikost modelů vs. Netlify limity (free tier 100 GB přenosu/měsíc): komprese Draco/meshopt + KTX2 textury.
-- Výkon realistického renderu na mobilu — případně jen nízká kvalita nebo jen předpočítaný export.
-- Má zůstat přepínač „klasický 2D vzhled“ (billboardy ze spritů)? Je skoro zadarmo, protože ho už máme.
+- Jak realistické zvládnou procedurální generátory **bytosti** (příšery, hrdina na koni)? Krajina, stromy,
+  skály a budovy půjdou dobře; u bytostí ověřit v M3 na 2–3 zkušebních modelech a podle výsledku
+  rozhodnout: stylizované postavy, nebo externí AI text→3D jako GLB.
+- Má sdílený snapshot obsahovat jméno hrdiny a název mapy? (Výchozí návrh: ano, název mapy a jméno hrdiny
+  jsou v odkazu viditelné jen tomu, kdo ho dostane.)
+- Krátké odkazy přes Netlify Functions + Blobs — jen pokud budou dlouhé `#v1=…` odkazy vadit (např. v SMS).
