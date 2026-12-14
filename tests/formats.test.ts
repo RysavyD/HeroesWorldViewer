@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { BinReader } from '../src/formats/binreader.ts';
 import { firstFrame, frameToRgba, parseDef } from '../src/formats/def.ts';
 import { parseH3m } from '../src/formats/h3m.ts';
-import { findHeroArray, findMapHeader, HERO_STRUCT_SIZE, parseH3Save } from '../src/formats/h3save.ts';
+import {
+  findHeroArray,
+  findMapHeader,
+  HERO_ARMY_COUNTS_OFFSET,
+  HERO_ARMY_TYPES_OFFSET,
+  HERO_ID_OFFSET,
+  HERO_NAME_OFFSET,
+  HERO_OWNER_OFFSET,
+  HERO_STRUCT_SIZE,
+  parseH3Save,
+} from '../src/formats/h3save.ts';
 import { loadWorldFile, mergeSaveWithMap } from '../src/formats/loader.ts';
 import { LodArchive } from '../src/formats/lod.ts';
 import { templateFootprint } from '../src/model/world.ts';
@@ -106,12 +116,17 @@ describe('LOD + DEF', () => {
 });
 
 describe('savegame heuristics', () => {
-  /** Fake save: magic, h3m-like header, garbage, tile array (stride 7), garbage, heroes array. */
-  function fakeSave(): Uint8Array {
+  /**
+   * Fake save: magic, header at 0x2C (u32 or u16 name length), garbage, tile array (stride 7), garbage,
+   * hero records laid out as verified on a real SoD save (docs/SAVEGAME_FORMAT.md).
+   */
+  function fakeSave(nameLen16 = false): Uint8Array {
     const size = 36;
     const w = new BinWriter();
-    w.fixedStr('H3SVG', 8).zeros(23);
-    w.u32(0x1c).u8(1).u32(size).u8(0).str('Uložená mapa').str('');
+    w.fixedStr('H3SVG', 8).zeros(0x2c - 8);
+    w.u32(0x1c).u8(1).u32(size).u8(0);
+    if (nameLen16) w.u16(12).fixedStr('Uložená mapa', 12).u16(0);
+    else w.str('Uložená mapa').str('');
     for (let i = 0; i < 301; i++) w.u8((i * 37 + 200) & 0xff);
     for (let i = 0; i < size * size; i++) w.bytes([i % 3 === 0 ? 8 : 2, i % 23, 0, 0, 0, 0, 0]);
     for (let i = 0; i < 97; i++) w.u8(0xee);
@@ -120,13 +135,32 @@ describe('savegame heuristics', () => {
       const s = new BinWriter();
       const onMap = h !== 2;
       s.u16(onMap ? 3 + h : 0xffff).u16(onMap ? 7 : 0xffff).u16(onMap ? h % 2 : 0xffff);
-      s.zeros(0x22 - s.pos).u8(h % 8).fixedStr(names[h], 13);
+      s.zeros(HERO_OWNER_OFFSET - s.pos).u8(h % 8);
+      s.zeros(HERO_ID_OFFSET - s.pos).u8(h).u8(h % 2);
+      s.zeros(HERO_ARMY_TYPES_OFFSET - s.pos);
+      for (let slot = 0; slot < 7; slot++) s.u32(slot === 0 ? 14 : slot === 3 ? 19 : 0xffffffff);
+      s.zeros(HERO_ARMY_COUNTS_OFFSET - s.pos);
+      for (let slot = 0; slot < 7; slot++) s.u32(slot === 0 ? 20 : slot === 3 ? 12 : 0);
+      s.zeros(HERO_NAME_OFFSET - s.pos).fixedStr(names[h], 13);
       s.zeros(HERO_STRUCT_SIZE - s.pos);
       w.bytes(s.build());
     }
     w.zeros(64);
     return w.build();
   }
+
+  it('reads the map header with a u16 name length (as in real saves)', () => {
+    expect(findMapHeader(fakeSave(true))).toMatchObject({ offset: 0x2c, size: 36, levels: 1, name: 'Uložená mapa' });
+  });
+
+  it('reads hero class and army', () => {
+    const valeska = findHeroArray(fakeSave(), 36)!.heroes[1];
+    expect(valeska.heroClass).toBe(1);
+    expect(valeska.army).toEqual([
+      { slot: 0, creature: 14, count: 20 },
+      { slot: 3, creature: 19, count: 12 },
+    ]);
+  });
 
   it('finds header, tiles and heroes', () => {
     const data = fakeSave();

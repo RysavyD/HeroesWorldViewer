@@ -32,8 +32,11 @@ Save ze hry v 1. měsíci, 1. týdnu, 3. dni; po rozbalení 487 875 B. Ověřeno
   | +0xBD | char[13] | jméno | |
   | +0x102 | u8 ×4 | útok, obrana, síla kouzel, znalosti | Ivor 2, 3, 1, 1 (sedí se screenem) |
 
-- Stávající heuristika v `h3save.ts` pole hrdinů nenašla (hledá krok 0x492 a jméno na +0x23)
-  a velikost mapy odhadla špatně (36 místo 72).
+- Původní heuristika (krok 0x492, jméno na +0x23, název mapy s `u32` délkou) na skutečném savu selhala;
+  `h3save.ts` je od 2026-12-14 přepsaný podle tabulky výše (pole hrdinů se hledá podle jména a id = index).
+- **Pole dlaždic se v savu nepodařilo najít.** Hledáno: terén i snímek terénu z původní mapy s krokem
+  1–64 B, řádkově i po sloupcích — bez shody. Buď je uložené jinak (komprimované, jiné pořadí polí),
+  nebo jinde. Zatím se terén bere z původní mapy (terén se během hry nemění).
 
 ## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
 

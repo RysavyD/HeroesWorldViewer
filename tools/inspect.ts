@@ -41,7 +41,10 @@ if (looksLikeSave(data)) {
   const { world, scan } = parseH3Save(data);
   console.log({ ...scan, heroes: undefined });
   for (const n of world.notes) console.log(' -', n);
-  for (const h of world.heroes) console.log(`   hero ${h.name.padEnd(13)} owner=${h.owner} pos=${h.x},${h.y},${h.z}`);
+  for (const h of world.heroes) {
+    const army = h.army?.map((a) => `${a.count}×#${a.creature}`).join(' ') ?? '';
+    console.log(`   hero ${h.name.padEnd(13)} owner=${h.owner} pos=${h.x},${h.y},${h.z} class=${h.heroClass ?? '?'} army: ${army}`);
+  }
 } else {
   const world = await loadWorldFile(file, raw);
   console.log(`${world.source}: "${world.name}" ${world.size}x${world.size}x${world.levels}, objects ${world.objects.length}, heroes ${world.heroes.length}`);

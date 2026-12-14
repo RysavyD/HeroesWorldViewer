@@ -18,7 +18,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   „Zakopaný poklad“ (`Buried Treasure.h3m`), `save-1.gm1`, `screen-1.png`. Savy HD Edition jsou
   v `Dokumenty\Ubisoft\Heroes of Might & Magic III - HD Edition\pref\games\`.
   Na savu ověřena hlavička a pole hrdinů (pozice, vlastník, třída, armáda, jméno) — viz `SAVEGAME_FORMAT.md`.
-  `h3save.ts` zatím podle toho upravený není.
+  `h3save.ts` podle toho přepsaný: ze savu se načtou hrdinové na mapě včetně třídy a armády,
+  terén a objekty zatím z původní mapy. 360° pohled na reálné mapě je zatím nepoužitelný
+  (obří zástupné objekty) — nejspíš chyba masek šablon, řeší T4.
 
 ## Další kroky
 
