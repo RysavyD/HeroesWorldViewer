@@ -54,6 +54,10 @@ export interface Hero {
   z: number;
   owner: number; // 0..7, 255 = none
   heroType?: number;
+  /** Hero class 0..15 (Knight … Witch), when known (savegame). */
+  heroClass?: number;
+  /** Army slots (up to 7): creature id and count; empty slots are left out. */
+  army?: { slot: number; creature: number; count: number }[];
 }
 
 export interface World {
