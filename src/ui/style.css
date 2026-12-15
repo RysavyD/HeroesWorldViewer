@@ -140,3 +140,7 @@ label input[type='range'] {
   color: var(--muted);
   pointer-events: none;
 }
+
+#panel a {
+  color: var(--gold);
+}
