@@ -41,19 +41,21 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   Skill `/navazat` pro začátek session.
 - 2026-12-15 — **T3 hotovo:** `inspect` v2 — dávka nad složkou, `--strict`, `--json`, podpříkazy
   `objects`, `templates`, `tiles`, `stats` (viz CLAUDE.md). Obě referenční mapy projdou striktně.
+- 2026-12-15 — **T10 hotovo:** ladicí pohled na mapu shora (`?view=top`) s překryvy masek a kotev, tooltipem
+  dlaždice, klikem pro stanoviště 360° pohledu a exportem PNG celé úrovně.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4. Rozpracováno mimo M1: pole hrdinů v savu (M2).
+Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4, T10. Rozpracováno mimo M1: pole hrdinů v savu (M2).
 
 Pořadí pro příští session:
 
-1. **T10** debug pohled shora (tooltipy už můžou použít `describeObject`). 🧪 jde kdekoli.
-2. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
+1. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
    aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-3. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
-4. Na PC s hrou dál: T5 (`tools/lod.ts`), T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8, T11, T12.
+2. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
+3. Na PC s hrou dál: T5 (`tools/lod.ts`), T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
+   T11 a T12 (obě porovnávají pohled shora s editorem / hrou). Na druhém PC (🧪) z M1 už nic nezbývá kromě T6.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

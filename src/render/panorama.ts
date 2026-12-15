@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { AssetProvider, TILE_PX, fallbackColors, makeCanvas, type Sprite } from './assets.ts';
-import { PLAYER_COLORS, tileAt, type Hero, type MapObject, type World } from '../model/world.ts';
+import { AssetProvider, TILE_PX, makeCanvas, type Sprite } from './assets.ts';
+import { paintGround } from './ground.ts';
+import { PLAYER_COLORS, type Hero, type MapObject, type World } from '../model/world.ts';
 import { isFlatClass, isHiddenClass } from '../model/h3objects.ts';
 
 /**
@@ -147,7 +148,7 @@ export class PanoramaView {
     this.root.add(this.sky(horizon, zenith, cx, cz));
 
     // --- ground
-    const ground = await this.paintGround(world, hero, R, assets);
+    const ground = await paintGround(world, { x0: hero.x - R, y0: hero.y - R, w: 2 * R + 1, h: 2 * R + 1, z: hero.z }, assets);
     const size = 2 * R + 1;
     const geo = new THREE.PlaneGeometry(size, size);
     geo.rotateX(-Math.PI / 2);
@@ -194,76 +195,6 @@ export class PanoramaView {
     m.position.set(cx, 0, cz);
     this.disposables.push(geo, mat);
     return m;
-  }
-
-  /** Paints terrain, rivers, roads and flat objects of the area around the hero into a canvas. */
-  private async paintGround(world: World, hero: Pick<Hero, 'x' | 'y' | 'z'>, R: number, assets: AssetProvider): Promise<Sprite> {
-    const size = 2 * R + 1;
-    const canvas = makeCanvas(size * TILE_PX, size * TILE_PX);
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const colors = fallbackColors();
-    const x0 = hero.x - R;
-    const y0 = hero.y - R;
-
-    const drawFlipped = (img: Sprite, px: number, py: number, flipH: boolean, flipV: boolean) => {
-      ctx.save();
-      ctx.translate(px + (flipH ? TILE_PX : 0), py + (flipV ? TILE_PX : 0));
-      ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-      ctx.drawImage(img as CanvasImageSource, 0, 0);
-      ctx.restore();
-    };
-
-    // terrain layer, then rivers, then roads (roads are offset half a tile down in HoMM3)
-    for (let layer = 0; layer < 3; layer++) {
-      for (let ty = 0; ty < size; ty++) {
-        for (let tx = 0; tx < size; tx++) {
-          const t = tileAt(world, x0 + tx, y0 + ty, hero.z);
-          if (!t) continue;
-          const px = tx * TILE_PX;
-          const py = ty * TILE_PX;
-          if (layer === 0) {
-            const img = await assets.terrain(t.terrain, t.terrainFrame);
-            if (img) drawFlipped(img, px, py, !!(t.mirror & 1), !!(t.mirror & 2));
-            else {
-              ctx.fillStyle = colors.terrain[t.terrain] ?? '#f0f';
-              ctx.fillRect(px, py, TILE_PX, TILE_PX);
-              // a bit of texture so distance is readable
-              ctx.fillStyle = 'rgba(0,0,0,0.08)';
-              const n = ((x0 + tx) * 73856093) ^ ((y0 + ty) * 19349663);
-              ctx.fillRect(px + (n & 15), py + ((n >> 4) & 15), 6 + ((n >> 8) & 7), 4);
-            }
-          } else if (layer === 1 && t.river) {
-            const img = await assets.river(t.river, t.riverFrame);
-            if (img) drawFlipped(img, px, py, !!(t.mirror & 4), !!(t.mirror & 8));
-            else {
-              ctx.fillStyle = colors.river[t.river];
-              ctx.fillRect(px + 10, py + 10, 12, 12);
-            }
-          } else if (layer === 2 && t.road) {
-            const img = await assets.road(t.road, t.roadFrame);
-            if (img) drawFlipped(img, px, py + TILE_PX / 2, !!(t.mirror & 16), !!(t.mirror & 32));
-            else {
-              ctx.fillStyle = colors.road[t.road];
-              ctx.fillRect(px + 8, py + 8, 16, 16);
-            }
-          }
-        }
-      }
-    }
-
-    // flat objects (lakes, magic plains...)
-    for (const o of world.objects) {
-      if (o.z !== hero.z || !isFlatClass(o.template.objClass) || isHiddenClass(o.template.objClass)) continue;
-      if (Math.abs(o.x - hero.x) > R + 8 || Math.abs(o.y - hero.y) > R + 6) continue;
-      const img = await assets.object(o.template, true);
-      const w = (img as HTMLCanvasElement).width;
-      const h = (img as HTMLCanvasElement).height;
-      ctx.drawImage(img as CanvasImageSource, (o.x + 1 - x0) * TILE_PX - w, (o.y + 1 - y0) * TILE_PX - h);
-    }
-    return canvas;
   }
 
   private billboard(img: Sprite, opts: ViewOptions, baseX: number, baseZ: number, cx: number, cz: number): THREE.Mesh {

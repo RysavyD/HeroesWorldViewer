@@ -144,3 +144,52 @@ label input[type='range'] {
 #panel a {
   color: var(--gold);
 }
+
+.row {
+  display: flex;
+  gap: 6px;
+}
+
+button.active {
+  background: #8a6a38;
+  border-color: var(--gold);
+}
+
+#topControls[hidden] {
+  display: none;
+}
+
+#top {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: #0b0907;
+  cursor: crosshair;
+}
+
+#top[hidden] {
+  display: none;
+}
+
+#view #top canvas {
+  width: auto;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+#tooltip {
+  position: fixed;
+  z-index: 10;
+  max-width: 460px;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid #5a4528;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+#tooltip[hidden] {
+  display: none;
+}

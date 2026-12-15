@@ -47,6 +47,8 @@ npm run inspect -- stats local/maps [--md docs/OBJECT_STATS.md]      # četnost 
 - `src/model/world.ts` — herně nezávislý model (`World`, `Tile`, `MapObject`, `Hero`); `demo.ts` demo svět
 - `src/render/assets.ts` — sprity z LOD nebo procedurální zástupná grafika
 - `src/render/panorama.ts` — Three.js scéna: zem = canvas textura, objekty = billboardy, export PNG
+- `src/render/ground.ts` — malování země (terén, řeky, cesty, ploché objekty), sdílené s `topview.ts` (ladicí pohled shora, `?view=top`)
+- `src/model/h3objects.ts` — katalog tříd objektů; `src/model/tileinfo.ts` — co je na dlaždici
 - `src/main.ts`, `index.html`, `src/ui/style.css` — UI (česky)
 
 ## Konvence souřadnic

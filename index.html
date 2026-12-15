@@ -35,6 +35,32 @@
       </section>
 
       <section>
+        <h2>Pohled shora <small>(ladění)</small></h2>
+        <div class="row">
+          <button id="mode360" type="button" class="active">360° pohled</button>
+          <button id="modeTop" type="button">Mapa shora</button>
+        </div>
+        <div id="topControls">
+          <label>Úroveň <select id="topLevel"><option value="0">povrch</option></select></label>
+          <label>Zvětšení
+            <select id="topZoom">
+              <option value="0.25">25 %</option>
+              <option value="0.5" selected>50 %</option>
+              <option value="1">100 %</option>
+              <option value="2">200 %</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="ovObjects" checked /> Objekty</label>
+          <label><input type="checkbox" id="ovMasks" /> Obsazené dlaždice (červeně) a vstupy (žlutě)</label>
+          <label><input type="checkbox" id="ovAnchors" /> Kotvy objektů</label>
+          <label><input type="checkbox" id="ovGrid" checked /> Mřížka a souřadnice</label>
+          <label><input type="checkbox" id="ovHeroes" checked /> Hrdinové</label>
+          <p class="hint">Najetí myší = co je na dlaždici, klik = postavit se tam v 360° pohledu.</p>
+          <button id="topExportBtn" type="button" disabled>Stáhnout mapu PNG</button>
+        </div>
+      </section>
+
+      <section>
         <h2>4. Export</h2>
         <select id="exportSize">
           <option value="2048">2048 × 1024</option>
@@ -53,6 +79,8 @@
     </aside>
     <main id="view">
       <div id="hud"></div>
+      <div id="top" hidden></div>
+      <div id="tooltip" hidden></div>
       <div id="empty">Načti savegame, mapu nebo demo svět.<br />Táhni myší pro rozhlížení, kolečko = zoom.</div>
     </main>
     <script type="module" src="/src/main.ts"></script>

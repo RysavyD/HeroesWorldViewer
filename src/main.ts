@@ -4,6 +4,9 @@ import { demoWorld } from './model/demo.ts';
 import { PLAYER_NAMES, type Hero, type World } from './model/world.ts';
 import { AssetProvider } from './render/assets.ts';
 import { DEFAULT_VIEW, PanoramaView, type ViewOptions } from './render/panorama.ts';
+import { TileIndex, describeTile } from './model/tileinfo.ts';
+import { TILE_PX } from './render/assets.ts';
+import { renderTopView, type TopViewOverlays } from './render/topview.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -19,6 +22,20 @@ const exportSize = $<HTMLSelectElement>('exportSize');
 const notesEl = $<HTMLUListElement>('notes');
 const hud = $<HTMLDivElement>('hud');
 const empty = $<HTMLDivElement>('empty');
+const topEl = $<HTMLDivElement>('top');
+const tooltip = $<HTMLDivElement>('tooltip');
+const topLevel = $<HTMLSelectElement>('topLevel');
+const topZoom = $<HTMLSelectElement>('topZoom');
+const topExportBtn = $<HTMLButtonElement>('topExportBtn');
+const mode360 = $<HTMLButtonElement>('mode360');
+const modeTop = $<HTMLButtonElement>('modeTop');
+const overlayInputs = {
+  objects: $<HTMLInputElement>('ovObjects'),
+  masks: $<HTMLInputElement>('ovMasks'),
+  anchors: $<HTMLInputElement>('ovAnchors'),
+  grid: $<HTMLInputElement>('ovGrid'),
+  heroes: $<HTMLInputElement>('ovHeroes'),
+};
 
 const view = new PanoramaView($('view'));
 const lod = new LodLibrary();
@@ -26,6 +43,9 @@ let assets = new AssetProvider();
 let saveWorld: World | undefined;
 let mapWorld: World | undefined;
 let world: World | undefined;
+/** Viewpoint picked by clicking in the top view (heroSelect value "custom"). */
+let customPos: Pick<Hero, 'x' | 'y' | 'z'> | undefined;
+let mode: '360' | 'top' = new URLSearchParams(location.search).get('view') === 'top' ? 'top' : '360';
 
 const COMPASS = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
 view.onViewChange = (yaw, pitch, fov) => {
@@ -49,6 +69,7 @@ function options(): ViewOptions {
 
 function selectedHero(): Pick<Hero, 'x' | 'y' | 'z'> | undefined {
   if (!world) return undefined;
+  if (heroSelect.value === 'custom' && customPos) return customPos;
   const i = +heroSelect.value;
   return world.heroes[i] ?? { x: Math.floor(world.size / 2), y: Math.floor(world.size / 2), z: 0 };
 }
@@ -59,12 +80,117 @@ async function render(): Promise<void> {
   if (!world || !hero) return;
   const token = ++renderToken;
   empty.style.display = 'none';
+  if (mode === 'top') return renderTop(token);
   await view.show(world, hero, assets, options());
   if (token === renderToken) exportBtn.disabled = false;
 }
 
+// ---------------------------------------------------------------- top-down debug view (T10)
+
+let topCanvas: HTMLCanvasElement | undefined;
+let topIndex: TileIndex | undefined;
+
+function overlays(): TopViewOverlays {
+  return {
+    objects: overlayInputs.objects.checked,
+    masks: overlayInputs.masks.checked,
+    anchors: overlayInputs.anchors.checked,
+    grid: overlayInputs.grid.checked,
+    heroes: overlayInputs.heroes.checked,
+  };
+}
+
+async function renderTop(token: number): Promise<void> {
+  if (!world) return;
+  const z = Math.min(+topLevel.value, world.levels - 1);
+  const index = new TileIndex(world, z);
+  const canvas = (await renderTopView(world, z, assets, overlays(), index)) as HTMLCanvasElement;
+  if (token !== renderToken || mode !== 'top') return;
+  topIndex = index;
+  topCanvas = canvas;
+  tooltip.hidden = true; // content belonged to the previous canvas
+  applyZoom();
+  topEl.replaceChildren(canvas);
+  topExportBtn.disabled = false;
+}
+
+function applyZoom(): void {
+  if (topCanvas) topCanvas.style.width = `${topCanvas.width * +topZoom.value}px`;
+}
+
+/** Map tile under the mouse, or undefined outside the map. */
+function tileFromEvent(e: MouseEvent): { x: number; y: number } | undefined {
+  if (!topCanvas || !world) return undefined;
+  const r = topCanvas.getBoundingClientRect();
+  const scale = r.width / topCanvas.width;
+  const x = Math.floor((e.clientX - r.left) / scale / TILE_PX);
+  const y = Math.floor((e.clientY - r.top) / scale / TILE_PX);
+  return x >= 0 && y >= 0 && x < world.size && y < world.size ? { x, y } : undefined;
+}
+
+function setMode(m: '360' | 'top'): void {
+  mode = m;
+  mode360.classList.toggle('active', m === '360');
+  modeTop.classList.toggle('active', m === 'top');
+  topEl.hidden = m !== 'top';
+  hud.hidden = m === 'top';
+  $('topControls').hidden = m !== 'top';
+  tooltip.hidden = true;
+  const url = new URL(location.href);
+  if (m === 'top') url.searchParams.set('view', 'top');
+  else url.searchParams.delete('view');
+  history.replaceState(null, '', url);
+  void render();
+}
+
+mode360.addEventListener('click', () => setMode('360'));
+modeTop.addEventListener('click', () => setMode('top'));
+topZoom.addEventListener('change', applyZoom);
+topLevel.addEventListener('change', () => void render());
+for (const el of Object.values(overlayInputs)) el.addEventListener('change', () => void render());
+
+topEl.addEventListener('mousemove', (e) => {
+  const t = tileFromEvent(e);
+  const lines = t && topIndex ? describeTile(topIndex, t.x, t.y) : [];
+  tooltip.hidden = lines.length === 0;
+  if (!lines.length) return;
+  tooltip.textContent = lines.join('\n');
+  tooltip.style.left = `${Math.min(e.clientX + 16, innerWidth - 470)}px`;
+  tooltip.style.top = `${e.clientY + 16}px`;
+});
+topEl.addEventListener('mouseleave', () => (tooltip.hidden = true));
+
+topEl.addEventListener('click', (e) => {
+  const t = tileFromEvent(e);
+  if (!t || !world || !topIndex) return;
+  customPos = { x: t.x, y: t.y, z: topIndex.z };
+  let opt = heroSelect.querySelector<HTMLOptionElement>('option[value="custom"]');
+  if (!opt) {
+    opt = document.createElement('option');
+    opt.value = 'custom';
+    heroSelect.prepend(opt);
+  }
+  opt.textContent = `Vlastní místo [${t.x}, ${t.y}${customPos.z ? ', podzemí' : ''}]`;
+  heroSelect.value = 'custom';
+  setMode('360');
+});
+
+topExportBtn.addEventListener('click', () => {
+  if (!topCanvas || !world) return;
+  topCanvas.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${world?.name ?? 'mapa'}-uroven${topLevel.value}.png`.replace(/[^\w.\-]+/g, '_');
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  });
+});
+
 function setWorld(w: World): void {
   world = w;
+  customPos = undefined;
+  topLevel.innerHTML = '<option value="0">povrch</option>' + (w.levels > 1 ? '<option value="1">podzemí</option>' : '');
   notesEl.innerHTML = '';
   note(`${w.name} — ${w.size}×${w.size}${w.levels > 1 ? ', 2 úrovně' : ''}, objektů ${w.objects.length}, hrdinů ${w.heroes.length}`);
   for (const n of w.notes) note(n);
@@ -174,3 +300,5 @@ exportBtn.addEventListener('click', async () => {
 
 // handy for debugging from the devtools console
 Object.assign(window, { hwv: { view, get world() { return world; }, lod } });
+
+setMode(mode);

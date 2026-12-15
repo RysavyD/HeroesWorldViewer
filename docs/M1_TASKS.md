@@ -59,7 +59,7 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 | T7 | Lokální regresní testy nad skutečnými mapami (`tests/local/`) | 🎮 | T3 | S |
 | T8 | Průzkum map Complete + opravy parseru | 🎮 | T3, T7 | M–L |
 | T9 | Statistika četnosti objektů → `docs/OBJECT_STATS.md` | 🎮 | T2, T3, T4 | S |
-| T10 | Debug pohled shora (celá mapa, kotvy, masky, souřadnice) | 🧪 | T4 | M |
+| T10 ✅ | Debug pohled shora (celá mapa, kotvy, masky, souřadnice) | 🧪 | T4 | M |
 | T11 | Ověřit terén, řeky, cesty (zrcadlení, přechody, pobřeží) | 🎮 | T5, T10 | M |
 | T12 | Ověřit pozici hrdiny, yaw, sprite hrdiny podle třídy | 🎮 | T10 | S |
 | T13 | Uzavření M1: `H3M_NOTES.md`, ROADMAP, PROGRESS | — | vše | S |
@@ -225,7 +225,13 @@ pro standardní objekty; test `LodLibrary` na přednost archivů.
 **Hotovo, když:** `docs/OBJECT_STATS.md` existuje, je seřazený a z něj je odvozený návrh pořadí 3D modelů
 (prvních ~20 položek) zapsaný do `ROADMAP.md` u M3.
 
-## T10 — Debug pohled shora
+## T10 — Debug pohled shora ✅ (2026-12-15)
+
+Hotovo: tlačítko „Mapa shora“ nebo `?view=top`. Zem kreslí sdílený `src/render/ground.ts` (stejně jako 360° pohled),
+celá úroveň v `src/render/topview.ts`, obsah dlaždice `src/model/tileinfo.ts` (`TileIndex`, `describeTile`, testy).
+Překryvy: objekty, obsazené dlaždice / vstupy, kotvy, mřížka se souřadnicemi po 10, hrdinové; skryté objekty
+(události, grál) jako fialové kosočtverce. Klik → „Vlastní místo“ v 360° pohledu, export PNG celé úrovně (1 dlaždice = 32 px).
+Ověřeno na demo světě a na „Zakopaném pokladu“ (obě úrovně): tooltip sedí s `inspect objects` (Learning Stone 2,70; Ivor 2,67).
 
 - Nový režim v UI (přepínač „Pohled shora“ nebo `?view=top`): celá úroveň mapy jako 2D canvas
   z existujícího `paintGround` (terén/řeky/cesty), přes ni objekty jako sprity (nebo placeholdery)
