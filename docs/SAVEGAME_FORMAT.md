@@ -38,6 +38,35 @@ Save ze hry v 1. měsíci, 1. týdnu, 3. dni; po rozbalení 487 875 B. Ověřeno
   1–64 B, řádkově i po sloupcích — bez shody. Buď je uložené jinak (komprimované, jiné pořadí polí),
   nebo jinde. Zatím se terén bere z původní mapy (terén se během hry nemění).
 
+## Ověřeno 2026-12-15 — HotA (GOG), mapa „Viking We Shall Go! (Allies)“ (SoD, 144×144×1), `save-2.GM1`
+
+Save ze hry v 1. měsíci, 4. týdnu, 7. dni; po rozbalení 950 954 B. Ověřeno proti screenshotu (Ivor).
+Mapa je v instalaci HotA jako `Maps\A Viking We Shall Go Allied.h3m`. Současný `h3save.ts` / `inspect`
+na tomto savu hlavičku ani hrdiny **nenajde**.
+
+- Hlavička: magie `H3SVG`, ale mapa nezačíná na 0x2C jako u HD Edition. Na **0x5A** je `u32 velikost`
+  (0x90), na 0x5E `u8 dvěÚrovně` (0), na 0x5F `u16` délka názvu (0x1C) a na 0x61 název.
+  Před velikostí jsou bajty `00 1f 00 00 01` (u SoD tam je `u32 verze` a `u8`); význam `0x1f` je zatím nejasný.
+- **Pole hrdinů:** záznamy po **0x488 B**. Seřazené podle id: Orrin (id 0) začíná na 0x9B8A2,
+  pak RoE/SoD hrdinové 0–155 a za nimi hrdinové HotA (Corkes 156 … Morton 186, Tavin 196 …).
+  V poli jsou místy „díry“ (např. id 36, 150), kde se jméno nenašlo (asi je přejmenovaný nebo jiný záznam).
+- Offsety relativně k začátku záznamu (= kde jsou souřadnice). Vůči SoD je všechno za souřadnicemi
+  posunuté o **+6 B**:
+
+  | Offset HotA | (SoD) | Význam | Ověření |
+  |---|---|---|---|
+  | +0x00 | (+0x00) | i16 ×3 x, y, z | Ivor (57, 102, 0); vlevo od něj pila `AVMsawd0` (56,102), pod ní dřevo (54,103) |
+  | +0x1A | (+0x14) | u8 vlastník | Ivor 3 (zelený, sedí se screenem) |
+  | +0x24 | (+0x1E) | u8 id hrdiny | Ivor 21 |
+  | +0x25 | (+0x1F) | u8 třída | Ivor 2 Ranger |
+  | +0x8B | (+0x85) | i32 ×7 typy jednotek | 15, 19, 153, 19 |
+  | +0xA7 | (+0xA1) | i32 ×7 počty | 84, 25, 3, 26 (sedí se screenem) |
+  | +0xC3 | (+0xBD) | char[13] jméno | |
+  | +0x108 | (+0x102) | u8 ×4 primární dovednosti | 6, 7, 5, 3 (sedí se screenem) |
+
+- Na mapě v tomto savu (vlastník ≠ 255): Valeska (43,102), Adelaide (131,113), Ivor (57,102),
+  Ayden (136,10), Calid (121,41), Ash (136,32), Isra (93,54), Kilgor (114,40), Dargem (86,26).
+
 ## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
 
 | Co | Hypotéza | Zdroj |
@@ -64,4 +93,4 @@ změní se souřadnice hrdiny → potvrdí offset a layout struktury.
 - [x] Ověřit layout struktury hrdiny — viz výše; v savu je `x` dlaždice, na které hrdina stojí
 - [ ] Najít pole dlaždic a jeho krok
 - [ ] Najít seznam objektů (sebrané předměty, poražené příšery, vlajky dolů)
-- [ ] HotA: odlišnosti (víc hrdinů, nové terény a objekty)
+- [ ] HotA: odlišnosti (víc hrdinů, nové terény a objekty) — hlavička a pole hrdinů zmapované výše, `h3save.ts` je ještě neumí
