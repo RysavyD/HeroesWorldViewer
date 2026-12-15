@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Roadmapa — Heroes World Viewer</title>
+    <link rel="stylesheet" href="/src/roadmap/roadmap.css" />
+  </head>
+  <body>
+    <header>
+      <a class="back" href="/">← Zpět na prohlížeč</a>
+      <h1>Roadmapa projektu</h1>
+      <p class="sub">Milníky a tasky se generují při každém buildu z <a id="srcLink" href="#">docs/ROADMAP.md</a> a <code>docs/M*_TASKS.md</code>.</p>
+      <div id="overall"></div>
+    </header>
+    <main id="milestones"></main>
+    <footer id="footer"></footer>
+    <script type="module" src="/src/roadmap/main.ts"></script>
+  </body>
+</html>

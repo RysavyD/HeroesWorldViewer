@@ -26,6 +26,11 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   stromy a budovy na správných místech. Zjištění v `H3M_NOTES.md`, ROADMAP doplněna o referenční data.
   Další: T2 (stromy třídy 135 se kreslí jako hory), T3, T10.
 
+- 2026-12-15 — **Stránka s roadmapou** `/roadmap` (`roadmap.html`): milníky, tasky a procenta plnění.
+  Generuje se při každém buildu z `docs/ROADMAP.md` a `docs/M*_TASKS.md` (Vite plugin
+  `tools/vite-roadmap.ts`, parser `src/roadmap/parse.ts`). Stav se tedy mění odškrtáváním `- [x]`
+  v ROADMAP a značkou `✅` u tasku v tabulce `M1_TASKS.md` — nic se nekopíruje ručně.
+
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.

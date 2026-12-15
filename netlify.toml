@@ -16,3 +16,9 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
+
+# Hezká adresa pro stránku s roadmapou (generuje se z docs/ROADMAP.md při buildu).
+[[redirects]]
+  from = "/roadmap"
+  to = "/roadmap.html"
+  status = 200
