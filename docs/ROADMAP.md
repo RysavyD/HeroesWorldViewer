@@ -120,6 +120,30 @@ Cíl: místo plochých kulis stojí hrdina v 3D krajině s 3D objekty. Ještě n
 - [ ] Záloha: objekt bez modelu → neutrální placeholder (nebo billboard ze spritu, je-li načtený LOD)
 - [ ] První sada modelů pro nejčastější objekty dle statistiky z M1: stromy, hory/skály, zdroje, doly,
       města, hrdina na koni, příšery (obecná postava)
+  Pořadí generátorů podle `docs/OBJECT_STATS.md` (207 map RoE/AB/SoD, 485 774 objektů; T9).
+  Procenta = podíl všech objektů, v závorce kumulativně:
+  1. hory a skály (134, 147, 136, 210) — 19,3 % (19,3 %)
+  2. listnaté stromy (135, 155, 199) — 17,6 % (36,9 %)
+  3. jehličnany (137) — 7,7 % (44,6 %)
+  4. zdroje a truhly (76, 79, 101, 29, 12) — 11,3 % (55,9 %)
+  5. keře (150, 211) — 5,8 % (61,7 %)
+  6. odumřelá vegetace a pařezy (119, 153) — 5,5 % (67,2 %)
+  7. květiny, houby, mandragora, hrbolky (120, 129, 131, 133) — 4,9 % (72,1 %)
+  8. kopce (206–209) — 3,6 % (75,7 %)
+  9. příšera, obecná postava (54, 71–75, 162–164) — 3,5 % (79,2 %)
+  10. kráter, lávový proud, sopka (118, 127, 158) — 3,0 % (82,2 %)
+  11. útesy a řasy ve vodě (161, 125) — 3,0 % (85,2 %)
+  12. kaktusy a duny (116, 148) — 2,1 % (87,3 %)
+  13. doly (53) — 1,6 % (88,9 %)
+  14. jezero (126, plochý objekt) — 0,9 %
+  15. artefakty (5, 65–69) — 0,9 %
+  16. obydlí (17, 20, 216–218) — 0,8 %
+  17. banky, obelisk, kámen moudrosti (16, 57, 100) — 0,9 %
+  18. města (98, 77) — 0,2 % četností, ale velká a v dohledu skoro vždy
+  19. hrdina na koni (34) — stanoviště kamery, v dohledu vždy
+  20. loď, brány a ostatní navštěvovatelné objekty — zbytek
+
+  Prvních 8 skupin pokryje ~76 % objektů, což stačí na cíl „70 % objektů v dohledu“.
 - [ ] `docs/ASSETS.md`: seznam generátorů a případných externích assetů (zdroj, licence)
 - [ ] Přepínač „klasický 2D vzhled“ zachovat funkční (nízká priorita)
 

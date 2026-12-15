@@ -58,7 +58,7 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 | T6 ✅ | UI: načtení všech LOD z Complete (`H3ab_*`), pořadí, hlášky | 🧪 | T5 (zjištění) | S |
 | T7 ✅ | Lokální regresní testy nad skutečnými mapami (`tests/local/`) | 🎮 | T3 | S |
 | T8 ✅ | Průzkum map Complete + opravy parseru | 🎮 | T3, T7 | M–L |
-| T9 | Statistika četnosti objektů → `docs/OBJECT_STATS.md` | 🎮 | T2, T3, T4 | S |
+| T9 ✅ | Statistika četnosti objektů → `docs/OBJECT_STATS.md` | 🎮 | T2, T3, T4 | S |
 | T10 ✅ | Debug pohled shora (celá mapa, kotvy, masky, souřadnice) | 🧪 | T4 | M |
 | T11 | Ověřit terén, řeky, cesty (zrcadlení, přechody, pobřeží) | 🎮 | T5, T10 | M |
 | T12 | Ověřit pozici hrdiny, yaw, sprite hrdiny podle třídy | 🎮 | T10 | S |
@@ -252,7 +252,12 @@ parseru, včetně 15 map 144×144 s podzemím. Tabulka v `H3M_NOTES.md`. 69 map 
 
 **Hotovo, když:** všechny mapy Complete (RoE/AB/SoD) projdou striktně, včetně obří mapy s podzemím.
 
-## T9 — Statistika četnosti objektů
+## T9 — Statistika četnosti objektů ✅ (2026-12-15)
+
+**Hotovo:** `docs/OBJECT_STATS.md` ze 207 map (485 774 objektů), tabulky podle třídy a podle DEF.
+Návrh pořadí 20 skupin 3D modelů s pokrytím je v `ROADMAP.md` u M3. Vážení podle viditelnosti (volitelné)
+neděláno — první dvě skupiny (hory, stromy) mají 37 %, pořadí by se nezměnilo.
+
 
 - `inspect stats local/maps --md docs/OBJECT_STATS.md`: přes všechny mapy počet výskytů podle
   třídy (a u hlavních tříd i podtypu), kategorie z T2, počet map, ve kterých se vyskytuje,
