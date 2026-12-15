@@ -1,4 +1,4 @@
-// Parser roadmapy z docs/ROADMAP.md a docs/M1_TASKS.md → data pro stránku /roadmap.
+// Parser roadmapy z docs/ROADMAP.md a docs/M*_TASKS.md → data pro stránku /roadmap.
 // Běží při buildu (Vite plugin v tools/vite-roadmap.ts), bez závislosti na DOM i Node.
 
 export interface RoadmapItem {

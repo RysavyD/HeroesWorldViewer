@@ -66,8 +66,12 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
 Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: pole hrdinů v savu (SoD i HotA).
 
+Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
+
 Pořadí pro příští session:
 
+0. Hned paralelně: **T14** (nástroje na průzkum savu, kdekoli), **T15** (rozdílové savy — udělá uživatel
+   na PC se hrou), **T21** (výběr hrdiny v UI).
 1. **„Stačí jen save“** (jde na obou PC, savy jsou v `local/reference`): najít v savu pole dlaždic, pak seznam
    objektů, aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
    Seznam objektů zároveň vyřeší náhodná města (kreslí se jako obecný hrad) a sebrané objekty.

@@ -84,6 +84,8 @@ seřazený podle četnosti.
 
 Cíl: z `.GM1` se správně zobrazí aktuální stav světa, ne jen původní mapa.
 
+Rozpad na tasky T14–T24: [M2_TASKS.md](M2_TASKS.md).
+
 - [ ] Potvrdit gzip + magii `H3SVG` a strukturu hlavičky na savu z Complete — **na savu z HD Edition (SoD) ověřeno 2026-12-14**
 - [x] Najít pole hrdinů a ověřit layout (souřadnice, vlastník, jméno) — 2026-12-14 na savu z HD Edition: pozice, vlastník, třída, armáda, jméno (porovnáno se screenshotem); `h3save.ts` je čte
 - [ ] Najít pole dlaždic a jeho krok; ověřit terén/řeky/cesty proti mapě — 2026-12-14: jednoduché hledání (krok 1–64 B) nic nenašlo, viz `SAVEGAME_FORMAT.md`
