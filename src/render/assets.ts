@@ -2,6 +2,7 @@ import { firstFrame, frameToRgba, parseDef, type DefFile } from '../formats/def.
 import type { LodLibrary } from '../formats/lod.ts';
 import { templateFootprint, type ObjectTemplate } from '../model/world.ts';
 import { objectCategory } from '../model/h3objects.ts';
+import { heroMapDef } from '../model/heroes.ts';
 
 export const TILE_PX = 32;
 
@@ -103,8 +104,10 @@ export class AssetProvider {
     return (await p)!;
   }
 
-  async heroSprite(): Promise<Sprite | undefined> {
-    return this.lod ? this.defFrame('ah00_', 0, false) : undefined;
+  /** Hero on horseback for a class (`heroMapDef`), facing north (group 0, frame 0). */
+  async heroSprite(heroClass?: number): Promise<Sprite | undefined> {
+    if (!this.lod) return undefined;
+    return (await this.defFrame(heroMapDef(heroClass), 0, false)) ?? this.defFrame('ah00_', 0, false);
   }
 }
 

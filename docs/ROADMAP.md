@@ -59,20 +59,20 @@ LOD/DEF, parser h3m (RoE/AB/SoD), heuristický save, 360° scéna s billboardy, 
 
 ---
 
-## M1 — Skutečná data z Complete edice + nasazení
+## M1 — Skutečná data z Complete edice + nasazení ✅ (2026-12-15)
 
 Cíl: z originálních map a LOD souborů Complete edice správně vznikne model světa; aplikace běží na Netlify.
 
 Rozpad na tasky T1–T13: [M1_TASKS.md](M1_TASKS.md).
 
 - [x] Netlify: propojit repo, deploy z `main`, náhledy z PR (deploy previews) — T1, 2026-12-15, https://heroesworldviewer.netlify.app
-- [ ] Načíst `H3sprite.lod`, `H3bitmap.lod` z instalace Complete a ověřit DEF dekodér (formáty 0–3, stíny, průhlednost)
-- [ ] Projít několik map (malá/obří, s podzemím, RoE/AB/SoD) přes `npm run inspect` — parser nesmí spadnout
+- [x] Načíst `H3sprite.lod`, `H3bitmap.lod` z instalace Complete a ověřit DEF dekodér (formáty 0–3, stíny, průhlednost) — T5, T6, 2026-12-15
+- [x] Projít několik map (malá/obří, s podzemím, RoE/AB/SoD) přes `npm run inspect` — parser nesmí spadnout — T7, T8: 207 map, 2026-12-15
 - [x] Ověřit kotvy objektů (pravý dolní roh) a masky průchodnosti/obsazení dlaždic (potřeba pro rozmístění 3D modelů) — T4, 2026-12-14
-- [ ] Ověřit terén, řeky, cesty včetně zrcadlení a přechodů
-- [ ] Ověřit pozici hrdiny (`x-1`) a směr pohledu (yaw 0 = sever)
-- [ ] Statistika četnosti typů objektů přes všechny dostupné mapy (`npm run inspect -- --stats`) → pořadí, v jakém dělat 3D modely
-- [ ] Opravit zjištěné chyby, každou pokrýt testem; poznámky do `docs/H3M_NOTES.md`
+- [x] Ověřit terén, řeky, cesty včetně zrcadlení a přechodů — T11, 2026-12-15
+- [x] Ověřit pozici hrdiny (`x-1`) a směr pohledu (yaw 0 = sever) — T12, 2026-12-15
+- [x] Statistika četnosti typů objektů přes všechny dostupné mapy (`npm run inspect -- --stats`) → pořadí, v jakém dělat 3D modely — T9, `docs/OBJECT_STATS.md`
+- [x] Opravit zjištěné chyby, každou pokrýt testem; poznámky do `docs/H3M_NOTES.md`
 
 **Hotovo, když:** 3+ reálné mapy (včetně jedné s podzemím) se načtou bez chyby, objekty stojí na správných
 dlaždicích (porovnáno s editorem map), aplikace je dostupná na Netlify URL a existuje seznam typů objektů

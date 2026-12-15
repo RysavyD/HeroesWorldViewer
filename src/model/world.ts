@@ -25,7 +25,8 @@ export interface Tile {
   riverFrame: number;
   road: number; // 0 none, 1 dirt, 2 gravel, 3 cobblestone
   roadFrame: number;
-  /** bit0/1 terrain flip H/V, bit2/3 river flip, bit4/5 road flip */
+  /** bit0/1 terrain flip H/V, bit2/3 river flip, bit4/5 road flip, bit6 coastal land tile (next to water),
+   *  bit7 favourable winds (never set in 207 RoE/AB/SoD maps) — bits 6–7 do not affect drawing. */
   mirror: number;
 }
 

@@ -96,13 +96,33 @@ Mapy zkopírované do `local/maps/gog` (GOG HotA, `…\Maps`, 228 souborů) a `l
 - Regresní test nad těmito mapami: `tests/local/maps.test.ts` (`npm run test:local`), viz T7.
 - Editory map jsou k dispozici: `mapEditor.exe` v HD Edition a `h3hota_maped.exe` v GOG HotA.
 
+## Terén, řeky, cesty — ověřeno (2026-12-15, T11)
+
+- Pohled shora (`?view=top`) s grafikou z LOD porovnán se snímky ze hry na obou referenčních mapách
+  (Viking + save-2 u Ivora (57,102) s HotA grafikou; Zakopaný poklad + save-1 u Ivora (2,67) s HD grafikou).
+  Pobřeží, přechody terénů, cesta od pily, řeka od mlýna i její odbočka sedí. Žádný viditelný rozdíl.
+- Zrcadlení: bity 0–1 terén, 2–3 řeka, 4–5 cesta (H/V) — kreslí se správně, opravy netřeba.
+- **Bit 6 `mirror` = pobřežní dlaždice:** ve 207 mapách je nastavený přesně na 126 026 suchozemských
+  dlaždicích, které sousedí (i šikmo) s vodou, a na žádné jiné. Na kreslení nemá vliv.
+- **Bit 7 = „favourable winds“** (jméno podle VCMI): v žádné z 207 map RoE/AB/SoD není nastavený.
+- Pořadí kreslení terén → řeka → cesta (posunutá o půl dlaždice dolů) → ploché objekty odpovídá hře.
+- Index 0 v DEF řek a cest je průhledný (opraveno v T5), dřív azurový okraj.
+
 ## Pozice hrdiny
 
 V `.h3m` je u hrdiny uložené `x + 1` (parser odečítá 1). V savu je `x` přímo dlaždice, na které hrdina
 stojí (viz `SAVEGAME_FORMAT.md`). Ivor v referenčním savu: [2, 67, 0], stojí na cestě vlevo od města,
 jehož kotva je [8, 68].
 
+**T12 (2026-12-15):** pozice z obou savů sedí se snímky ze hry (Ivor u města i u pily). Yaw ověřen
+v 360° pohledu: při „V 90°“ je město Ivora (kotva [8,68]) před kamerou a stromy ze severu vlevo.
+Typ hrdiny → třída (`src/model/heroes.ts`, podle VCMI): typy 0–127 po 8 na třídu, 128–135 Planeswalker,
+136–143 Elementalist, 144–155 hrdinové z kampaní s vlastní třídou. Ověřeno proti třídě uložené v savech:
+všech 16 hrdinů souhlasí (i Sir Mullich 144 a Kilgor 149). Sprite na mapě `AH00_`–`AH15_` podle třídy;
+`AH16_`/`AH17_` (Conflux) ani sprity tříd HotA (např. Dargem, typ 171, třída 19) v LOD nejsou → `AH00_`.
+
 ## Otevřené otázky
 
-- Třída 135 jsou na této mapě stromy (`AVLAUTR*`, `AVLSPTR*`), renderer je kreslí jako hory → T2.
-- Ověřit směr pohledu a kompas proti hře (T12).
+- Náhodné město (třída 77) se kreslí jako obecný hrad, i když ve hře už je určené (save-1: Rampart).
+  Vyřeší čtení objektů ze savu (M2).
+- Směr, kterým hrdina na mapě kouká, h3m neukládá; sprite je vždy natočený na sever (skupina 0).

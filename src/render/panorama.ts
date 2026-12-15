@@ -3,6 +3,7 @@ import { AssetProvider, TILE_PX, makeCanvas, type Sprite } from './assets.ts';
 import { paintGround } from './ground.ts';
 import { PLAYER_COLORS, type Hero, type MapObject, type World } from '../model/world.ts';
 import { isFlatClass, isHiddenClass } from '../model/h3objects.ts';
+import { heroClassOfType } from '../model/heroes.ts';
 
 /**
  * First-person 360° view from a hero's tile.
@@ -230,7 +231,7 @@ export class PanoramaView {
   }
 
   private async addHero(h: Hero, assets: AssetProvider, opts: ViewOptions, cx: number, cz: number): Promise<void> {
-    let img = await assets.heroSprite();
+    let img = await assets.heroSprite(h.heroClass ?? heroClassOfType(h.heroType));
     if (!img) {
       img = makeCanvas(TILE_PX * 2, TILE_PX * 2);
       const ctx = img.getContext('2d') as CanvasRenderingContext2D;

@@ -56,19 +56,23 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-15 — **T6 hotovo:** v UI výběr celé složky `Data`, pořadí přednosti LOD jako ve hře, přeskočení
   prázdných, šifrovaných a nepotřebných LOD bez čtení celého souboru, seznam chybějících DEF. Ověřeno
   v prohlížeči s GOG HotA a mapou Viking.
+- 2026-12-15 — **M1 uzavřen.** T7 (regresní testy nad `local/maps`, `npm run test:local`), T8 (207 map
+  RoE/AB/SoD z GOG HotA a HD Edition projde striktně), T9 (`OBJECT_STATS.md`, pořadí 3D modelů v ROADMAP M3),
+  T11 (terén, řeky, cesty sedí se hrou; bit 6 `mirror` = pobřeží), T12 (pozice a yaw ověřeny, sprite hrdiny
+  podle třídy), T13.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4, T5, T6, T10. Rozpracováno mimo M1: pole hrdinů v savu (M2).
+Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: pole hrdinů v savu (SoD i HotA).
 
 Pořadí pro příští session:
 
-1. **„Stačí jen save“** (jde i na `C:\Dusan`, savy jsou v `local/reference`) (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
-   aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-2. Na PC s hrou: T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
-   T11 a T12 (obě porovnávají pohled shora s editorem / hrou; grafika jde načíst složkou `Data`).
-   Na druhém PC (🧪) z M1 už nic nezbývá.
+1. **„Stačí jen save“** (jde na obou PC, savy jsou v `local/reference`): najít v savu pole dlaždic, pak seznam
+   objektů, aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
+   Seznam objektů zároveň vyřeší náhodná města (kreslí se jako obecný hrad) a sebrané objekty.
+2. **Výběr hrdiny ze savu na webu** (M2): popisky se třídou, seskupení podle hráče, výchozí hrdina hráče na tahu.
+3. Souběžně lze začít **M3** (návrh 3D architektury, `docs/RENDER_3D.md`); pořadí modelů je v ROADMAP u M3.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

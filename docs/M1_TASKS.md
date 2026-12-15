@@ -60,9 +60,9 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 | T8 ✅ | Průzkum map Complete + opravy parseru | 🎮 | T3, T7 | M–L |
 | T9 ✅ | Statistika četnosti objektů → `docs/OBJECT_STATS.md` | 🎮 | T2, T3, T4 | S |
 | T10 ✅ | Debug pohled shora (celá mapa, kotvy, masky, souřadnice) | 🧪 | T4 | M |
-| T11 | Ověřit terén, řeky, cesty (zrcadlení, přechody, pobřeží) | 🎮 | T5, T10 | M |
-| T12 | Ověřit pozici hrdiny, yaw, sprite hrdiny podle třídy | 🎮 | T10 | S |
-| T13 | Uzavření M1: `H3M_NOTES.md`, ROADMAP, PROGRESS | — | vše | S |
+| T11 ✅ | Ověřit terén, řeky, cesty (zrcadlení, přechody, pobřeží) | 🎮 | T5, T10 | M |
+| T12 ✅ | Ověřit pozici hrdiny, yaw, sprite hrdiny podle třídy | 🎮 | T10 | S |
+| T13 ✅ | Uzavření M1: `H3M_NOTES.md`, ROADMAP, PROGRESS | — | vše | S |
 
 Paralelně lze hned: **T1, T2, T3, T4**. Na PC s hrou pak T5 → T7 → T8; T10 kdekoli po T4.
 
@@ -287,7 +287,12 @@ Ověřeno na demo světě a na „Zakopaném pokladu“ (obě úrovně): tooltip
 
 **Hotovo, když:** na demo světě i syntetické mapě se zobrazí shora; souřadnice v tooltipu sedí s `inspect objects`.
 
-## T11 — Terén, řeky, cesty
+## T11 — Terén, řeky, cesty ✅ (2026-12-15)
+
+**Hotovo:** porovnáno se snímky ze hry na obou referenčních mapách, bez rozdílů a bez oprav. Význam bitů 6–7
+`mirror` zjištěn na 207 mapách (bit 6 = pobřeží, bit 7 nikdy). Zjištění v `H3M_NOTES.md`. Editor map
+k porovnání nebyl potřeba, snímky ze hry stačily.
+
 
 - 🎮 Na 2–3 reálných mapách porovnat pohled shora (T10) se snímkem editoru: přechody terénů
   (snímek `terrainFrame`), zrcadlení (bity 0–5 v `mirror`), řeky a cesty včetně křižovatek.
@@ -298,7 +303,13 @@ Ověřeno na demo světě a na „Zakopaném pokladu“ (obě úrovně): tooltip
 
 **Hotovo, když:** na referenčních mapách nejsou viditelné rozdíly proti editoru; zjištění v `H3M_NOTES.md`.
 
-## T12 — Pozice hrdiny a směr pohledu
+## T12 — Pozice hrdiny a směr pohledu ✅ (2026-12-15)
+
+**Hotovo:** pozice hrdinů ze savů sedí se hrou, yaw ověřen v 360° pohledu, `src/model/heroes.ts`
+(typ → třída → `AH00_`…`AH15_`) s testem `tests/heroes.test.ts`, ověřeno proti třídám v savech (16/16).
+Ostatní hrdinové v 360° pohledu se kreslí spritem své třídy. Ověřeno na 2 mapách se savem; ruční porovnání
+s editorem odpadlo (pozice v savu je přímo dlaždice hrdiny).
+
 
 - 🎮 Mapa s hrdinou u známého objektu: v editoru zjistit dlaždici, na které hrdina stojí, a porovnat
   s `x - 1` z parseru (`inspect objects --class 34`). Stejně pro hrdinu ve vězení a náhodného hrdinu.
@@ -309,7 +320,12 @@ Ověřeno na demo světě a na „Zakopaném pokladu“ (obě úrovně): tooltip
 
 **Hotovo, když:** ověřeno na 2 mapách (zapsat do `H3M_NOTES.md`), test na převod `heroType` → DEF.
 
-## T13 — Uzavření M1
+## T13 — Uzavření M1 ✅ (2026-12-15)
+
+**Hotovo:** `H3M_NOTES.md` má všechny sekce, M1 odškrtnutý v `ROADMAP.md`, `PROGRESS.md` přepnuto na M2.
+Kritéria: 207 reálných map včetně podzemí projde, objekty a hrdinové sedí se hrou, Netlify běží,
+`OBJECT_STATS.md` existuje.
+
 
 - `docs/H3M_NOTES.md` obsahuje: masky šablon, DEF/LOD zjištění, tabulku map z T8, terén/řeky/cesty,
   pozici hrdiny, otevřené otázky.
