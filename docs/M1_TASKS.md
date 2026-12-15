@@ -50,8 +50,8 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T1 | Netlify deploy + deploy previews | — | — | S |
-| T2 | Katalog tříd objektů (id → název, kategorie) | 🧪 | — | S |
+| T1 ✅ | Netlify deploy + deploy previews | — | — | S |
+| T2 ✅ | Katalog tříd objektů (id → název, kategorie) | 🧪 | — | S |
 | T3 | `inspect` v2: podpříkazy, dávka nad složkou, striktní režim, JSON | 🧪 | — | M |
 | T4 ✅ | Masky šablon: ověřit pořadí bitů, `templateTiles()`, opravit builder | 🧪 + 🎮 ověření | — | S |
 | T5 | `tools/lod.ts`: výpis LOD, export DEF → PNG, kontrola všech DEF | 🎮 | — | M |
@@ -68,7 +68,11 @@ Paralelně lze hned: **T1, T2, T3, T4**. Na PC s hrou pak T5 → T7 → T8; T10 
 
 ---
 
-## T1 — Netlify deploy + deploy previews
+## T1 — Netlify deploy + deploy previews ✅ (2026-12-15)
+
+Hotovo: repo propojil uživatel ručně, produkce na https://heroesworldviewer.netlify.app.
+Ověřeno `curl -I`: `/` má `X-Content-Type-Options: nosniff`, `/assets/*` má `immutable`; nasazený build
+odpovídá `main`. `.nvmrc` sladěno na Node 24. Deploy previews z PR zatím neověřeny na testovacím PR.
 
 **Kdo:** člověk (propojení účtu) + vývojář (ověření).
 
@@ -80,7 +84,12 @@ Paralelně lze hned: **T1, T2, T3, T4**. Na PC s hrou pak T5 → T7 → T8; T10 
 
 **Hotovo, když:** produkční URL otevře aplikaci, „Načíst demo svět“ funguje, testovací PR dostal náhled.
 
-## T2 — Katalog tříd objektů
+## T2 — Katalog tříd objektů ✅ (2026-12-15)
+
+Hotovo: `src/model/h3objects.ts` (`OBJECT_CLASSES`, `objectClass`, `describeObject`, `isFlatClass`,
+`isHiddenClass`), `OBJ` přesunuto z `h3m.ts`, renderer místo odhadnutých množin ptá katalog.
+Ploché objekty jsou příznak `flat` (ne kategorie): magické terény + jezera 121, 126, 128, 177.
+Ověřeno na obou referenčních mapách → `H3M_NOTES.md`, test `tests/h3objects.test.ts`.
 
 **Proč:** statistika i debug pohled musí ukazovat „Mine / Pine tree“, ne „53 / 137“; v M3 se na katalog
 navěsí generátory 3D modelů.

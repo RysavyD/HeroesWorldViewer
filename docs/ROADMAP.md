@@ -65,7 +65,7 @@ Cíl: z originálních map a LOD souborů Complete edice správně vznikne model
 
 Rozpad na tasky T1–T13: [M1_TASKS.md](M1_TASKS.md).
 
-- [ ] Netlify: propojit repo, deploy z `main`, náhledy z PR (deploy previews)
+- [x] Netlify: propojit repo, deploy z `main`, náhledy z PR (deploy previews) — T1, 2026-12-15, https://heroesworldviewer.netlify.app
 - [ ] Načíst `H3sprite.lod`, `H3bitmap.lod` z instalace Complete a ověřit DEF dekodér (formáty 0–3, stíny, průhlednost)
 - [ ] Projít několik map (malá/obří, s podzemím, RoE/AB/SoD) přes `npm run inspect` — parser nesmí spadnout
 - [x] Ověřit kotvy objektů (pravý dolní roh) a masky průchodnosti/obsazení dlaždic (potřeba pro rozmístění 3D modelů) — T4, 2026-12-14

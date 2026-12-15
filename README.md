@@ -3,9 +3,11 @@
 Zobrazí okolí hrdiny z Heroes of Might and Magic III jako **360° panorama z pohledu první osoby**,
 přímo z uloženého savu nebo mapy. Běží v prohlížeči, soubory se nikam neodesílají.
 
+**Online:** https://heroesworldviewer.netlify.app (deploy z `main`, roadmapa na `/roadmap`)
+
 ## Spuštění
 
-Potřebuješ Node.js 22+.
+Potřebuješ Node.js 24 (stejně jako build na Netlify).
 
 ```
 npm ci
