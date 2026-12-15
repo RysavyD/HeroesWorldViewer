@@ -17,6 +17,12 @@ export interface DefFrame {
   height: number;
   /** Palette indices, width*height, 0 = transparent. */
   indices: Uint8Array;
+  /** Compression format 0–3 (diagnostics). */
+  format: number;
+  /** The stored frame did not fit the full sprite size and was cut (diagnostics). */
+  clipped: boolean;
+  /** RLE data ran past the end of the file (diagnostics; missing pixels stay transparent). */
+  overrun: boolean;
 }
 
 export interface DefFile {
@@ -86,13 +92,24 @@ function decodeFrame(data: Uint8Array, offset: number): Omit<DefFrame, 'name'> {
   const out = new Uint8Array(fullW * fullH);
 
   // Some broken files have margins that do not fit; clamp to be safe.
+  const clipped = left < 0 || top < 0 || left + w > fullW || top + h > fullH;
   if (left < 0) left = 0;
   if (top < 0) top = 0;
   if (left + w > fullW) w = Math.max(0, fullW - left);
   if (top + h > fullH) h = Math.max(0, fullH - top);
 
-  const put = (x: number, y: number, v: number) => {
-    if (x < w) out[(top + y) * fullW + left + x] = v;
+  let overrun = false;
+  const put = (x: number, y: number, v: number | undefined) => {
+    if (v === undefined) overrun = true;
+    else if (x < w) out[(top + y) * fullW + left + x] = v;
+  };
+  /** Next byte of RLE data; past the end of the file returns 0 and flags the frame. */
+  const byte = (p: number): number => {
+    if (p >= data.length) {
+      overrun = true;
+      return 0;
+    }
+    return data[p];
   };
 
   switch (format) {
@@ -107,8 +124,8 @@ function decodeFrame(data: Uint8Array, offset: number): Omit<DefFrame, 'name'> {
         let p = base + lr.u32();
         let x = 0;
         while (x < w) {
-          const code = data[p++];
-          const len = data[p++] + 1;
+          const code = byte(p++);
+          const len = byte(p++) + 1;
           if (code === 0xff) {
             for (let i = 0; i < len; i++) put(x + i, y, data[p++]);
           } else {
@@ -127,7 +144,7 @@ function decodeFrame(data: Uint8Array, offset: number): Omit<DefFrame, 'name'> {
         let p = base + lr.u16();
         let x = 0;
         while (x < w) {
-          const seg = data[p++];
+          const seg = byte(p++);
           const code = seg >> 5;
           const len = (seg & 0x1f) + 1;
           if (code === 7) {
@@ -143,7 +160,7 @@ function decodeFrame(data: Uint8Array, offset: number): Omit<DefFrame, 'name'> {
     default:
       throw new Error(`Unsupported DEF frame format ${format} at ${offset}`);
   }
-  return { width: fullW, height: fullH, indices: out };
+  return { width: fullW, height: fullH, indices: out, format, clipped, overrun };
 }
 
 /**

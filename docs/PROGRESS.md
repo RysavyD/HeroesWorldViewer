@@ -41,6 +41,8 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   Skill `/navazat` pro začátek session.
 - 2026-12-15 — **T3 hotovo:** `inspect` v2 — dávka nad složkou, `--strict`, `--json`, podpříkazy
   `objects`, `templates`, `tiles`, `stats` (viz CLAUDE.md). Obě referenční mapy projdou striktně.
+- 2026-12-15 — **T5 nástroj hotový** (`npm run lod -- list|def|check`, export DEF → PNG), otestovaný na syntetických
+  LOD/DEF. Běh nad skutečnými LOD chybí — na tomto PC (`C:\Dusan`) hra nainstalovaná není.
 - 2026-12-15 — **T10 hotovo:** ladicí pohled na mapu shora (`?view=top`) s překryvy masek a kotev, tooltipem
   dlaždice, klikem pro stanoviště 360° pohledu a exportem PNG celé úrovně.
 
@@ -51,10 +53,12 @@ Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4, T10. Rozp
 
 Pořadí pro příští session:
 
-1. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
+1. Na PC s hrou: **dokončit T5** — `npm run lod -- check` nad `H3sprite.lod`, `H3bitmap.lod`, `H3ab_spr.lod`
+   a export ~10 DEF (příkazy v `M1_TASKS.md` u T5), zjištění do `H3M_NOTES.md`.
+2. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
    aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-2. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
-3. Na PC s hrou dál: T5 (`tools/lod.ts`), T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
+3. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
+4. Na PC s hrou dál: T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
    T11 a T12 (obě porovnávají pohled shora s editorem / hrou). Na druhém PC (🧪) z M1 už nic nezbývá kromě T6.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
@@ -69,6 +73,8 @@ po mapě tlačítky po gridu (M5), pohled na hrad zvenku (M4), pohled uvnitř hr
   `C:\Prace\HeroesWorldViewer\local\reference\` — mapa `Buried Treasure.h3m`, `save-1.gm1`, `screen-1.png`
   a `README.txt` / `notes.txt`. Do gitu nepatří. Na druhém PC jdou jen tasky 🧪 (syntetická data),
   pokud tam sadu nezkopíruješ ručně (USB / vlastní cloud) do stejné složky `local/reference/`.
+- PC `C:\Dusan\HeroesWorldViewer` má **kopii** `local/reference/` (obě sady), ale **hru ani LOD nemá** — jdou tam tasky
+  nad mapami a savy (inspect, pohled shora, save heuristiky), ne tasky nad grafikou (T5 check, T6, T11 sprity).
 - Referenční situace: Ivor (červený, Ranger) na [2, 67, 0], 20 kentaurů, 12 lesních elfů, 14 kentaurů,
   1. měsíc 1. týden 3. den. Kotva jeho města [8, 68].
 - Pomocné skripty v Node: `--experimental-strip-types` nestačí na soubory, které importují

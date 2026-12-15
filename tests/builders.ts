@@ -132,3 +132,130 @@ export async function deflate(data: Uint8Array): Promise<Uint8Array> {
   const out = new Response(new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(cs));
   return new Uint8Array(await out.arrayBuffer());
 }
+
+// ---------------------------------------------------------------- DEF / LOD
+
+export interface TestFrame {
+  name: string;
+  /** Compression format 0–3. Format 3 needs a width divisible by 32. */
+  format: 0 | 1 | 2 | 3;
+  /** Palette indices of the stored rectangle (w × h). */
+  pixels: number[];
+  w: number;
+  h: number;
+  /** Position of the stored rectangle inside the full sprite (default 0, 0). */
+  left?: number;
+  top?: number;
+}
+
+/** Row of palette indices → format 1 segments (fill = [value, len-1], raw = [0xff, len-1, bytes]). */
+function rleFormat1(row: number[]): number[] {
+  const out: number[] = [];
+  for (let x = 0; x < row.length; ) {
+    let n = 1;
+    while (x + n < row.length && row[x + n] === row[x] && n < 256) n++;
+    if (row[x] === 0xff) out.push(0xff, n - 1, ...row.slice(x, x + n));
+    else out.push(row[x], n - 1);
+    x += n;
+  }
+  return out;
+}
+
+/** Row → format 2/3 segments: byte = code << 5 | (len-1); code 0–6 fills with that index, 7 = raw. */
+function rleFormat2(row: number[]): number[] {
+  const out: number[] = [];
+  for (let x = 0; x < row.length; ) {
+    let n = 1;
+    if (row[x] < 7) {
+      while (x + n < row.length && row[x + n] === row[x] && n < 32) n++;
+      out.push((row[x] << 5) | (n - 1));
+    } else {
+      while (x + n < row.length && row[x + n] >= 7 && n < 32) n++;
+      out.push(0xe0 | (n - 1), ...row.slice(x, x + n));
+    }
+    x += n;
+  }
+  return out;
+}
+
+function encodeFrameData(f: TestFrame): number[] {
+  const rows = Array.from({ length: f.h }, (_, y) => f.pixels.slice(y * f.w, (y + 1) * f.w));
+  if (f.format === 0) return f.pixels;
+  const encoded = rows.map(f.format === 1 ? rleFormat1 : rleFormat2);
+  const out: number[] = [];
+  if (f.format === 1) {
+    let off = 4 * f.h;
+    for (const r of encoded) {
+      out.push(off & 0xff, (off >> 8) & 0xff, (off >> 16) & 0xff, off >>> 24);
+      off += r.length;
+    }
+  } else {
+    const perRow = f.format === 2 ? 1 : f.w / 32; // format 3: one u16 per 32-px block, decoder uses the first
+    let off = 2 * f.h * perRow;
+    for (const r of encoded) {
+      for (let i = 0; i < perRow; i++) out.push(off & 0xff, off >> 8);
+      off += r.length;
+    }
+  }
+  for (const r of encoded) out.push(...r);
+  return out;
+}
+
+/** DEF file with the given groups of frames (each frame stored once, no sharing). */
+export function buildDef(opts: {
+  type?: number;
+  width: number;
+  height: number;
+  palette?: Uint8Array;
+  groups: { id: number; frames: TestFrame[] }[];
+}): Uint8Array {
+  const pal = opts.palette ?? Uint8Array.from({ length: 768 }, (_, i) => (i * 7) & 0xff);
+  const header = new BinWriter().u32(opts.type ?? 0x43).u32(opts.width).u32(opts.height).u32(opts.groups.length).bytes(pal);
+  let headerSize = header.pos;
+  for (const g of opts.groups) headerSize += 16 + g.frames.length * (13 + 4);
+  const frameBlobs: number[][] = [];
+  const offsets: number[][] = [];
+  let off = headerSize;
+  for (const g of opts.groups) {
+    const groupOffsets: number[] = [];
+    for (const f of g.frames) {
+      const data = encodeFrameData(f);
+      const blob = new BinWriter()
+        .u32(data.length)
+        .u32(f.format)
+        .u32(opts.width)
+        .u32(opts.height)
+        .u32(f.w)
+        .u32(f.h)
+        .u32(f.left ?? 0)
+        .u32(f.top ?? 0)
+        .bytes(data)
+        .build();
+      groupOffsets.push(off);
+      frameBlobs.push(Array.from(blob));
+      off += blob.length;
+    }
+    offsets.push(groupOffsets);
+  }
+  const w = header;
+  opts.groups.forEach((g, gi) => {
+    w.u32(g.id).u32(g.frames.length).zeros(8);
+    for (const f of g.frames) w.fixedStr(f.name, 13);
+    for (const o of offsets[gi]) w.u32(o);
+  });
+  for (const b of frameBlobs) w.bytes(b);
+  return w.build();
+}
+
+/** LOD archive; entries with `packed` are stored zlib-compressed (pass already deflated data). */
+export function buildLod(entries: { name: string; data: Uint8Array; packed?: Uint8Array; type?: number }[]): Uint8Array {
+  const w = new BinWriter();
+  w.u32(0x00444f4c).u32(200).u32(entries.length).zeros(80);
+  let off = 92 + entries.length * 32;
+  for (const e of entries) {
+    w.fixedStr(e.name, 16).u32(off).u32(e.data.length).u32(e.type ?? 0x43).u32(e.packed?.length ?? 0);
+    off += (e.packed ?? e.data).length;
+  }
+  for (const e of entries) w.bytes(e.packed ?? e.data);
+  return w.build();
+}

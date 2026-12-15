@@ -164,6 +164,18 @@ Hotovo: chyba potvrzena a opravena, ověřeno na „Zakopaném pokladu“ → `H
 
 ## T5 — `tools/lod.ts`
 
+**Stav 2026-12-15: nástroj hotový, chybí běh nad skutečnými LOD** (na PC `C:\Dusan` hra není, jen kopie
+`local/reference/`). Hotovo: `tools/lod.ts` + `tools/lod/lib.ts`, `tools/png.ts`, buildery DEF (formáty 0–3)
+a LOD v `tests/builders.ts`, test `tests/lod.test.ts`. Dekodér DEF hlásí u snímku `format`, `clipped`
+a `overrun` (RLE čte za koncem dat → chyba v `check`). Zbývá na PC s hrou:
+
+```
+npm run lod -- check "<Data>/H3sprite.lod" "<Data>/H3bitmap.lod" "<Data>/H3ab_spr.lod" --json local/out/lod-check.json
+npm run lod -- def "<Data>/H3sprite.lod" avlautr4 --png local/out/def      # ~10 DEF různých typů, porovnat se hrou
+```
+
+a výsledek (počty DEF, formáty, chyby, ořezané snímky) zapsat do `H3M_NOTES.md`.
+
 ```
 npm run lod -- list <H3sprite.lod> [--filter "*.def"]
 npm run lod -- def <lod> <jméno.def> --png local/out/def/       # všechny skupiny a snímky do PNG

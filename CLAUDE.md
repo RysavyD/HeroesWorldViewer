@@ -33,6 +33,7 @@ npm run inspect -- local/save.GM1 [--dump out.bin] [--find Orrin]   # průzkum s
 npm run inspect -- local/maps --strict [--json local/out/x.json]     # dávka: OK/FAIL/SKIP, exit 1 při FAIL
 npm run inspect -- objects|templates|tiles <mapa>                    # --class N, --near x,y,z,r, --level, --layer
 npm run inspect -- stats local/maps [--md docs/OBJECT_STATS.md]      # četnost objektů
+npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výpis, DEF → PNG (--png dir), kontrola všech DEF
 ```
 
 ## Struktura

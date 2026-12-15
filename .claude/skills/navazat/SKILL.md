@@ -63,9 +63,12 @@ done
 
 ## 5. Které PC to je
 
-- Existuje `local/reference/` s `*.h3m` / `*.gm?` → **PC s hrou**: jdou všechny tasky včetně těch,
-  co potřebují skutečná data.
-- Neexistuje → jdou jen tasky označené 🧪 (syntetická data). Řekni to.
+Dvě nezávislé věci — referenční data a herní grafika (kopie `local/reference/` může být i na PC bez hry):
+
+- `local/reference/` s `*.h3m` / `*.gm?` → jdou tasky nad skutečnými mapami a savy.
+- `H3sprite.lod` nalezen (`local/`, nebo instalace: `find /c -maxdepth 6 -iname h3sprite.lod`, Steam / GOG
+  ve `Program Files (x86)`) → jdou i tasky nad grafikou (T5 check, T6, T11). Cestu k `Data` zapiš do PROGRESS.
+- Nic z toho → jen tasky 🧪 (syntetická data). Řekni uživateli, co na tomto PC jde a co ne.
 
 ## 6. Shrnutí pro uživatele (česky, stručně)
 
