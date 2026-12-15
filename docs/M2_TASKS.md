@@ -87,21 +87,46 @@ npm run inspect -- save strings <save> [--min 4]   # řetězce s offsety (jména
 
 ## T15 — Sada referenčních savů (člověk na PC se hrou)
 
-Rozdílové savy: stejná hra, uložit, udělat **jednu** akci, uložit znovu. Každý pár popsat v
-`local/reference/notes.txt` (mapa, akce, datum ve hře).
+Rozdílové savy: stejná hra, uložit, udělat **jednu** akci, uložit znovu. Ke každému savu „b“ snímek obrazovky
+(PrtScn, uložit jako PNG se stejným jménem). Názvy savů jsou krátké, aby se vešly do okna hry.
 
-1. Hrdina udělá jeden krok (potvrdí souřadnice a případně směr hrdiny).
-2. Hrdina sebere zdroj nebo truhlu (zmizí objekt).
-3. Hrdina porazí příšeru (zmizí objekt / změní se armáda).
-4. Hrdina obsadí důl (vlajka = vlastník).
-5. Uložit v jiném dni / týdnu (datum, hráč na tahu).
-6. Save z mapy **s podzemím** a hrdinou v podzemí, a save z **jiné mapy** (ověření, že offsety nejsou náhoda).
-7. Po jednom páru z HD Edition i z HotA.
+**Kam s tím:** `C:\Prace\HeroesWorldViewer\local\reference\t15\hd\` a `…\t15\hota\` (složky už existují),
+k tomu řádek na každý save do `local\reference\notes.txt` (mapa, hrdina, co se stalo). Pak celou složku `t15`
+zkopírovat i na `C:\Dusan\HeroesWorldViewer\local\reference\`.
 
-**Hotovo, když:** v `local/reference/` je aspoň 5 párů + 1 save s podzemím, zkopírované i na `C:\Dusan`.
+**Kde hra savy ukládá:**
+- HD Edition: `Dokumenty\Ubisoft\Heroes of Might & Magic III - HD Edition\pref\games\`
+- HotA (GOG): `C:\Program Files (x86)\GOG Galaxy\Games\Heroes of Might and Magic III - Horn of the Abyss\games\`
+  (HotA dělá podsložku podle jména mapy)
+
+**Část A — HD Edition**, nová hra (jeden hráč), mapa **Zakopaný poklad**, hrát za červeného, výchozí nastavení:
+
+| Save | Co udělat před uložením |
+|---|---|
+| `p1a` | hned na začátku 1. dne, nic nedělat |
+| `p1b` | jeden hrdina popojde **o jedno políčko** (klik na sousední dlaždici dvakrát); zapsat směr (např. „o 1 vpravo“) |
+| `p2a` | dojít hrdinou **vedle** hromádky zdroje nebo truhly, nesebrat |
+| `p2b` | sebrat ji (zapsat co a kolik) |
+| `p3a` | dojít **vedle** slabé příšery |
+| `p3b` | porazit ji (rychlý boj je v pořádku), zapsat jakou |
+| `p4a` | dojít **vedle** neobsazeného dolu |
+| `p4b` | obsadit ho (zapsat jaký) |
+| `p5`  | **Konec tahu** a uložit hned na začátku dalšího dne |
+| `pod` | (nepovinné) když najdeš podzemní bránu, projít jí do podzemí a uložit |
+
+**Část B — HotA (GOG)**: totéž na mapě **A Viking We Shall Go! (Allies)**, savy `h1a` … `h5`, `pod`.
+Navíc **jeden save z mapy HotA** (v seznamu map HotA, ne SoD), jméno `hmap`, hned 1. den — pro pozdější M6.
+
+**Část C — kampaň**: v HD Edition začít kampaň SoD (Nová hra → Kampaň), uložit `k1a` hned na začátku
+prvního scénáře a `k1b` po jednom kroku hrdiny. Savy kampaně mají příponu `.cgm`.
+
+Dva savy kampaně už jsou: `kampan_start.cgm` a `kampan1.cgm` z HD Edition jsem zkopíroval do `t15\hd\`.
+
+**Hotovo, když:** v `local/reference/t15/` je část A a B (aspoň páry 1–4), ideálně i C, zkopírované i na `C:\Dusan`.
 
 ## T16 — Mapa sekcí savu
 
+- Pro save jednorázové hry (`H3SVG`) i kampaně (`H3SVC`, `.cgm`) — co mají společné a co kampaň přidává.
 - Od hlavičky po konec: hlavička mapy, hráči (barvy, kdo je člověk, **hráč na tahu**), datum (den/týden/měsíc,
   na screenech je známé), hrdinové (hotovo), oblast šablon/objektů (sonda výše), co je mezi nimi.
 - Pro každou sekci: začátek, délka nebo jak se najde (magie, počet + krok), ověření na obou savech.
@@ -141,6 +166,8 @@ dlaždicích, rozdíly vysvětlené), náhodná města mají určený typ.
 - `loadWorldFile` u savu: když najde dlaždice i objekty, vrátí celý svět bez mapy; jinak jako dnes
   doplní z mapy a do poznámek napíše, co odkud je.
 - UI: krok „Původní mapa“ jen jako volitelný doplněk; hláška, když save sám nestačí.
+- Načíst i save kampaně (`.cgm`, magie `H3SVC`) — mapy kampaní jsou zabalené v `.h3c`, takže tam je
+  „stačí jen save“ jediná rozumná cesta.
 
 **Hotovo, když:** `save-1` i `save-2` se zobrazí bez `.h3m` a pohled je stejný jako s mapou.
 
@@ -175,6 +202,9 @@ dlaždicích, rozdíly vysvětlené), náhodná města mají určený typ.
 
 ## Otevřené otázky (k rozhodnutí uživatele)
 
-- Stačí jako „savy z Complete“ savy z HD Edition (SoD) a HotA, nebo chceš i save ze skutečné Complete
-  edice? Návrh: stačí, Complete ukládá stejně jako SoD.
-- Rozdílové savy (T15) musí udělat člověk ve hře. Návrh: udělat je hned na začátku, zabere to ~20 minut.
+- ~~Stačí savy z HD Edition a HotA místo Complete?~~ Ano, rozhodnuto 2026-12-15 (Complete ukládá jako SoD).
+- ~~Kdo udělá rozdílové savy?~~ Uživatel podle návodu v T15 (2026-12-15).
+- **Liší se save kampaně od savu jednorázové hry?** (otázka uživatele 2026-12-15) První pohled: save kampaně
+  (`.cgm`) má magii `H3SVC` místo `H3SVG`, hlavička mapy je na stejném offsetu 0x2C a stejně stavěná
+  (`kampan1.cgm`: RoE, 108×108, 2 úrovně). Dnes ho `inspect` odmítne jako neznámý formát. Zbytek (hrdinové,
+  objekty, data kampaně) zjistí T16 → podporu `.cgm` přidat v T20.

@@ -73,6 +73,13 @@ Mapa je v instalaci HotA jako `Maps\A Viking We Shall Go Allied.h3m`. **Od 2026-
   není. Hypotéza: hrdina v hospodě / poražený si nechává starou pozici → `h3save.ts` takové hrdiny vynechává
   (počet hlásí v poznámkách). Platí pro SoD i HotA; v save-1 žádný takový není.
 
+## První pohled 2026-12-15 — save kampaně (HD Edition, `.cgm`)
+
+- `kampan_start.cgm` a `kampan1.cgm` (SoD kampaň): gzip, po rozbalení 357 847 a 853 312 B.
+- Magie **`H3SVC`** (místo `H3SVG` u jednorázové hry). Na 0x08 `u32 0x12`, pak nuly.
+- Hlavička mapy na **0x2C** jako u SoD savu: `u32 verze` (0x0E), `u8`, `u32 velikost` (0x48 / 0x6C), `u8 dvěÚrovně`,
+  `u16` délka názvu, název. Dál zatím nezkoumáno (T16). `h3save.ts` dnes `.cgm` nečte.
+
 ## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
 
 | Co | Hypotéza | Zdroj |
