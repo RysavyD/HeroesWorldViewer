@@ -54,7 +54,7 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 | T2 ✅ | Katalog tříd objektů (id → název, kategorie) | 🧪 | — | S |
 | T3 ✅ | `inspect` v2: podpříkazy, dávka nad složkou, striktní režim, JSON | 🧪 | — | M |
 | T4 ✅ | Masky šablon: ověřit pořadí bitů, `templateTiles()`, opravit builder | 🧪 + 🎮 ověření | — | S |
-| T5 | `tools/lod.ts`: výpis LOD, export DEF → PNG, kontrola všech DEF | 🎮 | — | M |
+| T5 ✅ | `tools/lod.ts`: výpis LOD, export DEF → PNG, kontrola všech DEF | 🎮 | — | M |
 | T6 | UI: načtení všech LOD z Complete (`H3ab_*`), pořadí, hlášky | 🧪 | T5 (zjištění) | S |
 | T7 | Lokální regresní testy nad skutečnými mapami (`tests/local/`) | 🎮 | T3 | S |
 | T8 | Průzkum map Complete + opravy parseru | 🎮 | T3, T7 | M–L |
@@ -116,7 +116,7 @@ Parser: `parseH3m(data, { strict })` vyhazuje `H3mParseError` (offset, index obj
 `parseH3mDetailed` vrací i `endOffset`. Dávka: OK/FAIL/SKIP + souhrn, exit 1 při FAIL; HotA, `.h3c` a savy
 bez nalezených hrdinů (HotA save) = SKIP. `templates` slučuje záznamy lišící se jen povolenými terény.
 `stats` je hotové v základu (třída, u dolů/zdrojů/měst podtyp, DEF, kumulativní podíl) — T9 ho jen spustí
-nad mapami a doplní váhu podle viditelnosti. Skript běží s `--experimental-transform-types` (`world.ts` má `enum`).
+nad mapami a doplní váhu podle viditelnosti. Skript běží s `--experimental-strip-types` (od T5 kód nemá `enum`).
 Na referenčních mapách: obě projdou striktně, za objekty zbývá 524 B (Zakopaný poklad) a 4809 B (Viking) — události.
 
 Rozšířit `tools/inspect.ts` (případně rozdělit do `tools/inspect/*.ts`). Rozhraní:
@@ -162,7 +162,14 @@ Hotovo: chyba potvrzena a opravena, ověřeno na „Zakopaném pokladu“ → `H
 
 **Hotovo, když:** testy procházejí, ověření na reálné mapě je zapsané, renderer na demo světě beze změny.
 
-## T5 — `tools/lod.ts`
+## T5 — `tools/lod.ts` ✅ (2026-12-15)
+
+**Hotovo:** `check` nad HD Edition (Steam) i HotA (GOG) — 0 chyb, 10 DEF vizuálně zkontrolováno. Opraveno:
+průhledné pozadí řek a cest (index 0 u DEF 0x45), prázdné `h3ab_*.lod` a zašifrovaný `HotA.lod` se přeskočí
+s hláškou, `D32F` z HotA se počítá jako nepodporovaný formát. Zjištění v `H3M_NOTES.md` (sekce LOD a DEF).
+Nástroje běží s `--experimental-strip-types` (Node 26 už nemá `--experimental-transform-types`), proto kód
+nesmí používat `enum` ani parametrové vlastnosti (`erasableSyntaxOnly` v `tsconfig.json`).
+
 
 **Stav 2026-12-15: nástroj hotový, chybí běh nad skutečnými LOD** (na PC `C:\Dusan` hra není, jen kopie
 `local/reference/`). Hotovo: `tools/lod.ts` + `tools/lod/lib.ts`, `tools/png.ts`, buildery DEF (formáty 0–3)
@@ -195,8 +202,8 @@ Zjištění do `docs/H3M_NOTES.md` (sekce DEF/LOD).
 ## T6 — UI: všechny LOD z Complete
 
 - Výběr souborů i celé složky `Data` (`<input webkitdirectory>`), ze složky brát jen `*.lod`.
-- Pořadí přednosti: `H3ab_spr.lod`/`H3ab_bmp.lod` nad `H3sprite.lod`/`H3bitmap.lod` (ověřit v T5,
-  zda se jména překrývají); `LodLibrary` dnes řadí podle pořadí přidání — udělat to explicitní.
+- Pořadí přednosti: `H3ab_spr.lod`/`H3ab_bmp.lod` nad `H3sprite.lod`/`H3bitmap.lod` (T5: v GOG HotA jsou
+  `h3ab_*` prázdné a AB grafika je v `h3sprite.lod`; `HotA_lng.lod` přepisuje 82 jmen, `HotA.lod` je šifrovaný); `LodLibrary` dnes řadí podle pořadí přidání — udělat to explicitní.
 - Hláška, když chybí `grastl.def` (už je) nebo AB grafika (mapa používá DEF, který v LOD není →
   seznam chybějících DEF v poznámkách, max. 10 + počet).
 - Velké LOD (~80 MB) číst bez kopírování (`subarray`), ověřit spotřebu paměti v prohlížeči.

@@ -1,6 +1,6 @@
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { parseDef } from '../src/formats/def.ts';
+import { frameToRgba, parseDef } from '../src/formats/def.ts';
 import { LodArchive } from '../src/formats/lod.ts';
 import { checkDef, checkLod, defToPngs, globToRegExp, listEntries, summarizeCheck } from '../tools/lod/lib.ts';
 import { crc32, encodePng } from '../tools/png.ts';
@@ -30,6 +30,15 @@ describe('DEF formats 0–3', () => {
       expect(f.overrun).toBe(false);
     });
   }
+
+  it('terrain-type DEFs (rivers, roads): index 0 is transparent, 1–7 are plain colours', () => {
+    const def = parseDef(buildDef({ type: 0x45, width: W, height: H, groups: [{ id: 0, frames: [frame(1)] }] }));
+    const f = def.groups.get(0)![0];
+    const rgba = frameToRgba(def, f);
+    expect(rgba[3]).toBe(0); // x=0 → index 0
+    expect(rgba[10 * 4 + 3]).toBe(255); // x=10 → index 4, no shadow on terrain
+    expect(frameToRgba(def, f, { specialColors: false })[3]).toBe(255); // raw palette on request
+  });
 
   it('places a smaller stored rectangle at its margins', () => {
     const def = parseDef(buildDef({ width: 4, height: 3, groups: [{ id: 0, frames: [{ name: 'a', format: 0, pixels: [9, 9], w: 2, h: 1, left: 1, top: 2 }] }] }));
@@ -94,6 +103,23 @@ describe('LOD tool', () => {
       ]),
     );
   }
+
+  it('rejects empty placeholder LODs (GOG h3ab_*.lod) with a clear message', () => {
+    expect(() => new LodArchive('h3ab_spr.lod', new Uint8Array(0))).toThrow(/prázdný/);
+  });
+
+  it('rejects a LOD whose entry table is encrypted (HotA.lod)', () => {
+    const lod = buildLod([{ name: 'a.def', data: Uint8Array.of(1) }, { name: 'b.def', data: Uint8Array.of(2) }]);
+    for (let i = 92; i < 92 + 2 * 16; i++) lod[i] ^= 0xb5; // scramble the first name bytes
+    lod.fill(0x9c, 92 + 32, 92 + 32 + 16);
+    expect(() => new LodArchive('HotA.lod', lod)).toThrow(/zašifrovaná/);
+  });
+
+  it('marks HotA D32F DEFs as unsupported, not as errors', () => {
+    const d32f = Uint8Array.of(0x44, 0x33, 0x32, 0x46, 1, 0, 0, 0, 0x18, 0, 0, 0);
+    expect(checkDef('GTBACK.def', d32f)).toEqual({ name: 'GTBACK.def', ok: true, unsupported: 'D32F' });
+    expect(() => parseDef(d32f)).toThrow(/D32F/);
+  });
 
   it('lists entries with a glob filter', async () => {
     const lod = await sampleLod();

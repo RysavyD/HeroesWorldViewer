@@ -62,6 +62,10 @@ async function def(): Promise<number> {
   const check = checkDef(name, data);
   console.log(JSON.stringify(check));
   if (!check.ok) return 1;
+  if (check.unsupported) {
+    console.log(`${name}: formát ${check.unsupported} zatím neumíme exportovat`);
+    return 0;
+  }
   const parsed = parseDef(data);
   for (const [group, frames] of parsed.groups) {
     console.log(`  skupina ${group}: ${frames.length} snímků, ${frames.map((f) => f.name).join(' ')}`);
@@ -82,7 +86,13 @@ async function check(): Promise<number> {
   const results = [];
   let failed = 0;
   for (const path of positional) {
-    const lod = openLod(path);
+    let lod: LodArchive;
+    try {
+      lod = new LodArchive(basename(path), new Uint8Array(readFileSync(path)));
+    } catch (err) {
+      console.log(`přeskočeno — ${(err as Error).message}`);
+      continue;
+    }
     const c = await checkLod(lod, (done) => process.stderr.write(`\r${lod.fileName}: ${done} DEF…`));
     process.stderr.write('\r');
     for (const line of summarizeCheck(c)) console.log(line);

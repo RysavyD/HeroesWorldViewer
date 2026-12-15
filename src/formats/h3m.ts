@@ -17,15 +17,18 @@ export interface H3mParseOptions {
 
 /** Error from strict parsing, with enough context to find the problem in the file. */
 export class H3mParseError extends Error {
-  constructor(
-    message: string,
-    readonly offset: number,
-    readonly objectIndex?: number,
-    readonly objClass?: number,
-    readonly defName?: string,
-  ) {
+  readonly offset: number;
+  readonly objectIndex?: number;
+  readonly objClass?: number;
+  readonly defName?: string;
+
+  constructor(message: string, offset: number, objectIndex?: number, objClass?: number, defName?: string) {
     super(message);
     this.name = 'H3mParseError';
+    this.offset = offset;
+    this.objectIndex = objectIndex;
+    this.objClass = objClass;
+    this.defName = defName;
   }
 }
 
@@ -50,11 +53,10 @@ class H3mParser {
   private r: BinReader;
   private v = 0;
   readonly notes: string[] = [];
+  private opts: H3mParseOptions;
 
-  constructor(
-    data: Uint8Array,
-    private opts: H3mParseOptions = {},
-  ) {
+  constructor(data: Uint8Array, opts: H3mParseOptions = {}) {
+    this.opts = opts;
     this.r = new BinReader(data);
   }
 

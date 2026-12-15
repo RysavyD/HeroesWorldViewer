@@ -21,11 +21,12 @@ export interface TileHit {
 /** Objects per tile of one level, from template masks (`templateTiles`). */
 export class TileIndex {
   private hits = new Map<number, TileHit[]>();
+  readonly world: World;
+  readonly z: number;
 
-  constructor(
-    readonly world: World,
-    readonly z: number,
-  ) {
+  constructor(world: World, z: number) {
+    this.world = world;
+    this.z = z;
     world.objects.forEach((object, index) => {
       if (object.z !== z) return;
       for (const t of templateTiles(object.template)) {

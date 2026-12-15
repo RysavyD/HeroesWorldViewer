@@ -35,7 +35,10 @@ export class PanoramaView {
   private raf = 0;
   onViewChange?: (yawDeg: number, pitchDeg: number, fov: number) => void;
 
-  constructor(private container: HTMLElement) {
+  private container: HTMLElement;
+
+  constructor(container: HTMLElement) {
+    this.container = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;

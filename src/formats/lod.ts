@@ -24,16 +24,24 @@ export class LodArchive {
   constructor(fileName: string, data: Uint8Array) {
     this.fileName = fileName;
     this.data = data;
+    // GOG Complete/HotA ships empty h3ab_*.lod placeholders (AB graphics are merged into h3sprite.lod).
+    if (data.length < 92) throw new Error(`${fileName}: prázdný nebo zkrácený LOD (${data.length} B)`);
     const r = new BinReader(data);
     const magic = r.u32();
     if (magic !== 0x00444f4c) throw new Error(`${fileName}: not a LOD archive`);
     r.u32();
     const count = r.u32();
     r.pos = 92;
+    let garbled = 0;
     for (let i = 0; i < count; i++) {
       const name = r.fixedStr(16);
       const entry: LodEntry = { name, offset: r.u32(), size: r.u32(), type: r.u32(), packedSize: r.u32() };
+      if (!/^[\x21-\x7e]+\.[a-z0-9]{2,4}$/i.test(name)) garbled++;
       if (name) this.entries.set(name.toLowerCase(), entry);
+    }
+    // HotA.lod has an encrypted entry table: the magic is right but names and offsets are noise.
+    if (count > 0 && garbled > count / 2) {
+      throw new Error(`${fileName}: tabulka souborů je zašifrovaná nebo poškozená (${garbled} z ${count} jmen nečitelných)`);
     }
   }
 

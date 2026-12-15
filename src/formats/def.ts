@@ -46,7 +46,15 @@ export const DEF_TYPE = {
   battleHero: 0x49,
 } as const;
 
+/** "D32F" — HotA 32-bit DEF variant (seen in HotA_lng.lod menu buttons); not decoded. */
+export const DEF_D32F_MAGIC = 0x46323344;
+
+export function isD32f(data: Uint8Array): boolean {
+  return data.length >= 4 && (data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24)) === DEF_D32F_MAGIC;
+}
+
 export function parseDef(data: Uint8Array): DefFile {
+  if (isD32f(data)) throw new Error('DEF ve formátu D32F (HotA, 32 bitů) zatím neumíme');
   const r = new BinReader(data);
   const type = r.u32();
   const width = r.u32();
@@ -173,6 +181,8 @@ export function frameToRgba(
   opts: { specialColors?: boolean; shadows?: boolean } = {},
 ): Uint8ClampedArray<ArrayBuffer> {
   const special = opts.specialColors ?? def.type !== DEF_TYPE.terrain;
+  // Index 0 (cyan) is transparent in every DEF; terrain tiles never use it, but rivers and roads (also 0x45) do.
+  const zeroTransparent = opts.specialColors !== false;
   const shadows = opts.shadows ?? true;
   const { width, height, indices } = frame;
   const out = new Uint8ClampedArray(width * height * 4);
@@ -180,6 +190,7 @@ export function frameToRgba(
   for (let i = 0; i < indices.length; i++) {
     const c = indices[i];
     const o = i * 4;
+    if (zeroTransparent && c === 0) continue; // stays 0,0,0,0
     if (special && c < 8) {
       // shadow alpha values roughly match VCMI
       const alpha = !shadows ? 0 : c === 1 || c === 7 ? 64 : c === 4 || c === 6 ? 128 : 0;

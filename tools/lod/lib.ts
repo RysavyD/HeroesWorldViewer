@@ -1,7 +1,7 @@
 /**
  * Pure functions behind `npm run lod` (no fs, no process) — tested in tests/lod.test.ts.
  */
-import { parseDef, frameToRgba, type DefFile } from '../../src/formats/def.ts';
+import { isD32f, parseDef, frameToRgba, type DefFile } from '../../src/formats/def.ts';
 import type { LodArchive } from '../../src/formats/lod.ts';
 import { encodePng } from '../png.ts';
 
@@ -46,10 +46,13 @@ export interface DefCheck {
   clipped?: number;
   /** Frames whose RLE data ran past the end of the file. */
   overrun?: number;
+  /** Known format the decoder skips on purpose (not an error), e.g. HotA `D32F`. */
+  unsupported?: string;
 }
 
 /** Decodes every frame of a DEF; never throws. */
 export function checkDef(name: string, data: Uint8Array): DefCheck {
+  if (isD32f(data)) return { name, ok: true, unsupported: 'D32F' };
   try {
     const def = parseDef(data);
     const formats: Record<number, number> = {};
@@ -123,6 +126,10 @@ export function summarizeCheck(c: LodCheck): string[] {
   let clippedDefs = 0;
   for (const d of c.defs) {
     for (const [f, n] of Object.entries(d.formats ?? {})) formats[+f] = (formats[+f] ?? 0) + n;
+    if (d.unsupported) {
+      const t = `${d.unsupported} (nedekódováno)`;
+      types[t] = (types[t] ?? 0) + 1;
+    }
     if (d.type !== undefined) {
       const t = `0x${d.type.toString(16)}`;
       types[t] = (types[t] ?? 0) + 1;

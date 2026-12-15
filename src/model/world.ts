@@ -3,18 +3,20 @@
  * (h3m map, HoMM3 savegame, later HoMM2) and consumed by the renderer.
  */
 
-export enum Terrain {
-  Dirt = 0,
-  Sand = 1,
-  Grass = 2,
-  Snow = 3,
-  Swamp = 4,
-  Rough = 5,
-  Subterranean = 6,
-  Lava = 7,
-  Water = 8,
-  Rock = 9,
-}
+/** Terrain ids (plain object, not `enum`, so Node can run the code with type stripping only). */
+export const Terrain = {
+  Dirt: 0,
+  Sand: 1,
+  Grass: 2,
+  Snow: 3,
+  Swamp: 4,
+  Rough: 5,
+  Subterranean: 6,
+  Lava: 7,
+  Water: 8,
+  Rock: 9,
+} as const;
+export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
 export interface Tile {
   terrain: number;

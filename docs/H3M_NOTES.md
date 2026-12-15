@@ -41,6 +41,40 @@ a „A Viking We Shall Go“ (SoD, 144×144): **všechny třídy z obou map jsou
 - Kategorie počet objektů (obě mapy): mountain 1176, tree 1139, terrain-decor 865, resource 697,
   water-decor 370, visitable 254, monster 189, dwelling 109, mine 90, artifact 88, town 45.
 
+## LOD a DEF ze skutečných instalací — ověřeno (2026-12-15, T5)
+
+`npm run lod -- check` nad oběma instalacemi na PC s hrou:
+
+| Instalace | Archiv | DEF | Chyby | Snímky | Poznámka |
+|---|---|---|---|---|---|
+| HD Edition (Steam) `…\steamapps\common\Heroes of Might & Magic III - HD Edition\data` | `H3SPRITE.LOD` | 2105 | 0 | 29 393 | jen SoD, žádné `H3ab_*` |
+| | `H3BITMAP.LOD` | 0 | — | — | pcx 1927, txt 61, fnt, h3c, pal |
+| HotA (GOG) `…\GOG Galaxy\Games\Heroes of Might and Magic III - Horn of the Abyss\Data` | `h3sprite.lod` | 2565 | 0 | 34 324 | **AB grafika je sloučená sem** (+460 DEF proti HD) |
+| | `h3bitmap.lod` | 0 | — | — | pcx 4809, txt 71 … |
+| | `h3ab_spr.lod`, `h3ab_bmp.lod` | — | — | — | **prázdné soubory (0 B)**, jen zástupci |
+| | `HotA.lod` (111 MB) | — | — | — | **zašifrovaná tabulka souborů**, nečitelné |
+| | `HotA_ext.lod`, `HotA_l_ext.lod` | 0 | — | — | prázdný LOD (92 B, 0 položek) |
+| | `HotA_lng.lod` | 92 | 0 | 163 | 16 DEF ve formátu `D32F`, 82 jmen přepisuje `h3sprite.lod` |
+
+- Formáty snímků v `h3sprite.lod` (GOG): 0: 665, 1: 22 459, 2: 187, 3: 11 013. Všechny čtyři se dekódují bez
+  čtení za koncem dat. Typy DEF: 0x43 mapa 1380, 0x47 rozhraní 797, 0x40, 0x42, 0x44 hrdinové 56, 0x45 terén 21,
+  0x49, 0x46.
+- Ořezané snímky jsou jen v `SGTWMTA.def` a `SGTWMTB.def` (pozadí obléhání, ne mapa), 12 snímků. Neřešit.
+- `HotA.lod` má správnou hlavičku `LOD\0` a 5232 položek, ale jména i offsety jsou šum. Grafiku HotA (nové
+  objekty, hrady) z něj nepřečteme; `LodArchive` ho odmítne hláškou a UI ho přeskočí.
+- `D32F` (magic místo typu DEF) jsou 32bitové sprity HotA, v `HotA_lng.lod` jen tlačítka menu a kampaní.
+  Nedekódujeme; `check` je počítá zvlášť, ne jako chybu.
+- `HotA_lng.lod` přepisuje 82 jmen z `h3sprite.lod` (náhodné objekty `AVArnd*`, `AVWmon*`, tlačítka menu);
+  jde o jazykové verze, pro mapu nepodstatné.
+- **Pro T6:** v Complete/HotA od GOG stačí `h3sprite.lod` (obsahuje SoD i AB). Pořadí přednosti `H3ab_*`
+  nad `H3sprite` má smysl jen u instalací, kde `H3ab_*` nejsou prázdné.
+- **Průhlednost DEF typu 0x45:** terénní dlaždice index 0–7 vůbec nepoužívají, ale řeky a cesty (také 0x45)
+  mají index 0 (azurová) jako průhledné pozadí. `frameToRgba` ho teď u všech DEF bere jako průhledný; dřív se
+  řeky a cesty kreslily s azurovým okrajem.
+- Vizuálně zkontrolováno proti hře: `GRASTL`, `Clrrvr`, `dirtrd`, `AVLAUTR0` (strom), `AVLMTDR1` (hora),
+  `AVMgems0` (důl), `AVCCAST0` (hrad), `AH00_` (hrdina), `AvWAngl` (anděl), `AVA0001` (artefakt). Vše sedí,
+  stíny průsvitné.
+
 ## Pozice hrdiny
 
 V `.h3m` je u hrdiny uložené `x + 1` (parser odečítá 1). V savu je `x` přímo dlaždice, na které hrdina

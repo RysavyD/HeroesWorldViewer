@@ -49,15 +49,19 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-15 — **T10 hotovo:** ladicí pohled na mapu shora (`?view=top`) s překryvy masek a kotev, tooltipem
   dlaždice, klikem pro stanoviště 360° pohledu a exportem PNG celé úrovně.
 
+- 2026-12-15 — **T5 hotovo** na PC s hrou (`C:\Prace`): `lod check` nad HD Edition (Steam) a HotA (GOG),
+  0 chyb, 10 DEF zkontrolováno proti hře. Oprava průhlednosti řek a cest, přeskočení prázdných `h3ab_*.lod`
+  a šifrovaného `HotA.lod`, `D32F` jako nepodporovaný formát. Nástroje (`inspect`, `lod`) běží i na Node 26
+  (`--experimental-strip-types`, bez `enum`). Detaily v `H3M_NOTES.md`.
+
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4, T10. Rozpracováno mimo M1: pole hrdinů v savu (M2).
+Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4, T5, T10. Rozpracováno mimo M1: pole hrdinů v savu (M2).
 
 Pořadí pro příští session:
 
-1. Na PC s hrou: **dokončit T5** — `npm run lod -- check` nad `H3sprite.lod`, `H3bitmap.lod`, `H3ab_spr.lod`
-   a export ~10 DEF (příkazy v `M1_TASKS.md` u T5), zjištění do `H3M_NOTES.md`.
+1. **T6** (jde kdekoli, zjištění z T5 jsou v `H3M_NOTES.md`): UI pro všechny LOD z Complete/HotA.
 2. **„Stačí jen save“** (jde i na `C:\Dusan`, savy jsou v `local/reference`) (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
    aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
 3. Na PC s hrou dál: T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
@@ -79,8 +83,12 @@ po mapě tlačítky po gridu (M5), pohled na hrad zvenku (M4), pohled uvnitř hr
   nad mapami a savy (inspect, pohled shora, save heuristiky), ne tasky nad grafikou (T5 check, T6, T11 sprity).
 - Referenční situace: Ivor (červený, Ranger) na [2, 67, 0], 20 kentaurů, 12 lesních elfů, 14 kentaurů,
   1. měsíc 1. týden 3. den. Kotva jeho města [8, 68].
-- Pomocné skripty v Node: `--experimental-strip-types` nestačí na soubory, které importují
-  `src/model/world.ts` (obsahuje `enum`) — použij `--experimental-transform-types`.
+- PC s hrou je `C:\Prace\HeroesWorldViewer` (Node 26): HD Edition ze Steamu
+  (`C:\Program Files (x86)\Steam\steamapps\common\Heroes of Might & Magic III - HD Edition\data`) i HotA z GOG
+  (`C:\Program Files (x86)\GOG Galaxy\Games\Heroes of Might and Magic III - Horn of the Abyss\Data`).
+  Na tomto PC git potřebuje `http.sslBackend=schannel`, jinak hlásí chybu certifikátu.
+- Pomocné skripty v Node: `--experimental-strip-types` (Node 22.6+); kód nesmí mít `enum` ani parametrové
+  vlastnosti (hlídá `erasableSyntaxOnly`). Absolutní cestu k importu na Windows zadej jako `file:///C:/…`.
 - Ověření 360° pohledu na reálných datech bez LOD: načíst `save-1.gm1` a k němu `Buried Treasure.h3m`,
   vybrat Ivora; zástupná grafika (bez `H3sprite.lod`) je v pořádku.
 
