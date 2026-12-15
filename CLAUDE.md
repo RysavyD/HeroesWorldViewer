@@ -10,6 +10,7 @@ Na projektu se pracuje střídavě ze **dvou PC a dvou účtů Claude Code**; je
 Paměť Claude Code (`~/.claude/...`) se mezi počítači **nesynchronizuje** — vše důležité patří do repa.
 
 - **Na začátku session:** `git pull` a `npm ci` (když se změnil `package-lock.json`). Přečti `docs/PROGRESS.md`.
+  Celé to dělá skill `/navazat` (`.claude/skills/navazat/SKILL.md`).
 - **Na konci session:** aktualizuj `docs/PROGRESS.md` (co je hotové, co dál, otevřené otázky), commit + push.
 - Rozhodnutí, zjištění o formátech souborů a TODO zapisuj do `docs/`, ne do lokální paměti.
 - Commity malé a popisné; před pushem `npm test` a `npm run build` musí projít.
