@@ -53,19 +53,22 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   0 chyb, 10 DEF zkontrolováno proti hře. Oprava průhlednosti řek a cest, přeskočení prázdných `h3ab_*.lod`
   a šifrovaného `HotA.lod`, `D32F` jako nepodporovaný formát. Nástroje (`inspect`, `lod`) běží i na Node 26
   (`--experimental-strip-types`, bez `enum`). Detaily v `H3M_NOTES.md`.
+- 2026-12-15 — **T6 hotovo:** v UI výběr celé složky `Data`, pořadí přednosti LOD jako ve hře, přeskočení
+  prázdných, šifrovaných a nepotřebných LOD bez čtení celého souboru, seznam chybějících DEF. Ověřeno
+  v prohlížeči s GOG HotA a mapou Viking.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4, T5, T10. Rozpracováno mimo M1: pole hrdinů v savu (M2).
+Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T3, T4, T5, T6, T10. Rozpracováno mimo M1: pole hrdinů v savu (M2).
 
 Pořadí pro příští session:
 
-1. **T6** (jde kdekoli, zjištění z T5 jsou v `H3M_NOTES.md`): UI pro všechny LOD z Complete/HotA.
-2. **„Stačí jen save“** (jde i na `C:\Dusan`, savy jsou v `local/reference`) (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
+1. **„Stačí jen save“** (jde i na `C:\Dusan`, savy jsou v `local/reference`) (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
    aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-3. Na PC s hrou dál: T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
-   T11 a T12 (obě porovnávají pohled shora s editorem / hrou). Na druhém PC (🧪) z M1 už nic nezbývá kromě T6.
+2. Na PC s hrou: T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
+   T11 a T12 (obě porovnávají pohled shora s editorem / hrou; grafika jde načíst složkou `Data`).
+   Na druhém PC (🧪) z M1 už nic nezbývá.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

@@ -49,6 +49,13 @@ export class LodArchive {
     return this.entries.has(name.toLowerCase());
   }
 
+  /** Number of DEF sprites (H3bitmap.lod has none — only PCX images the viewer does not use). */
+  get defCount(): number {
+    let n = 0;
+    for (const k of this.entries.keys()) if (k.endsWith('.def')) n++;
+    return n;
+  }
+
   async read(name: string): Promise<Uint8Array | undefined> {
     const e = this.entries.get(name.toLowerCase());
     if (!e) return undefined;
@@ -60,12 +67,53 @@ export class LodArchive {
   }
 }
 
-/** Several archives searched in order; later archives (e.g. HotA, mods) override earlier ones. */
+/** Size of header + entry table, from the first 92 bytes; lets the UI validate a LOD before reading it whole. */
+export function lodTableEnd(head: Uint8Array): number {
+  if (head.length < 12) return 0;
+  const count = head[8] | (head[9] << 8) | (head[10] << 16) | (head[11] << 24);
+  return 92 + Math.max(0, count) * 32;
+}
+
+/**
+ * Load order of the game: base SoD archives, then Armageddon's Blade, then HotA, then HotA language
+ * archives (they override 82 names, T5), then anything else (mods). Higher wins.
+ */
+export function lodPriority(fileName: string): number {
+  const n = fileName.toLowerCase().replace(/^.*[\\/]/, '');
+  if (/^h3(sprite|bitmap)\.lod$/.test(n)) return 0;
+  if (/^h3ab_(spr|bmp)\.lod$/.test(n)) return 1;
+  if (/^hota_?lng\.lod$/.test(n) || /^hota_l_/.test(n)) return 3;
+  if (n.startsWith('hota')) return 2;
+  return 4;
+}
+
+/** Several archives; a name is looked up by `lodPriority`, among equals the one added last wins. */
 export class LodLibrary {
   private archives: LodArchive[] = [];
 
+  /** Adds an archive; an archive with the same file name replaces the old one. */
   add(archive: LodArchive): void {
+    const key = archive.fileName.toLowerCase();
+    this.archives = this.archives.filter((a) => a.fileName.toLowerCase() !== key);
     this.archives.unshift(archive);
+    // stable sort keeps "added later first" among equal priorities
+    this.archives.sort((a, b) => lodPriority(b.fileName) - lodPriority(a.fileName));
+  }
+
+  clear(): void {
+    this.archives = [];
+  }
+
+  /** Which archive serves `name` (diagnostics). */
+  source(name: string): string | undefined {
+    return this.archives.find((a) => a.has(name))?.fileName;
+  }
+
+  /** Names (case-insensitive, unique, sorted) that no archive contains. */
+  missing(names: Iterable<string>): string[] {
+    const out = new Set<string>();
+    for (const n of names) if (n && !this.has(n)) out.add(n.toLowerCase());
+    return [...out].sort();
   }
 
   get size(): number {

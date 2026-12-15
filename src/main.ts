@@ -1,4 +1,4 @@
-import { LodArchive, LodLibrary } from './formats/lod.ts';
+import { LodArchive, LodLibrary, lodTableEnd } from './formats/lod.ts';
 import { loadWorldFile, mergeSaveWithMap } from './formats/loader.ts';
 import { demoWorld } from './model/demo.ts';
 import { PLAYER_NAMES, type Hero, type World } from './model/world.ts';
@@ -11,6 +11,7 @@ import { renderTopView, type TopViewOverlays } from './render/topview.ts';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const lodInput = $<HTMLInputElement>('lodInput');
+const lodDirInput = $<HTMLInputElement>('lodDirInput');
 const worldInput = $<HTMLInputElement>('worldInput');
 const mapInput = $<HTMLInputElement>('mapInput');
 const heroSelect = $<HTMLSelectElement>('heroSelect');
@@ -208,6 +209,7 @@ function setWorld(w: World): void {
     heroSelect.appendChild(o);
   }
   heroSelect.disabled = false;
+  updateLodStatus();
   void render();
 }
 
@@ -217,19 +219,73 @@ function rebuildWorld(): void {
   else if (mapWorld) setWorld(mapWorld);
 }
 
-lodInput.addEventListener('change', async () => {
+/** LOD files that were not loaded, with the reason (shown in the LOD status). */
+let lodSkipped: string[] = [];
+
+/**
+ * Validates each LOD from its header and entry table (a few hundred kB) before reading it whole, so the
+ * empty `h3ab_*.lod` of GOG, the encrypted `HotA.lod` (111 MB) and `H3bitmap.lod` (no DEF) cost nothing.
+ */
+async function addLodFiles(files: File[]): Promise<void> {
   const status = $('lodStatus');
-  for (const f of lodInput.files ?? []) {
+  const lods = files.filter((f) => /\.lod$/i.test(f.name));
+  if (files.length && !lods.length) {
+    lodSkipped.push('ve výběru není žádný .lod soubor');
+  }
+  for (const [i, f] of lods.entries()) {
+    status.textContent = `Načítám ${f.name} (${i + 1}/${lods.length})…`;
     try {
+      const head = new Uint8Array(await f.slice(0, 92).arrayBuffer());
+      const probe = new LodArchive(f.name, new Uint8Array(await f.slice(0, lodTableEnd(head)).arrayBuffer()));
+      if (!probe.defCount) {
+        lodSkipped.push(`${f.name}: bez grafiky DEF, není potřeba`);
+        continue;
+      }
       lod.add(new LodArchive(f.name, await readFile(f)));
     } catch (err) {
-      note(`${f.name}: ${(err as Error).message}`, true);
+      lodSkipped.push((err as Error).message.startsWith(f.name) ? (err as Error).message : `${f.name}: ${(err as Error).message}`);
     }
   }
   assets = new AssetProvider(lod);
-  status.textContent = lod.size ? `Načteno: ${lod.names.join(', ')}` : 'Bez herních souborů — zástupná grafika.';
-  if (lod.size && !lod.has('grastl.def')) note('V načtených LOD chybí grafika terénu (grastl.def) — potřebuješ H3sprite.lod.', true);
+  updateLodStatus();
   void render();
+}
+
+/** Loaded archives (in priority order), skipped files and DEFs the current map needs but no archive has. */
+function updateLodStatus(): void {
+  const lines: string[] = [];
+  let warn = false;
+  if (!lod.size) lines.push('Bez herních souborů — zástupná grafika.');
+  else lines.push(`Načteno (od nejvyšší přednosti): ${lod.names.join(', ')}`);
+  if (lodSkipped.length) lines.push(`Přeskočeno: ${lodSkipped.join('; ')}`);
+  if (lod.size && !lod.has('grastl.def')) {
+    lines.push('Chybí grafika terénu (grastl.def) — potřebuješ H3sprite.lod.');
+    warn = true;
+  }
+  if (lod.size && world) {
+    const missing = lod.missing(world.objects.map((o) => o.template.defName));
+    if (missing.length) {
+      const shown = missing.slice(0, 10).join(', ');
+      const more = missing.length > 10 ? ` a dalších ${missing.length - 10}` : '';
+      lines.push(`Mapa používá ${missing.length} DEF, které v LOD nejsou (kreslí se zástupně): ${shown}${more}`);
+      warn = true;
+    }
+  }
+  const status = $('lodStatus');
+  status.textContent = lines.join('\n');
+  status.style.color = warn ? '#f0b070' : '';
+}
+
+lodInput.addEventListener('change', () => {
+  lodSkipped = [];
+  void addLodFiles([...(lodInput.files ?? [])]);
+});
+
+lodDirInput.addEventListener('change', () => {
+  // a new folder replaces what was loaded before (a different installation)
+  lod.clear();
+  lodSkipped = [];
+  void addLodFiles([...(lodDirInput.files ?? [])]);
 });
 
 worldInput.addEventListener('change', async () => {

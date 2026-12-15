@@ -1,7 +1,7 @@
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { frameToRgba, parseDef } from '../src/formats/def.ts';
-import { LodArchive } from '../src/formats/lod.ts';
+import { LodArchive, LodLibrary, lodPriority, lodTableEnd } from '../src/formats/lod.ts';
 import { checkDef, checkLod, defToPngs, globToRegExp, listEntries, summarizeCheck } from '../tools/lod/lib.ts';
 import { crc32, encodePng } from '../tools/png.ts';
 import { buildDef, buildLod, deflate, type TestFrame } from './builders.ts';
@@ -140,5 +140,38 @@ describe('LOD tool', () => {
     expect(text[0]).toBe('test.lod: 2 DEF, 1 chyb, 3 snímků');
     expect(text[1]).toBe('  formáty snímků: 1: 1, 2: 1, 3: 1');
     expect(text.some((l) => l.startsWith('  CHYBA broken.def'))).toBe(true);
+  });
+});
+
+describe('LodLibrary', () => {
+  const arch = (fileName: string, ...names: string[]) =>
+    new LodArchive(fileName, buildLod(names.map((n) => ({ name: n, data: new TextEncoder().encode(fileName) }))));
+  const text = async (lib: LodLibrary, name: string) => new TextDecoder().decode(await lib.read(name));
+
+  it('orders archives like the game: SoD < AB < HotA < HotA language < mods, whatever the add order', async () => {
+    const lib = new LodLibrary();
+    lib.add(arch('HotA_lng.lod', 'avarnd1.def'));
+    lib.add(arch('H3ab_spr.lod', 'ab.def', 'shared.def'));
+    lib.add(arch('H3sprite.lod', 'grastl.def', 'shared.def', 'avarnd1.def'));
+    expect(lib.names).toEqual(['HotA_lng.lod', 'H3ab_spr.lod', 'H3sprite.lod']);
+    expect(await text(lib, 'SHARED.def')).toBe('H3ab_spr.lod');
+    expect(lib.source('avarnd1.def')).toBe('HotA_lng.lod');
+    expect(lib.source('grastl.def')).toBe('H3sprite.lod');
+    expect([lodPriority('C:/x/h3bitmap.lod'), lodPriority('h3ab_bmp.lod'), lodPriority('HotA.lod'), lodPriority('mod.lod')]).toEqual([0, 1, 2, 4]);
+  });
+
+  it('replaces an archive with the same file name and lists missing DEFs', () => {
+    const lib = new LodLibrary();
+    lib.add(arch('H3sprite.lod', 'old.def'));
+    lib.add(arch('h3sprite.lod', 'grastl.def', 'avltree.def'));
+    expect(lib.size).toBe(1);
+    expect(lib.missing(['AVLtree.def', 'hotaobj.def', 'HOTAOBJ.def', ''])).toEqual(['hotaobj.def']);
+  });
+
+  it('can be validated from the header and entry table alone', () => {
+    const full = buildLod([{ name: 'a.def', data: new Uint8Array(1000) }, { name: 'b.pcx', data: new Uint8Array(10) }]);
+    const end = lodTableEnd(full.subarray(0, 92));
+    expect(end).toBe(92 + 2 * 32);
+    expect(new LodArchive('x.lod', full.subarray(0, end)).defCount).toBe(1);
   });
 });

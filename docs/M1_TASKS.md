@@ -55,7 +55,7 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 | T3 ✅ | `inspect` v2: podpříkazy, dávka nad složkou, striktní režim, JSON | 🧪 | — | M |
 | T4 ✅ | Masky šablon: ověřit pořadí bitů, `templateTiles()`, opravit builder | 🧪 + 🎮 ověření | — | S |
 | T5 ✅ | `tools/lod.ts`: výpis LOD, export DEF → PNG, kontrola všech DEF | 🎮 | — | M |
-| T6 | UI: načtení všech LOD z Complete (`H3ab_*`), pořadí, hlášky | 🧪 | T5 (zjištění) | S |
+| T6 ✅ | UI: načtení všech LOD z Complete (`H3ab_*`), pořadí, hlášky | 🧪 | T5 (zjištění) | S |
 | T7 | Lokální regresní testy nad skutečnými mapami (`tests/local/`) | 🎮 | T3 | S |
 | T8 | Průzkum map Complete + opravy parseru | 🎮 | T3, T7 | M–L |
 | T9 | Statistika četnosti objektů → `docs/OBJECT_STATS.md` | 🎮 | T2, T3, T4 | S |
@@ -199,7 +199,17 @@ npm run lod -- check <lod...>                                     # dekóduje v�
 (terén, řeka, cesta, strom, hora, důl, město, hrdina, příšera, artefakt) proti hře/editoru.
 Zjištění do `docs/H3M_NOTES.md` (sekce DEF/LOD).
 
-## T6 — UI: všechny LOD z Complete
+## T6 — UI: všechny LOD z Complete ✅ (2026-12-15)
+
+**Hotovo:** tlačítko „Složka Data“ (`webkitdirectory`), ze složky jen `*.lod`. Každý LOD se nejdřív ověří jen
+z hlavičky a tabulky souborů (`lodTableEnd`, pár set kB) — prázdné `h3ab_*`, šifrovaný `HotA.lod` a
+`H3bitmap.lod` bez DEF se vůbec nečtou celé (ušetří ~214 MB paměti u GOG HotA). `LodLibrary` řadí podle
+`lodPriority` (SoD < AB < HotA < HotA jazyk < ostatní), stejné jméno souboru nahradí starý archiv.
+Stav LOD ukazuje načtené archivy, přeskočené soubory s důvodem a DEF, které mapa používá a v LOD nejsou
+(max. 10 + počet). Ověřeno v prohlížeči: složka `Data` z GOG HotA + save-2 + Viking → načte se
+`HotA_lng.lod` a `h3sprite.lod`, 0 chybějících DEF, 360° pohled i pohled shora bez zástupných objektů.
+Test: `tests/lod.test.ts` (`LodLibrary`).
+
 
 - Výběr souborů i celé složky `Data` (`<input webkitdirectory>`), ze složky brát jen `*.lod`.
 - Pořadí přednosti: `H3ab_spr.lod`/`H3ab_bmp.lod` nad `H3sprite.lod`/`H3bitmap.lod` (T5: v GOG HotA jsou

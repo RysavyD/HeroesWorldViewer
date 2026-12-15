@@ -12,8 +12,9 @@
 
       <section>
         <h2>1. Herní soubory <small>(volitelné)</small></h2>
-        <p class="hint">Vyber <code>H3sprite.lod</code> ze složky <code>Data</code> své instalace HoMM3 (případně i HotA .lod). Soubory zůstávají jen v prohlížeči.</p>
-        <input type="file" id="lodInput" accept=".lod" multiple />
+        <p class="hint">Vyber celou složku <code>Data</code> své instalace HoMM3 (Complete, HD Edition nebo HotA), nebo jen <code>H3sprite.lod</code>. Načtou se jen <code>.lod</code> soubory s grafikou; zůstávají jen v prohlížeči.</p>
+        <label class="file">Složka Data <input type="file" id="lodDirInput" webkitdirectory /></label>
+        <label class="file">Soubory .lod <input type="file" id="lodInput" accept=".lod" multiple /></label>
         <div id="lodStatus" class="status">Bez herních souborů — zástupná grafika.</div>
       </section>
 
