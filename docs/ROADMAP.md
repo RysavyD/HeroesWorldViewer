@@ -92,6 +92,9 @@ Cíl: z `.GM1` se správně zobrazí aktuální stav světa, ne jen původní ma
       (pole dlaždic) a seznam objektů se šablonami, aby uživatel nemusel hledat původní mapu.
       Krok 1 terén (pohled bez objektů), krok 2 objekty. Do té doby, když mapa chybí: terén + hrdinové
       nebo srozumitelná hláška. Potřebuje referenční save → jen PC s hrou.
+- [ ] **Výběr hrdiny ze savu na webu** (přidáno 2026-12-15) — seznam všech hrdinů ze savu (jméno, třída,
+      barva hráče, pozice), seskupený podle hráče, výchozí = hrdina hráče na tahu; po výběru se přegeneruje
+      360° pohled. Základní `<select>` už existuje, chybí ověření na reálném savu a čitelné popisky.
 - [ ] Builder syntetického savu v `tests/builders.ts` podle zjištěného formátu
 - [ ] Aktualizovat `docs/SAVEGAME_FORMAT.md` (ověřeno vs. hypotéza)
 
@@ -139,6 +142,9 @@ Cíl: pohled působí jako fotografie / moderní hra, ne jako schéma.
 - [ ] Post-processing: tone mapping, bloom, případně hloubka ostrosti pro export
 - [ ] Rozšířit katalog modelů na ≥ 95 % výskytů objektů v Complete mapách
 - [ ] Nastavení kvality (nízká/střední/vysoká) a vysoká kvalita pro export (8192 px)
+- [ ] **Pohled na hrad zvenku** (přidáno 2026-12-15) — když stanoviště sousedí se vchodem města,
+      kamera se natočí na bránu a město má detailní 3D model podle frakce (hradby, věže, budovy podle
+      toho, co je ve městě postavené — u savu ze stavu města, u mapy z definice města v `.h3m`)
 
 **Hotovo, když:** na 3 referenčních pohledech (tráva, sníh/poušť, podzemí) neruší žádný 2D placeholder ani
 artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 30 FPS na střední kvalitě.
@@ -150,6 +156,10 @@ artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 3
 - [ ] Zapamatovat složku hry (File System Access API + IndexedDB), fallback pro prohlížeče bez API
 - [ ] XMP metadata GPano v PNG (Facebook, Google Photos poznají 360°)
 - [ ] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště, nastavení denní doby
+- [ ] **Pohyb po mapě na webu** (přidáno 2026-12-15) — tlačítka (a šipky na klávesnici) pro posun
+      stanoviště o 1 dlaždici po čtvercovém gridu (8 směrů, případně i přepnutí nadzemí/podzemí);
+      po posunu se přegeneruje 360° pohled se zachovaným směrem kamery. Neprůchodné dlaždice
+      (maska z T4) přeskočit nebo upozornit. Lze začít dřív než zbytek M5 — stačí model světa a scéna.
 - [ ] Formát snapshotu `v1` (`src/model/snapshot.ts`): výřez světa v dohledu + kamera, binárně, deflate,
       base64url; verzovaný, s testy kódování/dekódování a limitem velikosti (≤ 8 kB)
 - [ ] Tlačítko „Sdílet“: vytvoří odkaz `…/#v1=…` (Web Share API na mobilu, jinak kopírování do schránky)
@@ -171,6 +181,8 @@ zobrazí jako 360° fotka.
 - [ ] Parser `.h3m` verze 0x20 (rozšířená hlavička, nové objekty a terény)
 - [ ] Průzkum HotA savů — odlišnosti od Complete, zapsat do `SAVEGAME_FORMAT.md`
 - [ ] 3D modely a materiály pro nové HotA terény a objekty
+- [ ] **Hrady z HotA** (přidáno 2026-12-15) — nové frakce (Cove, Factory, …): rozpoznat v mapě i savu,
+      3D modely měst zvenku (navazuje na „pohled na hrad zvenku“ z M4) a případně interiér (M8)
 
 **Hotovo, když:** reálná HotA mapa a HotA save splní kritéria M1, M2 a M4.
 
@@ -184,6 +196,22 @@ zobrazí jako 360° fotka.
 - [ ] Mapování objektů HoMM2 na 3D katalog + nové modely
 
 **Hotovo, když:** mapa i save z HoMM2 splní kritéria M1, M2 a M4 a UI rozpozná hru automaticky.
+
+---
+
+## M8 — Pohled uvnitř hradu (přidáno 2026-12-15)
+
+Cíl: z hrdiny stojícího ve městě (nebo kliknutím na město) se lze přepnout do 360° pohledu uvnitř hradeb.
+Lze začít po M4 (materiály, osvětlení, modely budov), nezávisle na M6/M7.
+
+- [ ] Rozhodnout pojetí: 3D náměstí uvnitř hradeb s budovami kolem (vlastní kompozice), ne kopie
+      herní obrazovky města
+- [ ] Číst seznam postavených budov a frakci města (mapa `.h3m` i save)
+- [ ] Generátory budov pro 8 frakcí SoD (radnice, cech mágů, obydlí jednotek, tržiště…) a jejich rozmístění
+- [ ] Přepínač „venku / uvnitř“ v UI, export PNG funguje i uvnitř
+
+**Hotovo, když:** pro každou frakci SoD se ve městě s plně i minimálně postavenými budovami zobrazí
+interiér, který odpovídá postaveným budovám.
 
 ---
 

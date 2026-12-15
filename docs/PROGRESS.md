@@ -44,6 +44,9 @@ Pořadí pro příští session:
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.
 
+Nové úkoly od uživatele (2026-12-15), zařazené v ROADMAP: výběr hrdiny ze savu na webu (M2), pohyb
+po mapě tlačítky po gridu (M5), pohled na hrad zvenku (M4), pohled uvnitř hradu (nový M8), hrady z HotA (M6).
+
 ## Předání mezi počítači
 
 - **Herní data a referenční sada jsou jen na PC s hrou** (HD Edition ze Steamu), ve
