@@ -30,6 +30,10 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   Generuje se při každém buildu z `docs/ROADMAP.md` a `docs/M*_TASKS.md` (Vite plugin
   `tools/vite-roadmap.ts`, parser `src/roadmap/parse.ts`). Stav se tedy mění odškrtáváním `- [x]`
   v ROADMAP a značkou `✅` u tasku v tabulce `M1_TASKS.md` — nic se nekopíruje ručně.
+- 2026-12-15 — Druhá referenční sada v `local/reference/`: `save-2.GM1` + `screen-2.png` z **HotA (GOG)**
+  a mapa `A Viking We Shall Go Allied.h3m` (SoD, 144×144) z `…\GOG Galaxy\Games\Heroes of Might and Magic III
+  - Horn of the Abyss\Maps`. Save HotA má jinou hlavičku a záznam hrdiny 0x488 B (zmapováno
+  v `SAVEGAME_FORMAT.md`, Ivor na (57,102,0) ověřen proti screenu). `h3save.ts` ho zatím nenačte.
 
 ## Další kroky
 
@@ -44,7 +48,8 @@ Pořadí pro příští session:
 4. **T1** Netlify — potřebuje člověka (propojit repo v účtu Netlify).
 5. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
    aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-6. Na PC s hrou dál: T5 (`tools/lod.ts`), T7, T8, T9, T11, T12.
+6. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
+7. Na PC s hrou dál: T5 (`tools/lod.ts`), T7, T8, T9, T11, T12.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.
