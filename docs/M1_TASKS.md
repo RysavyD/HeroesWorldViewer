@@ -56,8 +56,8 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 | T4 ✅ | Masky šablon: ověřit pořadí bitů, `templateTiles()`, opravit builder | 🧪 + 🎮 ověření | — | S |
 | T5 ✅ | `tools/lod.ts`: výpis LOD, export DEF → PNG, kontrola všech DEF | 🎮 | — | M |
 | T6 ✅ | UI: načtení všech LOD z Complete (`H3ab_*`), pořadí, hlášky | 🧪 | T5 (zjištění) | S |
-| T7 | Lokální regresní testy nad skutečnými mapami (`tests/local/`) | 🎮 | T3 | S |
-| T8 | Průzkum map Complete + opravy parseru | 🎮 | T3, T7 | M–L |
+| T7 ✅ | Lokální regresní testy nad skutečnými mapami (`tests/local/`) | 🎮 | T3 | S |
+| T8 ✅ | Průzkum map Complete + opravy parseru | 🎮 | T3, T7 | M–L |
 | T9 | Statistika četnosti objektů → `docs/OBJECT_STATS.md` | 🎮 | T2, T3, T4 | S |
 | T10 ✅ | Debug pohled shora (celá mapa, kotvy, masky, souřadnice) | 🧪 | T4 | M |
 | T11 | Ověřit terén, řeky, cesty (zrcadlení, přechody, pobřeží) | 🎮 | T5, T10 | M |
@@ -221,7 +221,13 @@ Test: `tests/lod.test.ts` (`LodLibrary`).
 **Hotovo, když:** po výběru složky `Data` z Complete se reálná mapa vykreslí bez placeholderů
 pro standardní objekty; test `LodLibrary` na přednost archivů.
 
-## T7 — Lokální regresní testy nad skutečnými mapami
+## T7 — Lokální regresní testy nad skutečnými mapami ✅ (2026-12-15)
+
+**Hotovo:** `tests/local/maps.test.ts` projde všechny `local/maps/**/*.h3m` (276, HotA přeskočí):
+striktní parse, velikost, terén/řeky/cesty v rozsahu, objekty se šablonou a kotvou nejvýš 8 dlaždic za
+okrajem, hrdinové na mapě. Bez složky se celý `describe` přeskočí (ověřeno s `HWV_MAPS=local/none`).
+`npm run test:local` spustí jen tyto testy; s daty prodlouží `npm test` asi na minutu.
+
 
 - `tests/local/maps.test.ts`: pro každý soubor v `local/maps/**/*.h3m` (pokud složka existuje)
   `parseH3m(…, { strict: true })` nesmí vyhodit, `objects.length > 0`, všechny objekty uvnitř mapy,
@@ -231,7 +237,11 @@ pro standardní objekty; test `LodLibrary` na přednost archivů.
 
 **Hotovo, když:** na PC bez dat `npm test` projde a hlásí „skipped“, na PC s daty prochází nad všemi mapami.
 
-## T8 — Průzkum map Complete a opravy parseru
+## T8 — Průzkum map Complete a opravy parseru ✅ (2026-12-15)
+
+**Hotovo:** 207 map RoE/AB/SoD z GOG HotA a HD Edition projde `inspect --strict` bez jediné opravy
+parseru, včetně 15 map 144×144 s podzemím. Tabulka v `H3M_NOTES.md`. 69 map HotA = SKIP (M6).
+
 
 1. Zkopírovat mapy z `<Complete>/Maps` do `local/maps/` (nejsou v gitu). Doplnit pár SoD/AB/RoE map
    z jiných zdrojů, pokud jsou po ruce; WoG mapy jen pokud „vyjdou zadarmo“.
@@ -305,7 +315,6 @@ Ověřeno na demo světě a na „Zakopaném pokladu“ (obě úrovně): tooltip
 ## Otevřené otázky (k rozhodnutí uživatele)
 
 - ~~Na kterém PC je instalace Complete a mapy?~~ Na PC s hrou je HD Edition (Steam), viz ROADMAP — tam poběží T5, T7, T8, T9, T11, T12.
-- Je k dispozici editor map (`h3maped.exe` z Complete) pro ruční porovnání? Bez něj se kotvy a
-  pozice hrdinů dají ověřit jen proti hře.
+- ~~Je k dispozici editor map?~~ Ano: `mapEditor.exe` (HD Edition) a `h3hota_maped.exe` (GOG HotA).
 - Kampaně (`.h3c`, gzip s několika mapami) — chceme je v M1 alespoň rozbalit do jednotlivých map,
   nebo odložit? Návrh: odložit, v T3 jen hlásit `SKIP`.

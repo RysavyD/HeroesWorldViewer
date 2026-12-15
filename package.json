@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:local": "vitest run tests/local",
     "typecheck": "tsc --noEmit",
     "inspect": "node --experimental-strip-types --disable-warning=ExperimentalWarning tools/inspect.ts",
     "lod": "node --experimental-strip-types --disable-warning=ExperimentalWarning tools/lod.ts"

@@ -75,6 +75,27 @@ a „A Viking We Shall Go“ (SoD, 144×144): **všechny třídy z obou map jsou
   `AVMgems0` (důl), `AVCCAST0` (hrad), `AH00_` (hrdina), `AvWAngl` (anděl), `AVA0001` (artefakt). Vše sedí,
   stíny průsvitné.
 
+## Mapy z instalací — striktní průchod (2026-12-15, T8)
+
+Mapy zkopírované do `local/maps/gog` (GOG HotA, `…\Maps`, 228 souborů) a `local/maps/hd` (HD Edition,
+`…\data\maps\CZ`, 48 souborů). `npm run inspect -- local/maps --strict --json local/out/maps.json`:
+
+| Zdroj | Verze | Map | OK | FAIL | SKIP |
+|---|---|---|---|---|---|
+| GOG HotA | RoE | 48 | 48 | 0 | — |
+| GOG HotA | AB | 55 | 55 | 0 | — |
+| GOG HotA | SoD | 56 | 56 | 0 | — |
+| GOG HotA | HotA | 69 | — | — | 69 (formát HotA zatím ne, M6) |
+| HD Edition | RoE | 48 | 48 | 0 | — |
+
+- **Všech 207 map RoE/AB/SoD projde striktně, parser nepotřeboval žádnou opravu.** Mezi nimi 15 map
+  144×144 s podzemím; nejvíc objektů má „Myth and Legend“ (7327). Velikosti 36, 72, 108 i 144.
+- Mapy HD Edition jsou všechny ve formátu RoE (i když hra je SoD) — jsou to původní scénáře.
+- Za seznamem objektů zbývá 4 B až 48 kB (`trailing`): to jsou časované události, které parser nečte.
+  Minimum 4 B = prázdný seznam událostí (u32 0), takže konec objektů sedí na všech mapách.
+- Regresní test nad těmito mapami: `tests/local/maps.test.ts` (`npm run test:local`), viz T7.
+- Editory map jsou k dispozici: `mapEditor.exe` v HD Edition a `h3hota_maped.exe` v GOG HotA.
+
 ## Pozice hrdiny
 
 V `.h3m` je u hrdiny uložené `x + 1` (parser odečítá 1). V savu je `x` přímo dlaždice, na které hrdina
