@@ -48,8 +48,8 @@ export async function inspectBytes(file: string, raw: Uint8Array, opts: { strict
     const { data, warning } = await maybeGunzip(raw);
     if (warning) report.notes.push(warning);
     if (looksLikeSave(data)) {
-      const { world } = parseH3Save(data);
-      const saveReport: FileReport = { ...report, ...worldSummary(world), kind: 'save', version: 'save', notes: [...report.notes, ...world.notes] };
+      const { world, scan } = parseH3Save(data);
+      const saveReport: FileReport = { ...report, ...worldSummary(world), kind: 'save', version: scan.heroLayout ?? 'save', notes: [...report.notes, ...world.notes] };
       // No heroes = the heuristics did not recognise the layout (e.g. a HotA save) — the rest is guesswork.
       if (world.heroes.length === 0) return { report: { ...saveReport, status: 'SKIP', reason: 'save: pole hrdinů nenalezeno (HotA?)' } };
       return { report: saveReport, world };

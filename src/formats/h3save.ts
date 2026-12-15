@@ -8,10 +8,9 @@ import type { Hero, Tile, World } from '../model/world.ts';
  * caller) that is mostly a dump of the game's in-memory structures. We therefore locate the parts we
  * need by pattern search instead of parsing the file front to back:
  *
- *  - Heroes: an array of hero records, 0x429 bytes each, ordered by hero id. Layout verified on a real
- *    SoD save (HD Edition, 2026-12-14): x,y,z int16 at +0, owner at +0x14, id at +0x1E, class at
- *    +0x1F, army types/counts (7× int32) at +0x85/+0xA1, 13-byte name at +0xBD. We look for the
- *    longest run of records with plausible names.
+ *  - Heroes: an array of hero records ordered by hero id. Two layouts verified on real saves
+ *    (`HERO_LAYOUTS`): SoD / HD Edition 0x429 B per record, HotA 0x488 B (everything after x,y,z
+ *    shifted by +6). We look for the longest run of records whose id = index, starting with Orrin.
  *  - Terrain: we look for `size*size*levels` consecutive tile records with a fixed stride whose
  *    terrain/river/road bytes are all in range (same 7 leading fields as in .h3m).
  *
@@ -19,14 +18,35 @@ import type { Hero, Tile, World } from '../model/world.ts';
  * See docs/SAVEGAME_FORMAT.md.
  */
 
-export const HERO_STRUCT_SIZE = 0x429;
-export const HERO_NAME_OFFSET = 0xbd;
-export const HERO_OWNER_OFFSET = 0x14;
-export const HERO_ID_OFFSET = 0x1e;
-export const HERO_CLASS_OFFSET = 0x1f;
-export const HERO_ARMY_TYPES_OFFSET = 0x85;
-export const HERO_ARMY_COUNTS_OFFSET = 0xa1;
-export const HERO_COUNT = 156;
+/** Where things are inside one hero record (relative to x at +0). */
+export interface HeroLayout {
+  game: 'SoD' | 'HotA';
+  size: number;
+  owner: number;
+  id: number;
+  heroClass: number;
+  armyTypes: number;
+  armyCounts: number;
+  name: number;
+  /** Upper bound of records to read. */
+  maxHeroes: number;
+}
+
+/** Verified on save-1 (HD Edition, 2026-12-14) and save-2 (HotA 1.7, 2026-12-15) — docs/SAVEGAME_FORMAT.md. */
+export const HERO_LAYOUTS: Record<HeroLayout['game'], HeroLayout> = {
+  SoD: { game: 'SoD', size: 0x429, owner: 0x14, id: 0x1e, heroClass: 0x1f, armyTypes: 0x85, armyCounts: 0xa1, name: 0xbd, maxHeroes: 156 },
+  HotA: { game: 'HotA', size: 0x488, owner: 0x1a, id: 0x24, heroClass: 0x25, armyTypes: 0x8b, armyCounts: 0xa7, name: 0xc3, maxHeroes: 256 },
+};
+
+// SoD layout, kept for tests and tools
+export const HERO_STRUCT_SIZE = HERO_LAYOUTS.SoD.size;
+export const HERO_NAME_OFFSET = HERO_LAYOUTS.SoD.name;
+export const HERO_OWNER_OFFSET = HERO_LAYOUTS.SoD.owner;
+export const HERO_ID_OFFSET = HERO_LAYOUTS.SoD.id;
+export const HERO_CLASS_OFFSET = HERO_LAYOUTS.SoD.heroClass;
+export const HERO_ARMY_TYPES_OFFSET = HERO_LAYOUTS.SoD.armyTypes;
+export const HERO_ARMY_COUNTS_OFFSET = HERO_LAYOUTS.SoD.armyCounts;
+export const HERO_COUNT = HERO_LAYOUTS.SoD.maxHeroes;
 const VALID_SIZES = [36, 72, 108, 144, 180, 216, 252];
 const TILE_STRIDES = [7, 8, 12, 14, 16, 20, 38];
 
@@ -37,6 +57,10 @@ export interface SaveScanResult {
   tileOffset?: number;
   tileStride?: number;
   heroArrayOffset?: number;
+  /** Which hero record layout matched (tells SoD and HotA saves apart). */
+  heroLayout?: HeroLayout['game'];
+  /** Number of hero records in the array (on and off the map). */
+  heroRecords?: number;
   heroes: Hero[];
 }
 
@@ -66,49 +90,69 @@ function readHeroName(data: Uint8Array, off: number): string | undefined {
   return decodeText(data.subarray(off, off + len));
 }
 
-/** Finds the heroes array: the offset where most consecutive hero records carry valid names. */
-export function findHeroArray(data: Uint8Array, mapSize?: number): { offset: number; heroes: Hero[] } | undefined {
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  let best: { offset: number; count: number } | undefined;
-  const limit = data.length - HERO_STRUCT_SIZE * 8;
-  for (let off = 0; off < limit; off++) {
-    // the array starts with hero id 0 (Orrin); each record carries its own id = index
-    if (data[off + HERO_ID_OFFSET] !== 0) continue;
-    if (!readHeroName(data, off + HERO_NAME_OFFSET)) continue;
-    // quick check of the following structs
-    let count = 0;
-    for (let i = 0; i < HERO_COUNT; i++) {
-      const o = off + i * HERO_STRUCT_SIZE;
-      if (o + HERO_STRUCT_SIZE > data.length) break;
-      if (data[o + HERO_ID_OFFSET] !== i || !readHeroName(data, o + HERO_NAME_OFFSET)) break;
-      count++;
-    }
-    if (count >= 8 && (!best || count > best.count)) {
-      best = { offset: off, count };
-      if (count >= HERO_COUNT) break;
+/**
+ * Finds the heroes array: the offset where most consecutive records have id = index and a valid name,
+ * trying every known layout. Returns heroes standing on the map.
+ */
+export function findHeroArray(
+  data: Uint8Array,
+  mapSize?: number,
+  layouts: HeroLayout[] = Object.values(HERO_LAYOUTS),
+): { offset: number; heroes: Hero[]; layout: HeroLayout; records: number; unowned: number } | undefined {
+  let best: { offset: number; count: number; layout: HeroLayout } | undefined;
+  for (const L of layouts) {
+    const limit = data.length - L.size * 8;
+    for (let off = 0; off < limit; off++) {
+      // the array starts with hero id 0 (Orrin); each record carries its own id = index
+      if (data[off + L.id] !== 0 || data[off + L.id + L.size] !== 1) continue;
+      if (!readHeroName(data, off + L.name)) continue;
+      let count = 0;
+      for (let i = 0; i < L.maxHeroes; i++) {
+        const o = off + i * L.size;
+        if (o + L.size > data.length) break;
+        if (data[o + L.id] !== i || !readHeroName(data, o + L.name)) break;
+        count++;
+      }
+      if (count >= 8 && (!best || count > best.count)) best = { offset: off, count, layout: L };
     }
   }
   if (!best) return undefined;
 
+  const L = best.layout;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const heroes: Hero[] = [];
+  let unowned = 0;
   for (let i = 0; i < best.count; i++) {
-    const o = best.offset + i * HERO_STRUCT_SIZE;
+    const o = best.offset + i * L.size;
     const x = view.getInt16(o, true);
     const y = view.getInt16(o + 2, true);
     const z = view.getInt16(o + 4, true);
-    const owner = data[o + HERO_OWNER_OFFSET];
-    const name = readHeroName(data, o + HERO_NAME_OFFSET)!;
     const onMap = x >= 0 && y >= 0 && (z === 0 || z === 1) && (!mapSize || (x < mapSize && y < mapSize));
     if (!onMap) continue;
+    // Owner 255 with a position = not really on the map (tavern pool / defeated, stale coordinates).
+    // Seen on save-2: Thant at 124,56 is a treasure chest tile, no prison there. Prisons come from the .h3m.
+    if (data[o + L.owner] === 0xff) {
+      unowned++;
+      continue;
+    }
     const army: NonNullable<Hero['army']> = [];
     for (let slot = 0; slot < 7; slot++) {
-      const creature = view.getInt32(o + HERO_ARMY_TYPES_OFFSET + slot * 4, true);
-      const count = view.getInt32(o + HERO_ARMY_COUNTS_OFFSET + slot * 4, true);
+      const creature = view.getInt32(o + L.armyTypes + slot * 4, true);
+      const count = view.getInt32(o + L.armyCounts + slot * 4, true);
       if (creature >= 0 && count > 0) army.push({ slot, creature, count });
     }
-    heroes.push({ name, x, y, z, owner, heroType: i, heroClass: data[o + HERO_CLASS_OFFSET], army });
+    heroes.push({
+      name: readHeroName(data, o + L.name)!,
+      x,
+      y,
+      z,
+      owner: data[o + L.owner],
+      heroType: i,
+      heroClass: data[o + L.heroClass],
+      army,
+    });
   }
-  return { offset: best.offset, heroes };
+  return { offset: best.offset, heroes, layout: L, records: best.count, unowned };
 }
 
 function tileOk(data: Uint8Array, o: number): boolean {
@@ -196,6 +240,17 @@ export function findMapHeader(data: Uint8Array): { offset: number; size: number;
       continue;
     }
   }
+  // HotA saves (verified on save-2): no version right before the size — `1f 00 00 01` at 0x56,
+  // then u32 size at 0x5A, u8 twoLevel, u16 name length, name. Look for size + name alone.
+  for (let off = 0; off < limit; off++) {
+    const size = data[off] | (data[off + 1] << 8) | (data[off + 2] << 16) | (data[off + 3] << 24);
+    if (!VALID_SIZES.includes(size) || data[off + 4] > 1) continue;
+    const len = data[off + 5] | (data[off + 6] << 8);
+    if (len < 3 || len > 255) continue;
+    const name = readHeaderName(data, off + 5);
+    if (name === undefined) continue;
+    return { offset: off, size, levels: data[off + 4] ? 2 : 1, name };
+  }
   return undefined;
 }
 
@@ -250,8 +305,14 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
   const heroArr = findHeroArray(data, scan.size);
   if (heroArr) {
     scan.heroArrayOffset = heroArr.offset;
+    scan.heroLayout = heroArr.layout.game;
+    scan.heroRecords = heroArr.records;
     scan.heroes = heroArr.heroes;
-    notes.push(`Pole hrdinů na 0x${heroArr.offset.toString(16)}, na mapě: ${heroArr.heroes.length}.`);
+    notes.push(
+      `Pole hrdinů (${heroArr.layout.game}, záznam 0x${heroArr.layout.size.toString(16)} B) na 0x${heroArr.offset.toString(16)}: ` +
+        `${heroArr.records} hrdinů, na mapě ${heroArr.heroes.length}` +
+        (heroArr.unowned ? ` (+ ${heroArr.unowned} bez vlastníka se starou pozicí, vynecháni).` : '.'),
+    );
   } else {
     notes.push('Pole hrdinů nenalezeno.');
   }

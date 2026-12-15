@@ -43,7 +43,7 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
   - `decompress.ts` gzip/zlib přes `DecompressionStream`, toleruje poškozený konec
   - `lod.ts` LOD archivy, `def.ts` DEF sprity → RGBA
   - `h3m.ts` mapy RoE/AB/SoD (HotA zatím ne), podle VCMI `CMapLoaderH3M`
-  - `h3save.ts` **heuristické** čtení savů (viz `docs/SAVEGAME_FORMAT.md`)
+  - `h3save.ts` **heuristické** čtení savů SoD i HotA (`HERO_LAYOUTS`, viz `docs/SAVEGAME_FORMAT.md`)
   - `loader.ts` detekce typu souboru, spojení savu s původní mapou
 - `src/model/world.ts` — herně nezávislý model (`World`, `Tile`, `MapObject`, `Hero`); `demo.ts` demo svět
 - `src/render/assets.ts` — sprity z LOD nebo procedurální zástupná grafika

@@ -41,15 +41,18 @@ Save ze hry v 1. měsíci, 1. týdnu, 3. dni; po rozbalení 487 875 B. Ověřeno
 ## Ověřeno 2026-12-15 — HotA (GOG), mapa „Viking We Shall Go! (Allies)“ (SoD, 144×144×1), `save-2.GM1`
 
 Save ze hry v 1. měsíci, 4. týdnu, 7. dni; po rozbalení 950 954 B. Ověřeno proti screenshotu (Ivor).
-Mapa je v instalaci HotA jako `Maps\A Viking We Shall Go Allied.h3m`. Současný `h3save.ts` / `inspect`
-na tomto savu hlavičku ani hrdiny **nenajde**.
+Mapa je v instalaci HotA jako `Maps\A Viking We Shall Go Allied.h3m`. **Od 2026-12-15 `h3save.ts` tento save čte**
+(`HERO_LAYOUTS.HotA`): hlavičku mapy, 215 záznamů hrdinů, 10 hrdinů na mapě; `inspect` ukazuje formát `HotA`.
 
 - Hlavička: magie `H3SVG`, ale mapa nezačíná na 0x2C jako u HD Edition. Na **0x5A** je `u32 velikost`
   (0x90), na 0x5E `u8 dvěÚrovně` (0), na 0x5F `u16` délka názvu (0x1C) a na 0x61 název.
   Před velikostí jsou bajty `00 1f 00 00 01` (u SoD tam je `u32 verze` a `u8`); význam `0x1f` je zatím nejasný.
+  Verze mapy (0x1C = SoD) je na **0x40**, na 0x50 `u32 0xD7`. Parser hledá hlavičku HotA jen podle `u32 velikost`,
+  `u8 dvěÚrovně` a `u16` délky názvu (bez verze těsně před ní).
 - **Pole hrdinů:** záznamy po **0x488 B**. Seřazené podle id: Orrin (id 0) začíná na 0x9B8A2,
-  pak RoE/SoD hrdinové 0–155 a za nimi hrdinové HotA (Corkes 156 … Morton 186, Tavin 196 …).
-  V poli jsou místy „díry“ (např. id 36, 150), kde se jméno nenašlo (asi je přejmenovaný nebo jiný záznam).
+  pak RoE/SoD hrdinové 0–155 a za nimi hrdinové HotA (Corkes 156 … Haugir 214) — **215 záznamů bez děr**,
+  id = index u všech (dřívější „díry“ u id 36 a 150 byla chyba hledání jmen). Za id 214 jsou jiná data.
+  Třídy hrdinů jdou až do 23 (HotA: 18–19 Corkes…Astra = Cove, 20–21 Henrietta…Frederick = Factory, 22–23 Dhuin…Haugir).
 - Offsety relativně k začátku záznamu (= kde jsou souřadnice). Vůči SoD je všechno za souřadnicemi
   posunuté o **+6 B**:
 
@@ -65,7 +68,10 @@ na tomto savu hlavičku ani hrdiny **nenajde**.
   | +0x108 | (+0x102) | u8 ×4 primární dovednosti | 6, 7, 5, 3 (sedí se screenem) |
 
 - Na mapě v tomto savu (vlastník ≠ 255): Valeska (43,102), Adelaide (131,113), Ivor (57,102),
-  Ayden (136,10), Calid (121,41), Ash (136,32), Isra (93,54), Kilgor (114,40), Dargem (86,26).
+  Ayden (136,10), Calid (121,41), Ash (136,32), Isra (93,54), **Sir Mullich (128,90)**, Kilgor (114,40), Dargem (86,26).
+- **Hrdina bez vlastníka (255) s platnou pozicí:** Thant (124,56) — na té dlaždici je truhla, vězení na mapě
+  není. Hypotéza: hrdina v hospodě / poražený si nechává starou pozici → `h3save.ts` takové hrdiny vynechává
+  (počet hlásí v poznámkách). Platí pro SoD i HotA; v save-1 žádný takový není.
 
 ## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
 
@@ -93,4 +99,6 @@ změní se souřadnice hrdiny → potvrdí offset a layout struktury.
 - [x] Ověřit layout struktury hrdiny — viz výše; v savu je `x` dlaždice, na které hrdina stojí
 - [ ] Najít pole dlaždic a jeho krok
 - [ ] Najít seznam objektů (sebrané předměty, poražené příšery, vlajky dolů)
-- [ ] HotA: odlišnosti (víc hrdinů, nové terény a objekty) — hlavička a pole hrdinů zmapované výše, `h3save.ts` je ještě neumí
+- [x] HotA: hlavička a pole hrdinů — zmapované výše a `h3save.ts` je čte (2026-12-15)
+- [ ] HotA: nové terény a objekty v savu, pole dlaždic, HotA mapy (`.h3m` verze 0x20)
+- [ ] Význam `1f 00 00 01` před velikostí mapy v HotA savu a `0xD7` na 0x50

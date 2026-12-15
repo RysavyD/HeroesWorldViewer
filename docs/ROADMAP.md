@@ -179,7 +179,7 @@ zobrazí jako 360° fotka.
 ## M6 — HotA
 
 - [ ] Parser `.h3m` verze 0x20 (rozšířená hlavička, nové objekty a terény)
-- [ ] Průzkum HotA savů — odlišnosti od Complete, zapsat do `SAVEGAME_FORMAT.md`
+- [ ] Průzkum HotA savů — odlišnosti od Complete, zapsat do `SAVEGAME_FORMAT.md` (hlavička a hrdinové hotovo 2026-12-15, zbývá terén/objekty)
 - [ ] 3D modely a materiály pro nové HotA terény a objekty
 - [ ] **Hrady z HotA** (přidáno 2026-12-15) — nové frakce (Cove, Factory, …): rozpoznat v mapě i savu,
       3D modely měst zvenku (navazuje na „pohled na hrad zvenku“ z M4) a případně interiér (M8)

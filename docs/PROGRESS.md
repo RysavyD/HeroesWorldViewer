@@ -43,6 +43,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   `objects`, `templates`, `tiles`, `stats` (viz CLAUDE.md). Obě referenční mapy projdou striktně.
 - 2026-12-15 — **T5 nástroj hotový** (`npm run lod -- list|def|check`, export DEF → PNG), otestovaný na syntetických
   LOD/DEF. Běh nad skutečnými LOD chybí — na tomto PC (`C:\Dusan`) hra nainstalovaná není.
+- 2026-12-15 — **Save z HotA se načte:** `h3save.ts` zná dva layouty záznamu hrdiny (SoD 0x429 B, HotA 0x488 B)
+  a hlavičku HotA savu; save-2 → 215 záznamů, 10 hrdinů na mapě, Ivor (57,102) sedí se screenem. Hrdinové bez
+  vlastníka se starou pozicí se vynechávají. Ověřeno v 360° pohledu i pohledu shora s mapou Viking.
 - 2026-12-15 — **T10 hotovo:** ladicí pohled na mapu shora (`?view=top`) s překryvy masek a kotev, tooltipem
   dlaždice, klikem pro stanoviště 360° pohledu a exportem PNG celé úrovně.
 
@@ -55,10 +58,9 @@ Pořadí pro příští session:
 
 1. Na PC s hrou: **dokončit T5** — `npm run lod -- check` nad `H3sprite.lod`, `H3bitmap.lod`, `H3ab_spr.lod`
    a export ~10 DEF (příkazy v `M1_TASKS.md` u T5), zjištění do `H3M_NOTES.md`.
-2. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
+2. **„Stačí jen save“** (jde i na `C:\Dusan`, savy jsou v `local/reference`) (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
    aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-3. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
-4. Na PC s hrou dál: T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
+3. Na PC s hrou dál: T7 a T9 (obě už mají `inspect --strict/--json` a `stats`), T8,
    T11 a T12 (obě porovnávají pohled shora s editorem / hrou). Na druhém PC (🧪) z M1 už nic nezbývá kromě T6.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
