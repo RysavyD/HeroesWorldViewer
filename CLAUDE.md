@@ -30,6 +30,9 @@ npm run dev        # vývojový server http://localhost:5173
 npm test           # vitest (testy v tests/)
 npm run build      # typecheck + produkční build
 npm run inspect -- local/save.GM1 [--dump out.bin] [--find Orrin]   # průzkum skutečného savu/mapy
+npm run inspect -- local/maps --strict [--json local/out/x.json]     # dávka: OK/FAIL/SKIP, exit 1 při FAIL
+npm run inspect -- objects|templates|tiles <mapa>                    # --class N, --near x,y,z,r, --level, --layer
+npm run inspect -- stats local/maps [--md docs/OBJECT_STATS.md]      # četnost objektů
 ```
 
 ## Struktura

@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "inspect": "node --experimental-strip-types tools/inspect.ts"
+    "inspect": "node --experimental-transform-types --disable-warning=ExperimentalWarning tools/inspect.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

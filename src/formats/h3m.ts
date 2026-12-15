@@ -10,6 +10,34 @@ import { OBJ } from '../model/h3objects.ts';
 
 export const H3M_VERSION = { RoE: 0x0e, AB: 0x15, SoD: 0x1c, HotA: 0x20, WoG: 0x33 } as const;
 
+export interface H3mParseOptions {
+  /** Throw (with offset, object index and class) instead of stopping quietly with a note. */
+  strict?: boolean;
+}
+
+/** Error from strict parsing, with enough context to find the problem in the file. */
+export class H3mParseError extends Error {
+  constructor(
+    message: string,
+    readonly offset: number,
+    readonly objectIndex?: number,
+    readonly objClass?: number,
+    readonly defName?: string,
+  ) {
+    super(message);
+    this.name = 'H3mParseError';
+  }
+}
+
+export interface H3mParseResult {
+  world: World;
+  header: H3mHeader;
+  /** Offset right after the object list (events and padding follow; we do not read them). */
+  endOffset: number;
+  /** Total length of the (decompressed) data. */
+  length: number;
+}
+
 export interface H3mHeader {
   version: number;
   size: number;
@@ -23,7 +51,10 @@ class H3mParser {
   private v = 0;
   readonly notes: string[] = [];
 
-  constructor(data: Uint8Array) {
+  constructor(
+    data: Uint8Array,
+    private opts: H3mParseOptions = {},
+  ) {
     this.r = new BinReader(data);
   }
 
@@ -34,7 +65,7 @@ class H3mParser {
     return this.v >= H3M_VERSION.SoD;
   }
 
-  parse(): World {
+  parse(): H3mParseResult {
     const header = this.header();
     this.players();
     this.victoryLoss();
@@ -48,7 +79,7 @@ class H3mParser {
     const tiles = this.tiles(header.size, header.levels);
     const templates = this.templates();
     const { objects, heroes } = this.objects(templates);
-    return {
+    const world: World = {
       source: 'h3m',
       name: header.name,
       size: header.size,
@@ -58,6 +89,7 @@ class H3mParser {
       heroes,
       notes: this.notes,
     };
+    return { world, header, endOffset: this.r.pos, length: this.r.length };
   }
 
   header(): H3mHeader {
@@ -281,8 +313,9 @@ class H3mParser {
       const tIdx = r.u32();
       r.skip(5);
       const template = templates[tIdx];
-      if (!template) throw new Error(`Object ${i} references missing template ${tIdx}`);
+      if (!template) throw new H3mParseError(`Object ${i} references missing template ${tIdx}`, r.pos - 9, i);
       const obj: MapObject = { x, y, z, template };
+      const bodyStart = r.pos;
       try {
         const hero = this.objectBody(template);
         if (hero && template.objClass !== OBJ.PRISON) {
@@ -290,6 +323,15 @@ class H3mParser {
           heroes.push({ ...hero, x: x - 1, y, z });
         }
       } catch (err) {
+        if (this.opts.strict) {
+          throw new H3mParseError(
+            `Object #${i}/${n} (${template.defName}, class ${template.objClass}) body at 0x${bodyStart.toString(16)}: ${(err as Error).message}`,
+            bodyStart,
+            i,
+            template.objClass,
+            template.defName,
+          );
+        }
         this.notes.push(`Parsování objektů přerušeno u #${i}/${n} (${template.defName}, třída ${template.objClass}): ${(err as Error).message}`);
         objects.push(obj);
         break;
@@ -583,8 +625,13 @@ class H3mParser {
   }
 }
 
-export function parseH3m(data: Uint8Array): World {
-  return new H3mParser(data).parse();
+export function parseH3m(data: Uint8Array, opts: H3mParseOptions = {}): World {
+  return new H3mParser(data, opts).parse().world;
+}
+
+/** Like `parseH3m`, plus header and where the parsed data ended (for inspect). */
+export function parseH3mDetailed(data: Uint8Array, opts: H3mParseOptions = {}): H3mParseResult {
+  return new H3mParser(data, opts).parse();
 }
 
 export function isH3mVersion(v: number): boolean {

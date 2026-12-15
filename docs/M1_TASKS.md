@@ -52,7 +52,7 @@ billboard renderer, testy jen nad syntetickými daty. Nic z toho nebylo spuště
 |---|---|---|---|---|
 | T1 ✅ | Netlify deploy + deploy previews | — | — | S |
 | T2 ✅ | Katalog tříd objektů (id → název, kategorie) | 🧪 | — | S |
-| T3 | `inspect` v2: podpříkazy, dávka nad složkou, striktní režim, JSON | 🧪 | — | M |
+| T3 ✅ | `inspect` v2: podpříkazy, dávka nad složkou, striktní režim, JSON | 🧪 | — | M |
 | T4 ✅ | Masky šablon: ověřit pořadí bitů, `templateTiles()`, opravit builder | 🧪 + 🎮 ověření | — | S |
 | T5 | `tools/lod.ts`: výpis LOD, export DEF → PNG, kontrola všech DEF | 🎮 | — | M |
 | T6 | UI: načtení všech LOD z Complete (`H3ab_*`), pořadí, hlášky | 🧪 | T5 (zjištění) | S |
@@ -109,7 +109,15 @@ Zjištěno 2026-12-14: `MOUNTAIN_CLASSES` v `assets.ts` obsahuje třídu 135, al
 **Hotovo, když:** test pokrývá pár známých tříd (5 artefakt, 53 důl, 98 město, 34 hrdina) a
 mapování kategorií; renderer se chová stejně jako dřív na demo světě.
 
-## T3 — `inspect` v2
+## T3 — `inspect` v2 ✅ (2026-12-15)
+
+Hotovo: logika v `tools/inspect/lib.ts` (čisté funkce, test `tests/inspect.test.ts`), CLI `tools/inspect.ts`.
+Parser: `parseH3m(data, { strict })` vyhazuje `H3mParseError` (offset, index objektu, třída, DEF),
+`parseH3mDetailed` vrací i `endOffset`. Dávka: OK/FAIL/SKIP + souhrn, exit 1 při FAIL; HotA, `.h3c` a savy
+bez nalezených hrdinů (HotA save) = SKIP. `templates` slučuje záznamy lišící se jen povolenými terény.
+`stats` je hotové v základu (třída, u dolů/zdrojů/měst podtyp, DEF, kumulativní podíl) — T9 ho jen spustí
+nad mapami a doplní váhu podle viditelnosti. Skript běží s `--experimental-transform-types` (`world.ts` má `enum`).
+Na referenčních mapách: obě projdou striktně, za objekty zbývá 524 B (Zakopaný poklad) a 4809 B (Viking) — události.
 
 Rozšířit `tools/inspect.ts` (případně rozdělit do `tools/inspect/*.ts`). Rozhraní:
 
