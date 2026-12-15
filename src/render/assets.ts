@@ -1,6 +1,7 @@
 import { firstFrame, frameToRgba, parseDef, type DefFile } from '../formats/def.ts';
 import type { LodLibrary } from '../formats/lod.ts';
 import { templateFootprint, type ObjectTemplate } from '../model/world.ts';
+import { objectCategory } from '../model/h3objects.ts';
 
 export const TILE_PX = 32;
 
@@ -128,8 +129,6 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-const TREE_CLASSES = new Set([155, 137, 199, 200]); // trees, pines... (approximate)
-const MOUNTAIN_CLASSES = new Set([134, 135, 136, 147, 148, 149, 150, 151, 152, 153, 154, 156, 157, 208, 209, 210]);
 
 /** Simple drawing so the viewer is useful (and testable) without the game files. */
 function placeholderObject(t: ObjectTemplate): Sprite {
@@ -139,7 +138,8 @@ function placeholderObject(t: ObjectTemplate): Sprite {
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d') as CanvasRenderingContext2D;
   const rnd = hash(t.defName);
-  if (TREE_CLASSES.has(t.objClass) || /tree|pine|palm/i.test(t.defName)) {
+  const category = objectCategory(t.objClass);
+  if (category === 'tree') {
     for (let i = 0; i < w; i++) {
       const cx = i * TILE_PX + TILE_PX / 2;
       ctx.fillStyle = '#5a3a1a';
@@ -151,7 +151,7 @@ function placeholderObject(t: ObjectTemplate): Sprite {
       ctx.lineTo(cx - 15, H - 10);
       ctx.fill();
     }
-  } else if (MOUNTAIN_CLASSES.has(t.objClass) || /mnt|mount|rock/i.test(t.defName)) {
+  } else if (category === 'mountain') {
     ctx.fillStyle = '#7d7468';
     ctx.beginPath();
     ctx.moveTo(0, H);

@@ -34,22 +34,25 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   a mapa `A Viking We Shall Go Allied.h3m` (SoD, 144×144) z `…\GOG Galaxy\Games\Heroes of Might and Magic III
   - Horn of the Abyss\Maps`. Save HotA má jinou hlavičku a záznam hrdiny 0x488 B (zmapováno
   v `SAVEGAME_FORMAT.md`, Ivor na (57,102,0) ověřen proti screenu). `h3save.ts` ho zatím nenačte.
+- 2026-12-15 — **T1 hotovo** (uživatel ručně propojil Netlify): https://heroesworldviewer.netlify.app,
+  hlavičky ověřeny, `.nvmrc` = 24. Deploy previews z PR zatím neověřeny.
+- 2026-12-15 — **T2 hotovo:** katalog tříd objektů `src/model/h3objects.ts` podle VCMI, ověřený na obou
+  referenčních mapách. Třída 135 (duby) se už kreslí jako stromy, jezera 126/177 leží na zemi.
+  Skill `/navazat` pro začátek session.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M1** (skutečná data + Netlify). Hotovo: T4. Rozpracováno mimo M1: pole hrdinů v savu (M2).
+Aktuálně **M1** (skutečná data + Netlify). Hotovo: T1, T2, T4. Rozpracováno mimo M1: pole hrdinů v savu (M2).
 
 Pořadí pro příští session:
 
-1. **T2** katalog tříd objektů — mimo jiné třída 135 jsou stromy, renderer je teď kreslí jako hory. 🧪 jde kdekoli.
-2. **T3** `inspect` v2 (dávka, striktní režim, JSON, podpříkazy). 🧪 jde kdekoli.
-3. **T10** debug pohled shora. 🧪 jde kdekoli.
-4. **T1** Netlify — potřebuje člověka (propojit repo v účtu Netlify).
-5. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
+1. **T3** `inspect` v2 (dávka, striktní režim, JSON, podpříkazy). 🧪 jde kdekoli.
+2. **T10** debug pohled shora (tooltipy už můžou použít `describeObject`). 🧪 jde kdekoli.
+3. Na PC s hrou nejdřív **„stačí jen save“** (ROADMAP M2): najít v savu pole dlaždic, pak seznam objektů,
    aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-6. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
-7. Na PC s hrou dál: T5 (`tools/lod.ts`), T7, T8, T9, T11, T12.
+4. `h3save.ts`: podpora savu HotA (hlavička na 0x5A, záznam 0x488 B, offsety +6) — data v `SAVEGAME_FORMAT.md`.
+5. Na PC s hrou dál: T5 (`tools/lod.ts`), T7, T8, T9, T11, T12.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

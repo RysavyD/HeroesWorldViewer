@@ -1,5 +1,6 @@
 import { BinReader } from './binreader.ts';
 import type { Hero, MapObject, ObjectTemplate, Tile, World } from '../model/world.ts';
+import { OBJ } from '../model/h3objects.ts';
 
 /**
  * Heroes III map (.h3m, gzip-decompressed) parser.
@@ -8,59 +9,6 @@ import type { Hero, MapObject, ObjectTemplate, Tile, World } from '../model/worl
  */
 
 export const H3M_VERSION = { RoE: 0x0e, AB: 0x15, SoD: 0x1c, HotA: 0x20, WoG: 0x33 } as const;
-
-/** Object class ids used while parsing object bodies (subset of VCMI Obj enum). */
-export const OBJ = {
-  ARTIFACT: 5,
-  PANDORAS_BOX: 6,
-  CREATURE_GENERATOR1: 17,
-  CREATURE_GENERATOR2: 18,
-  CREATURE_GENERATOR3: 19,
-  CREATURE_GENERATOR4: 20,
-  EVENT: 26,
-  GARRISON: 33,
-  HERO: 34,
-  GRAIL: 36,
-  LIGHTHOUSE: 42,
-  MINE: 53,
-  MONSTER: 54,
-  OCEAN_BOTTLE: 59,
-  PRISON: 62,
-  RANDOM_ART: 65,
-  RANDOM_TREASURE_ART: 66,
-  RANDOM_MINOR_ART: 67,
-  RANDOM_MAJOR_ART: 68,
-  RANDOM_RELIC_ART: 69,
-  RANDOM_HERO: 70,
-  RANDOM_MONSTER: 71,
-  RANDOM_MONSTER_L1: 72,
-  RANDOM_MONSTER_L2: 73,
-  RANDOM_MONSTER_L3: 74,
-  RANDOM_MONSTER_L4: 75,
-  RANDOM_RESOURCE: 76,
-  RANDOM_TOWN: 77,
-  RESOURCE: 79,
-  SCHOLAR: 81,
-  SEER_HUT: 83,
-  SHIPYARD: 87,
-  SHRINE_1: 88,
-  SHRINE_2: 89,
-  SHRINE_3: 90,
-  SIGN: 91,
-  SPELL_SCROLL: 93,
-  TOWN: 98,
-  WITCH_HUT: 113,
-  RANDOM_MONSTER_L5: 162,
-  RANDOM_MONSTER_L6: 163,
-  RANDOM_MONSTER_L7: 164,
-  HERO_PLACEHOLDER: 214,
-  QUEST_GUARD: 215,
-  RANDOM_DWELLING: 216,
-  RANDOM_DWELLING_LVL: 217,
-  RANDOM_DWELLING_FACTION: 218,
-  GARRISON2: 219,
-  ABANDONED_MINE: 220,
-} as const;
 
 export interface H3mHeader {
   version: number;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AssetProvider, TILE_PX, fallbackColors, makeCanvas, type Sprite } from './assets.ts';
 import { PLAYER_COLORS, tileAt, type Hero, type MapObject, type World } from '../model/world.ts';
-import { OBJ } from '../formats/h3m.ts';
+import { isFlatClass, isHiddenClass } from '../model/h3objects.ts';
 
 /**
  * First-person 360° view from a hero's tile.
@@ -22,17 +22,6 @@ export interface ViewOptions {
 
 export const DEFAULT_VIEW: ViewOptions = { eyeHeight: 0.6, radius: 24, pixelated: true };
 
-/** Objects lying flat on the ground (painted into the ground texture instead of billboards). */
-const FLAT_CLASSES = new Set([
-  21, // cursed ground
-  46, // magic plains
-  177, // lake
-  222, 223, 224, 225, 226, 227, 228, 229, 230, 231, // HotA/SoD special terrains, clover field, evil fog...
-  OBJ.GRAIL,
-  OBJ.EVENT,
-]);
-/** Invisible helpers. */
-const HIDDEN_CLASSES = new Set([OBJ.EVENT, OBJ.GRAIL, OBJ.HERO_PLACEHOLDER, 26, 36]);
 
 export class PanoramaView {
   readonly renderer: THREE.WebGLRenderer;
@@ -172,8 +161,8 @@ export class PanoramaView {
     const objs = world.objects.filter(
       (o) =>
         o.z === hero.z &&
-        !FLAT_CLASSES.has(o.template.objClass) &&
-        !HIDDEN_CLASSES.has(o.template.objClass) &&
+        !isFlatClass(o.template.objClass) &&
+        !isHiddenClass(o.template.objClass) &&
         Math.abs(o.x - hero.x) <= R + 4 &&
         Math.abs(o.y - hero.y) <= R + 4,
     );
@@ -267,7 +256,7 @@ export class PanoramaView {
 
     // flat objects (lakes, magic plains...)
     for (const o of world.objects) {
-      if (o.z !== hero.z || !FLAT_CLASSES.has(o.template.objClass) || HIDDEN_CLASSES.has(o.template.objClass)) continue;
+      if (o.z !== hero.z || !isFlatClass(o.template.objClass) || isHiddenClass(o.template.objClass)) continue;
       if (Math.abs(o.x - hero.x) > R + 8 || Math.abs(o.y - hero.y) > R + 6) continue;
       const img = await assets.object(o.template, true);
       const w = (img as HTMLCanvasElement).width;

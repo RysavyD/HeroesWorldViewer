@@ -27,6 +27,20 @@ Statistika rozměrů na celé mapě po opravě: zdroje 31× 1×1, města 10× 5�
 vycházel 8 dlaždic široký a v 360° pohledu zakrýval výhled. Builder v `tests/builders.ts` chybu zrcadlil
 (`FC FC` místo `3F 3F`), proto testy procházely.
 
+## Třídy objektů — ověřeno (2026-12-15)
+
+Katalog `src/model/h3objects.ts` (T2) podle VCMI: výčet `Obj` v `lib/constants/EntityIdentifiers.h`
+a překážky 116–211 z `config/objects/generic.json`. Ověřeno na párech třída → DEF z „Zakopaného pokladu“
+a „A Viking We Shall Go“ (SoD, 144×144): **všechny třídy z obou map jsou v katalogu**, žádná „other“.
+
+- **135 = Oak Trees** (`AVLautr*`, `AVLsptr*`), ne hory — dřív se kreslily jako hory.
+- Stromy: 135, 137 (Pine), 155 a **199** (obě „Trees“, 199 = `AVLtrro*` na hrubém terénu), 159, 160, 211 (Swamp Foliage).
+- Kopce a skály 206–210 (`AVLxds*`, `AVLxdt*`, `AVLxgr*`, `AVLxro*`, `AVLxsu*`) → kategorie `mountain`.
+- 126 a 177 jsou obě Lake; 126 obsahuje i DEF zamrzlých jezer (`AVLflk*`, jako třída 121).
+- Třídy 139–142, 144–146, 165–198, 200–205 VCMI pro RoE/AB/SoD nezná (144–146 = HotA) → v katalogu chybí, hlásí se jako `Class N`.
+- Kategorie počet objektů (obě mapy): mountain 1176, tree 1139, terrain-decor 865, resource 697,
+  water-decor 370, visitable 254, monster 189, dwelling 109, mine 90, artifact 88, town 45.
+
 ## Pozice hrdiny
 
 V `.h3m` je u hrdiny uložené `x + 1` (parser odečítá 1). V savu je `x` přímo dlaždice, na které hrdina
