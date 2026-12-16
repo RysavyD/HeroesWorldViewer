@@ -79,7 +79,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T37 ✅ | Modely: listnaté stromy a jehličnany (135, 155, 199, 137) | 🧪 + 👤 | T34, T35 | L |
 | T38 ✅ | Modely: keře, odumřelá vegetace, pařezy, květiny, houby (150, 211, 119, 153, 120, 129, 131, 133) | 🧪 + 👤 | T34, T35 | M |
 | T39 ✅ | Modely: zdroje a truhly (76, 79, 101, 29, 12) | 🧪 + 👤 | T34, T35 | M |
-| T40 | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
+| T40 ✅ | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
 | T41 | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
 | T42 | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
 | T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
@@ -367,7 +367,7 @@ Pokrytí modely po T36–T39: **Ivor 82,4 %, Viking 76,7 %, 207 map 77,1 %** —
 
 **Hotovo, když:** modely jsou schválené v galerii a každý zdroj je rozeznatelný na pár dlaždic.
 
-## T40 — Doly a města (obecné)
+## ✅ T40 — Doly a města (obecné)
 
 - Důl podle podtypu (pila, rudný důl, zlatý důl…) a obecné město přes celou stopu (hradby, brána na visitable
   dlaždici, věže); frakce a postavené budovy až M4 („pohled na hrad zvenku“). Vlajka v barvě vlastníka
@@ -376,7 +376,7 @@ Pokrytí modely po T36–T39: **Ivor 82,4 %, Viking 76,7 %, 207 map 77,1 %** —
 
 **Hotovo, když:** referenční město (Ivorovo, kotva [8, 68]) stojí na správné stopě s bránou u vstupu, modely schválené.
 
-**Stav 2026-12-16:** implementováno, **čeká na schválení v galerii**. `buildings.ts`: `building.mine` (podtřída → `kind`: pila s dvorem
+**Stav 2026-12-16:** hotovo, modely **schválené uživatelem v galerii** (2026-12-16). `buildings.ts`: `building.mine` (podtřída → `kind`: pila s dvorem
 s poleny a kotoučem, alchymistova laboratoř s komínem a nádobou rtuti, rudný / sirný / krystalový / zlatý důl jako kopec s trámovým
 portálem do skály, vozíkem nebo hromadou, jezírko s drahokamy a chatrčí), `building.dwelling` (domky s náhodnými zdmi a střechami,
 stříška nad vstupem; třídy 17, 20, 216–218), `building.town` (hradby s cimbuřím, nárožní a brankové věže, oblouk brány, donjon, domy
