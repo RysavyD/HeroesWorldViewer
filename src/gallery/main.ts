@@ -40,7 +40,7 @@ import { createRng, hashString, mixSeed } from '../render/models/rng.ts';
 import { triangleCount, type DetailLevel, type ModelContext, type ModelGenerator, type ModelParts } from '../render/models/types.ts';
 import { SKY, sunOffset } from '../render/scene/layer.ts';
 import { parseAssetStatus } from './status.ts';
-import { creatureKey, GlbLibrary, modelsBase, type GlbModel } from '../render/models/glb.ts';
+import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
 type Mode = 'grid' | 'detail' | 'materials';
 type AnyGenerator = ModelGenerator<Record<string, number>>;
@@ -103,12 +103,7 @@ function glbKeyFor(id: string, p: Record<string, number>): string | undefined {
 function glbGroup(g: GlbModel): Group {
   const group = new Group();
   for (const part of g.parts) {
-    let mat = part.material;
-    if (part.owner) {
-      mat = mat.clone();
-      if ('color' in mat && mat.color instanceof Color) mat.color.set('#d03030');
-    }
-    group.add(new Mesh(part.geometry, mat));
+    group.add(new Mesh(part.geometry, part.owner ? ownerTint(part.material, '#d03030', g.entry) : part.material));
   }
   return group;
 }

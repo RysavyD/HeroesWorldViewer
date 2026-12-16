@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { creatureKey, GlbLibrary, heroKey, modelsBase, normalizeScene, type GlbModel } from '../src/render/models/glb.ts';
+import { creatureKey, GlbLibrary, heroKey, modelsBase, normalizeScene, recolourHue, type GlbModel } from '../src/render/models/glb.ts';
 
 function bounds(m: GlbModel): Box3 {
   const b = new Box3();
@@ -116,5 +116,31 @@ describe('GlbLibrary', () => {
     expect(m.parts).toHaveLength(1);
     expect(m.parts[0].owner).toBe(true);
     expect(bounds(m).max.y).toBeCloseTo(1);
+  });
+});
+
+describe('owner colour by hue (T41, baked AI textures)', () => {
+  const px = (...rgb: number[][]) => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
+
+  it('repaints the blue cloth in the owner colour and keeps gold, grey and dark texels', () => {
+    const data = px([40, 70, 180], [200, 160, 40], [128, 128, 128], [10, 10, 10]);
+    expect(recolourHue(data, 225, 25, '#e02020')).toBe(1);
+    const [r, g, b] = data;
+    expect(r).toBeGreaterThan(120);
+    expect(r).toBeGreaterThan(g * 3);
+    expect(r).toBeGreaterThan(b * 3);
+    expect([...data.slice(4)]).toEqual([200, 160, 40, 255, 128, 128, 128, 255, 10, 10, 10, 255]);
+  });
+
+  it('keeps the shading: darker cloth stays darker', () => {
+    const data = px([40, 70, 180], [20, 35, 90]);
+    recolourHue(data, 225, 25, '#30a030');
+    expect(data[1]).toBeGreaterThan(data[5]);
+    expect(data[1]).toBeGreaterThan(data[0] * 2);
+  });
+
+  it('marks every part as owner-coloured when the entry has ownerHue', () => {
+    const m = normalizeScene(boxScene([1, 1, 1], 'Material_0'), 'hero.might', { file: 'x', ownerHue: 220 });
+    expect(m.parts.every((p) => p.owner)).toBe(true);
   });
 });

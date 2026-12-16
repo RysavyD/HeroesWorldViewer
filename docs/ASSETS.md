@@ -30,7 +30,7 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `resource.campfire` | resource | 12 | `resources.ts` | ✅ 2026-12-16 | kruh kamenů, polena, svítící plamen |
 | `building.mine` | building | 53 (typ = podtřída) | `buildings.ts` | ✅ 2026-12-16 | pila (dřevěný dům, kolo pily), alchymistova laboratoř (komín), rudný důl / sirný pahorek / krystalová jeskyně / zlatý důl (kopec s trámovým portálem, vozík nebo hromada), jezírko s drahokamy a chatrčí; vlajka vlastníka; průchod u vstupu (`gate`) |
 | `building.dwelling` | building | 17, 20, 216–218 | `buildings.ts` | ✅ 2026-12-16 | skupina domků s náhodnými zdmi a střechami, podloubí nad vstupem, vlajka vlastníka (frakční vzhled až v M4) |
-| `creature.hero` | creature | 34 (hrdinové na mapě) | `creatures.ts` | 👀 | zkušební: kůň z primitiv, jezdec v brnění s kopím a štítem (síla) nebo v plášti s kloboukem a holí (magie), plášť, čabraka a korouhev v barvě vlastníka |
+| `creature.hero` | creature | 34 (hrdinové na mapě) | `creatures.ts` + GLB | ✅ 2026-12-16 | **GLB** `public/models/hero-might.glb` (rytíř) a `hero-magic.glb` (mág): Meshy 6 Lite, **CC BY 4.0, autor Meshy**, ~5 k △, barva vlastníka přes `ownerHue`; procedurální záloha: kůň z primitiv, jezdec v brnění s kopím a štítem (síla) nebo v plášti s kloboukem a holí (magie), plášť, čabraka a korouhev v barvě vlastníka |
 | `creature.monster` | creature | 54 (bytost = podtřída), 71–75, 162–164 (náhodná) | `creatures.ts` | 👀 | zkušební: postava, čtyřnožec (křídla, roh, více hlav), jezdec, plovoucí elementál; tvar a materiál podle id bytosti a frakce |
 | `feature.crater` | terrain-feature | 118 | `features.ts` | ✅ 2026-12-16 | tmavá prohlubeň s okrajem z balvanů (láva / pískovec / tmavý kámen podle terénu) |
 | `feature.lava-flow` | terrain-feature | 127 | `features.ts` | ✅ 2026-12-16 | kůra z lávového kamene se svítícími puklinami (výšková mapa přes stopu) |
@@ -80,7 +80,7 @@ Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kresl�
 - Vývoj a zkoušení: `local/models/` (ignorováno gitem) + `local/models/manifest.json`. Aplikace i galerie je načtou
   s parametrem `?models=/local/models/`, např. `/?look=3d&models=/local/models/` nebo
   `/gallery.html?g=creature.hero&models=/local/models/` (galerie ukáže GLB vlevo od procedurálního modelu).
-- Nasazení: `public/models/` (servíruje se jako `/models/`, výchozí cesta). Commitovat **jen s ověřenou licencí**
+- Nasazení: `public/models/` (servíruje se jako `/models/`, výchozí cesta; od 2026-12-16 oba hrdinové). Commitovat **jen s ověřenou licencí**
   a zápisem do tabulky výše; rozpočet všech binárních assetů ≤ 20 MB (ROADMAP).
 
 **Manifest** (`manifest.json` vedle souborů):
@@ -100,6 +100,14 @@ Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kresl�
 - `yaw` otočení (radiány), aby model koukal na **+Z (jih)**; ve scéně se pak natáčí k divákovi (hrdina bokem).
 - Materiál, jehož jméno obsahuje `owner` (nebo `ownerMaterial`), dostane **barvu vlastníka** — pojmenuj tak plášť,
   čabraku nebo korouhev.
+- Model s jednou zapečenou texturou (AI text→3D, např. Meshy): `"ownerHue": 220` (stupně, volitelně `ownerHueRange`,
+  výchozí 25) přebarví plochy textury v tomto odstínu na barvu vlastníka, jas zůstane (`recolourHue` v `glb.ts`).
+  Odstín změř histogramem textury; vygenerovat model s výrazně barevnou čabrakou/pláštěm (modrá), ať se odliší od zbroje a zlata.
+
+**Ověřený postup (2026-12-16, Meshy free):** bezplatný tarif stáhne GLB jen z modelu **Meshy 6 Lite** (10 stažení
+měsíčně), licence výstupů **CC BY 4.0** (uvést Meshy). Surový GLB (~158 k △, 13 MB, textury 2048 px base/normal/MR) do
+`local/models/raw/`, pak: `gltf-transform weld` → `simplify --ratio 0.035 --error 0.01` → odebrat normal a metallicRoughness
+texturu (roughness 0,85, metal 0) → base color JPEG 1024 px → meshopt. Výsledek ~5,5 k △, 0,36 MB.
 
 **Požadavky na model**
 
