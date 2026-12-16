@@ -100,6 +100,14 @@ Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kresl�
 - `yaw` otočení (radiány), aby model koukal na **+Z (jih)**; ve scéně se pak natáčí k divákovi (hrdina bokem).
 - Materiál, jehož jméno obsahuje `owner` (nebo `ownerMaterial`), dostane **barvu vlastníka** — pojmenuj tak plášť,
   čabraku nebo korouhev.
+- Model s jednou zapečenou texturou (AI text→3D, např. Meshy): `"ownerHue": 220` (stupně, volitelně `ownerHueRange`,
+  výchozí 25) přebarví plochy textury v tomto odstínu na barvu vlastníka, jas zůstane (`recolourHue` v `glb.ts`).
+  Odstín změř histogramem textury; vygenerovat model s výrazně barevnou čabrakou/pláštěm (modrá), ať se odliší od zbroje a zlata.
+
+**Ověřený postup (2026-12-16, Meshy free):** bezplatný tarif stáhne GLB jen z modelu **Meshy 6 Lite** (10 stažení
+měsíčně), licence výstupů **CC BY 4.0** (uvést Meshy). Surový GLB (~158 k △, 13 MB, textury 2048 px base/normal/MR) do
+`local/models/raw/`, pak: `gltf-transform weld` → `simplify --ratio 0.035 --error 0.01` → odebrat normal a metallicRoughness
+texturu (roughness 0,85, metal 0) → base color JPEG 1024 px → meshopt. Výsledek ~5,5 k △, 0,36 MB.
 
 **Požadavky na model**
 

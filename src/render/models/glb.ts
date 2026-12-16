@@ -7,7 +7,7 @@
  * standing on y = 0, centred on its footprint, turned by `yaw` so it faces +Z, scaled to `height` (and down to fit the
  * footprint). Materials whose name contains `owner` (or the entry's `ownerMaterial`) get the player's colour.
  */
-import { Box3, Matrix4, Mesh, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
+import { Box3, CanvasTexture, Color, Matrix4, Mesh, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three';
 
 export interface GlbEntry {
   /** File name relative to the manifest. */
@@ -18,6 +18,12 @@ export interface GlbEntry {
   yaw?: number;
   /** Name (substring, case-insensitive) of the material tinted by the owner's colour; default `owner`. */
   ownerMaterial?: string;
+  /**
+   * Hue (degrees) of the texture areas painted in the owner's colour, for models with one baked texture (AI text→3D):
+   * texels of that hue (± `ownerHueRange`, default 25) take the player's hue and saturation, brightness is kept.
+   */
+  ownerHue?: number;
+  ownerHueRange?: number;
   /** Provenance, shown in the gallery and kept in docs/ASSETS.md. */
   source?: string;
   license?: string;
@@ -30,7 +36,7 @@ export type GlbManifest = Record<string, GlbEntry>;
 export interface GlbPart {
   geometry: BufferGeometry;
   material: Material;
-  /** Takes the owner's colour (hero banner, cloak…). */
+  /** Takes the owner's colour (hero banner, cloak…): whole material, or its texture by hue (`ownerHue`). */
   owner: boolean;
 }
 
@@ -57,6 +63,7 @@ export function creatureKey(creature: number): string {
 export function normalizeScene(root: Object3D, key: string, entry: GlbEntry, footprint = { w: 1, h: 1 }, defaultHeight = 1.2): GlbModel {
   root.updateMatrixWorld(true);
   const ownerName = (entry.ownerMaterial ?? 'owner').toLowerCase();
+  const byHue = entry.ownerHue !== undefined;
   const parts: GlbPart[] = [];
   const turn = new Matrix4().makeRotationY(entry.yaw ?? 0);
   root.traverse((o) => {
@@ -68,10 +75,10 @@ export function normalizeScene(root: Object3D, key: string, entry: GlbEntry, foo
       for (const g of base.groups) {
         const sub = subGeometry(base, g.start, g.count);
         const m = mats[g.materialIndex ?? 0];
-        parts.push({ geometry: sub, material: m, owner: m.name.toLowerCase().includes(ownerName) });
+        parts.push({ geometry: sub, material: m, owner: byHue || m.name.toLowerCase().includes(ownerName) });
       }
     } else {
-      parts.push({ geometry: base, material: mats[0], owner: mats[0].name.toLowerCase().includes(ownerName) });
+      parts.push({ geometry: base, material: mats[0], owner: byHue || mats[0].name.toLowerCase().includes(ownerName) });
     }
   });
   const box = new Box3();
@@ -106,6 +113,93 @@ function subGeometry(g: BufferGeometry, start: number, count: number): BufferGeo
     sub.setIndex(Array.from(idx));
   } else sub.setDrawRange(start, count);
   return sub;
+}
+
+function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
+  const mx = Math.max(r, g, b);
+  const c = mx - Math.min(r, g, b);
+  let h = 0;
+  if (c > 0) h = mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4;
+  return [h * 60, mx > 0 ? c / mx : 0, mx];
+}
+
+function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return [f(5), f(3), f(1)];
+}
+
+/**
+ * Repaints RGBA texels of hue `hue` ± `range` (and some saturation) in the colour `target`: its hue and saturation,
+ * the texel's brightness. Texels near the edge of the range are blended, so the edges of the painted area stay soft.
+ * Returns the number of changed texels.
+ */
+export function recolourHue(data: Uint8ClampedArray | Uint8Array, hue: number, range: number, target: string): number {
+  const t = new Color(target);
+  const [th, ts, tv] = rgbToHsv(t.r, t.g, t.b);
+  let changed = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
+    const [h, s, v] = rgbToHsv(r, g, b);
+    if (s < 0.15 || v < 0.03) continue;
+    const dh = Math.abs(((h - hue + 540) % 360) - 180);
+    if (dh > range) continue;
+    // weight: full inside 70 % of the range and above saturation 0.3, fading out to the edges
+    const w = Math.min(1, (range - dh) / (range * 0.3), (s - 0.15) / 0.15);
+    // the texel's shading, a bit brighter so dark cloth still shows the colour; a pale target (neutral white) stays pale
+    const [nr, ng, nb] = hsvToRgb(th, ts * Math.min(1, s / 0.6), Math.min(1, v * (0.6 + 0.6 * tv)));
+    data[i] = Math.round((r + (nr - r) * w) * 255);
+    data[i + 1] = Math.round((g + (ng - g) * w) * 255);
+    data[i + 2] = Math.round((b + (nb - b) * w) * 255);
+    changed++;
+  }
+  return changed;
+}
+
+/** A copy of the texture with the owner's hue repainted (needs a DOM; the original texture where there is none). */
+function recolourTexture(tex: Texture, hue: number, range: number, colour: string): Texture {
+  const img = tex.image as CanvasImageSource & { width: number; height: number } | undefined;
+  if (!img?.width || typeof document === 'undefined') return tex;
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  if (!g) return tex;
+  g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, canvas.width, canvas.height);
+  recolourHue(px.data, hue, range, colour);
+  g.putImageData(px, 0, 0);
+  const out = new CanvasTexture(canvas);
+  out.flipY = tex.flipY;
+  out.colorSpace = tex.colorSpace;
+  out.wrapS = tex.wrapS;
+  out.wrapT = tex.wrapT;
+  out.channel = tex.channel;
+  out.anisotropy = tex.anisotropy;
+  return out;
+}
+
+const tinted = new WeakMap<Material, Map<string, Material>>();
+
+/**
+ * A part's material in the owner's colour (copy cached per material and colour): with `ownerHue` the texture areas of
+ * that hue are repainted, otherwise the material colour is set.
+ */
+export function ownerTint(m: Material, colour: string, entry: GlbEntry): Material {
+  let byColour = tinted.get(m);
+  if (!byColour) tinted.set(m, (byColour = new Map()));
+  let t = byColour.get(colour);
+  if (!t) {
+    t = m.clone();
+    const map = 'map' in t ? (t.map as Texture | null) : null;
+    if (entry.ownerHue !== undefined) {
+      if (map) (t as Material & { map: Texture }).map = recolourTexture(map, entry.ownerHue, entry.ownerHueRange ?? 25, colour);
+    } else if ('color' in t && t.color instanceof Color) t.color.set(colour);
+    byColour.set(colour, t);
+  }
+  return t;
 }
 
 export type SceneLoader = (url: string) => Promise<Object3D>;

@@ -11,7 +11,7 @@ import { catalogEntry, generatorCategory, isAvailable, pieceParams, type Catalog
 import { MaterialLibrary } from '../models/materials.ts';
 import { facing, placeObject, type Piece } from '../models/placement.ts';
 import { loadGenerators } from '../models/registry.ts';
-import { creatureKey, GlbLibrary, heroKey, modelsBase, type GlbModel } from '../models/glb.ts';
+import { creatureKey, GlbLibrary, heroKey, modelsBase, ownerTint, type GlbModel } from '../models/glb.ts';
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { SKY, Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
 import { groundPlaneLayer, otherHeroes, uprightObjects } from './layers2d.ts';
@@ -149,21 +149,6 @@ interface Placed {
 
 /** GLB creature models (T41), shared by all scenes; without a manifest everything stays procedural. */
 const glbs = new GlbLibrary(modelsBase());
-const tinted = new WeakMap<THREE.Material, Map<string, THREE.Material>>();
-
-/** A GLB material in the owner's colour (copy cached per material and colour). */
-function ownerTint(m: THREE.Material, colour: string): THREE.Material {
-  let byColour = tinted.get(m);
-  if (!byColour) tinted.set(m, (byColour = new Map()));
-  let t = byColour.get(colour);
-  if (!t) {
-    t = m.clone();
-    if ('color' in t && t.color instanceof THREE.Color) t.color.set(colour);
-    byColour.set(colour, t);
-  }
-  return t;
-}
-
 /** GLB key of a monster object: only a known creature (class 54, subclass = creature id). */
 function monsterKey(o: MapObject, entry: CatalogEntry): string | undefined {
   return entry.generator === 'creature.monster' && o.template.objClass === 54 ? creatureKey(o.template.objSubclass) : undefined;
@@ -199,7 +184,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     const colour = owner !== undefined && owner !== 255 ? (PLAYER_COLORS[owner] ?? NEUTRAL_FLAG) : undefined;
     g.parts.forEach((part, i) => {
       const tint = part.owner && colour ? colour : undefined;
-      add(`glb|${g.key}|${i}|${tint ?? ''}`, part.geometry, tint ? ownerTint(part.material, tint) : part.material, m);
+      add(`glb|${g.key}|${i}|${tint ?? ''}`, part.geometry, tint ? ownerTint(part.material, tint, g.entry) : part.material, m);
     });
   };
 
