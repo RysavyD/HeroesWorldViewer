@@ -326,3 +326,180 @@ export function saveTownRecords(game: 'SoD' | 'HotA', towns: { x: number; y: num
   });
   return w.build();
 }
+
+// ---------------------------------------------------------------------------------------- savegame (T22)
+
+/** Hero record offsets as in `HERO_LAYOUTS` (src/formats/h3save.ts), repeated here on purpose. */
+const SAVE_HERO_LAYOUT = {
+  SoD: { size: 0x429, owner: 0x14, id: 0x1e, armyTypes: 0x85, armyCounts: 0xa1, name: 0xbd },
+  HotA: { size: 0x488, owner: 0x1a, id: 0x24, armyTypes: 0x8b, armyCounts: 0xa7, name: 0xc3 },
+} as const;
+
+export interface TestSaveHero {
+  name: string;
+  /** Tile the hero stands on; missing = not on the map. */
+  pos?: [number, number, number];
+  owner?: number;
+  heroClass?: number;
+  army?: [creature: number, count: number][];
+}
+
+/** One hero record; the hero id is the index in the array. */
+export function saveHeroRecord(game: 'SoD' | 'HotA', id: number, h: TestSaveHero): Uint8Array {
+  const L = SAVE_HERO_LAYOUT[game];
+  const s = new BinWriter();
+  const [x, y, z] = h.pos ?? [0xffff, 0xffff, 0xffff];
+  s.u16(x).u16(y).u16(z);
+  s.zeros(L.owner - s.pos).u8(h.owner ?? 0xff);
+  s.zeros(L.id - s.pos).u8(id).u8(h.heroClass ?? 0);
+  s.zeros(L.armyTypes - s.pos);
+  for (let slot = 0; slot < 7; slot++) s.u32(h.army?.[slot]?.[0] ?? 0xffffffff);
+  s.zeros(L.armyCounts - s.pos);
+  for (let slot = 0; slot < 7; slot++) s.u32(h.army?.[slot]?.[1] ?? 0);
+  s.zeros(L.name - s.pos).fixedStr(h.name, 13);
+  s.zeros(L.size - s.pos);
+  return s.build();
+}
+
+export interface TestSaveTemplate {
+  def: string;
+  cls: number;
+  sub?: number;
+  /** 6 bytes each, layout as in .h3m (bit clear = blocked); default: 1×1 blocked and visitable at the anchor. */
+  passable?: number[];
+  visitable?: number[];
+  flat?: boolean;
+}
+
+export interface TestSaveObject {
+  x: number;
+  y: number;
+  z: number;
+  template: number;
+  /** Picked up / defeated: stays in the object list, but no tile refers to it. */
+  removed?: boolean;
+  /** Mine, lighthouse, dwelling or town: owner written to its array (default 0xFF = nobody). */
+  owner?: number;
+}
+
+export interface TestSave {
+  game: 'SoD' | 'HotA';
+  /** Campaign save (`.cgm`, magic H3SVC). */
+  campaign?: boolean;
+  size: number;
+  levels: 1 | 2;
+  name?: string;
+  /** SoD header only: u32 name length as in .h3m instead of the u16 of real saves. */
+  nameU32?: boolean;
+  /** 7 tile bytes as in .h3m: terrain, frame, river, frame, road, frame, mirror. */
+  tile?: (x: number, y: number, z: number) => number[];
+  templates?: TestSaveTemplate[];
+  objects?: TestSaveObject[];
+  /** Hero array, index = hero id. Starts with Orrin in real saves; at least 8 records are needed. */
+  heroes?: TestSaveHero[];
+  players?: Partial<Record<number, TestSavePlayer>>;
+  date?: { month: number; week: number; day: number };
+}
+
+const MINE_CLASSES = [53, 220, 42];
+const DWELLING_CLASSES = [17, 20];
+const TOWN_CLASS = 98;
+
+/** Tile a flaggable object's record points to: its first entrance, else the anchor. */
+function entranceOf(o: TestSaveObject, t: TestSaveTemplate): [number, number, number] {
+  const vis = t.visitable ?? [0, 0, 0, 0, 0, 0x80];
+  for (let dy = 0; dy >= -5; dy--) for (let dx = 0; dx >= -7; dx--) if (vis[5 + dy] & (0x80 >> -dx)) return [o.x + dx, o.y + dy, o.z];
+  return [o.x, o.y, o.z];
+}
+
+/**
+ * Synthetic savegame in the layout verified on real HD Edition / HotA saves (docs/SAVEGAME_FORMAT.md):
+ * magic, map header, tiles, templates, objects, mines, dwellings, players, towns, heroes, date — with filler
+ * bytes in between where the real files hold data we do not read. Not gzipped (use `gzip()`).
+ */
+export function buildSave(s: TestSave): Uint8Array {
+  const w = new BinWriter();
+  const name = encode1250(s.name ?? 'Test');
+  const filler = (n: number, seed: number) => {
+    for (let i = 0; i < n; i++) w.u8((i * 37 + seed) & 0x7f | 0x80); // high bytes: never valid tile/record data
+  };
+  w.fixedStr(s.campaign ? 'H3SVC' : 'H3SVG', 8);
+  if (s.game === 'HotA') {
+    w.zeros(0x40 - w.pos).u32(0x1c).zeros(0x50 - 0x44).u32(0xd7).u16(0);
+    w.bytes([0x1f, 0, 0, 0x01]).u32(s.size).u8(s.levels - 1).u16(name.length).bytes(name).u16(0);
+  } else {
+    w.u32(0x12).zeros(0x2c - w.pos);
+    w.u32(0x1c).u8(1).u32(s.size).u8(s.levels - 1);
+    if (s.nameU32) w.u32(name.length).bytes(name).u32(0);
+    else w.u16(name.length).bytes(name).u16(0);
+  }
+  filler(301, 3);
+
+  const templates = s.templates ?? [];
+  const objects = s.objects ?? [];
+  const refs = new Map<number, number[]>();
+  objects.forEach((o, i) => {
+    if (o.removed || o.x >= s.size || o.y >= s.size) return;
+    const key = (o.z * s.size + o.y) * s.size + o.x;
+    refs.set(key, [...(refs.get(key) ?? []), i]);
+  });
+  for (let z = 0; z < s.levels; z++) {
+    for (let y = 0; y < s.size; y++) {
+      for (let x = 0; x < s.size; x++) {
+        const t = s.tile?.(x, y, z) ?? [z ? 6 : 2, 0, 0, 0, 0, 0, 0];
+        w.bytes(t.slice(0, 7)).zeros(11);
+        const list = refs.get((z * s.size + y) * s.size + x) ?? [];
+        w.u32(list.length);
+        for (const i of list) w.u16(i).u8(0).u8(1);
+      }
+    }
+  }
+  w.u32(templates.length);
+  for (const t of templates) {
+    const def = encode1250(t.def);
+    w.u16(def.length).bytes(def).u8(1).u8(1).zeros(6);
+    w.bytes(t.passable ?? [0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]).zeros(6);
+    w.bytes(t.visitable ?? [0, 0, 0, 0, 0, 0x80]);
+    w.u16(t.cls).u32(t.sub ?? 0).u8(t.flat ? 1 : 0);
+  }
+  w.u32(objects.length);
+  for (const o of objects) w.u8(o.x).u8(o.y).u8(o.z).u16(o.template);
+  filler(97, 11);
+
+  const of = (classes: number[]) => objects.filter((o) => classes.includes(templates[o.template].cls));
+  const mines = of(MINE_CLASSES);
+  w.bytes(
+    saveMineRecords(
+      s.game,
+      mines.map((o) => {
+        const [x, y, z] = entranceOf(o, templates[o.template]);
+        return { x, y, z, owner: o.owner, type: templates[o.template].sub };
+      }),
+    ),
+  );
+  const dwellings = of(DWELLING_CLASSES);
+  w.u16(dwellings.length);
+  for (const o of dwellings) {
+    const t = templates[o.template];
+    const start = w.pos;
+    w.u8(o.owner ?? 0xff).u8(t.cls).u8(t.sub ?? 0).zeros(15 - (w.pos - start)).u8(o.x).u8(o.y).u8(o.z);
+    w.zeros(0x4b - (w.pos - start));
+  }
+  filler(41, 5);
+  w.bytes(savePlayerRecords(s.game, s.players ?? {}));
+  w.bytes(
+    saveTownRecords(
+      s.game,
+      of([TOWN_CLASS]).map((o) => {
+        const [x, y, z] = entranceOf(o, templates[o.template]);
+        return { x, y, z, owner: o.owner, faction: templates[o.template].sub };
+      }),
+    ),
+  );
+  filler(77, 9);
+  (s.heroes ?? []).forEach((h, id) => w.bytes(saveHeroRecord(s.game, id, h)));
+  filler(23, 1);
+  if (s.date) w.bytes(saveDateBlock(s.date.month, s.date.week, s.date.day));
+  w.zeros(64);
+  return w.build();
+}

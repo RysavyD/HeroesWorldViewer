@@ -40,15 +40,6 @@ export const HERO_LAYOUTS: Record<HeroLayout['game'], HeroLayout> = {
   HotA: { game: 'HotA', size: 0x488, owner: 0x1a, id: 0x24, heroClass: 0x25, armyTypes: 0x8b, armyCounts: 0xa7, name: 0xc3, maxHeroes: 256 },
 };
 
-// SoD layout, kept for tests and tools
-export const HERO_STRUCT_SIZE = HERO_LAYOUTS.SoD.size;
-export const HERO_NAME_OFFSET = HERO_LAYOUTS.SoD.name;
-export const HERO_OWNER_OFFSET = HERO_LAYOUTS.SoD.owner;
-export const HERO_ID_OFFSET = HERO_LAYOUTS.SoD.id;
-export const HERO_CLASS_OFFSET = HERO_LAYOUTS.SoD.heroClass;
-export const HERO_ARMY_TYPES_OFFSET = HERO_LAYOUTS.SoD.armyTypes;
-export const HERO_ARMY_COUNTS_OFFSET = HERO_LAYOUTS.SoD.armyCounts;
-export const HERO_COUNT = HERO_LAYOUTS.SoD.maxHeroes;
 const VALID_SIZES = [36, 72, 108, 144, 180, 216, 252];
 
 export interface SaveScanResult {
@@ -85,8 +76,8 @@ export function looksLikeSave(data: Uint8Array): boolean {
 }
 
 function isNameByte(c: number): boolean {
-  // letters incl. windows-1250 accented range, space, apostrophe, dash
-  return (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || c === 0x20 || c === 0x27 || c === 0x2d || (c >= 0xc0 && c < 0xff);
+  // letters incl. windows-1250 accented range, space, apostrophe, dash, dot (campaign hero "Gen. Kendal")
+  return (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || c === 0x20 || c === 0x27 || c === 0x2d || c === 0x2e || (c >= 0xc0 && c < 0xff);
 }
 
 /** A plausible hero name: 2-12 name chars starting with an uppercase letter, zero-terminated. */

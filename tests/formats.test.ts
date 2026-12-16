@@ -2,18 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BinReader } from '../src/formats/binreader.ts';
 import { firstFrame, frameToRgba, parseDef } from '../src/formats/def.ts';
 import { parseH3m } from '../src/formats/h3m.ts';
-import {
-  findHeroArray,
-  findMapHeader,
-  HERO_ARMY_COUNTS_OFFSET,
-  HERO_ARMY_TYPES_OFFSET,
-  HERO_ID_OFFSET,
-  HERO_NAME_OFFSET,
-  HERO_OWNER_OFFSET,
-  HERO_STRUCT_SIZE,
-  parseH3Save,
-} from '../src/formats/h3save.ts';
-import { loadWorldFile, mergeSaveWithMap } from '../src/formats/loader.ts';
+import { loadWorldFile } from '../src/formats/loader.ts';
 import { LodArchive } from '../src/formats/lod.ts';
 import { blockMasks, templateFootprint, templateTiles, type ObjectTemplate } from '../src/model/world.ts';
 import { BinWriter, buildSodMap, deflate, gzip, sodHeroBody } from './builders.ts';
@@ -160,103 +149,5 @@ describe('LOD + DEF', () => {
     expect(await lod.read('tree.def')).toEqual(def);
     expect(await lod.read('PLAIN.DEF')).toEqual(def);
     expect(await lod.read('missing.def')).toBeUndefined();
-  });
-});
-
-describe('savegame heuristics', () => {
-  /**
-   * Fake save: magic, header at 0x2C (u32 or u16 name length), garbage, tile array (stride 7), garbage,
-   * hero records laid out as verified on a real SoD save (docs/SAVEGAME_FORMAT.md).
-   */
-  function fakeSave(nameLen16 = false): Uint8Array {
-    const size = 36;
-    const w = new BinWriter();
-    w.fixedStr('H3SVG', 8).zeros(0x2c - 8);
-    w.u32(0x1c).u8(1).u32(size).u8(0);
-    if (nameLen16) w.u16(12).fixedStr('Uložená mapa', 12).u16(0);
-    else w.str('Uložená mapa').str('');
-    for (let i = 0; i < 301; i++) w.u8((i * 37 + 200) & 0xff);
-    // tile records as in a real save: 7 map bytes, 11 B state, u32 entry count, 4 B per entry (object index)
-    for (let i = 0; i < size * size; i++) {
-      w.bytes([i % 3 === 0 ? 8 : 2, i % 23, 0, 0, 0, 0, 0]).zeros(11);
-      const refs = i === 1 * size + 1 ? [0] : i === 5 * size + 9 ? [2] : [];
-      w.u32(refs.length);
-      for (const r of refs) w.u16(r).u8(0).u8(1);
-    }
-    // template list: u16 name, w, h, 4 masks, u16 class, u32 subtype, u8 flat
-    const tpl = (name: string, cls: number, sub = 0) => {
-      w.u16(name.length).fixedStr(name, name.length).u8(1).u8(1).zeros(6);
-      w.bytes([0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]).zeros(6).bytes([0, 0, 0, 0, 0, 0x80]);
-      w.u16(cls).u32(sub).u8(0);
-    };
-    w.u32(3);
-    tpl('AVLtree1.def', 155);
-    tpl('AVTgold0.def', 79, 6);
-    tpl('AVCramp0.def', 98, 1);
-    // objects: x, y, z, u16 template; #1 (gold) is on no tile = picked up
-    w.u32(3);
-    for (const [x, y, t] of [[1, 1, 0], [4, 4, 1], [9, 5, 2]]) w.u8(x).u8(y).u8(0).u16(t);
-    for (let i = 0; i < 97; i++) w.u8(0xee);
-    const names = ['Orrin', 'Valeska', 'Edric', 'Sylvia', 'Lord Haart', 'Sorsha', 'Christian', 'Tyris', 'Rion'];
-    for (let h = 0; h < names.length; h++) {
-      const s = new BinWriter();
-      const onMap = h !== 2;
-      s.u16(onMap ? 3 + h : 0xffff).u16(onMap ? 7 : 0xffff).u16(onMap ? h % 2 : 0xffff);
-      s.zeros(HERO_OWNER_OFFSET - s.pos).u8(h % 8);
-      s.zeros(HERO_ID_OFFSET - s.pos).u8(h).u8(h % 2);
-      s.zeros(HERO_ARMY_TYPES_OFFSET - s.pos);
-      for (let slot = 0; slot < 7; slot++) s.u32(slot === 0 ? 14 : slot === 3 ? 19 : 0xffffffff);
-      s.zeros(HERO_ARMY_COUNTS_OFFSET - s.pos);
-      for (let slot = 0; slot < 7; slot++) s.u32(slot === 0 ? 20 : slot === 3 ? 12 : 0);
-      s.zeros(HERO_NAME_OFFSET - s.pos).fixedStr(names[h], 13);
-      s.zeros(HERO_STRUCT_SIZE - s.pos);
-      w.bytes(s.build());
-    }
-    w.zeros(64);
-    return w.build();
-  }
-
-  it('reads the map header with a u16 name length (as in real saves)', () => {
-    expect(findMapHeader(fakeSave(true))).toMatchObject({ offset: 0x2c, size: 36, levels: 1, name: 'Uložená mapa' });
-  });
-
-  it('reads hero class and army', () => {
-    const valeska = findHeroArray(fakeSave(), 36)!.heroes[1];
-    expect(valeska.heroClass).toBe(1);
-    expect(valeska.army).toEqual([
-      { slot: 0, creature: 14, count: 20 },
-      { slot: 3, creature: 19, count: 12 },
-    ]);
-  });
-
-  it('finds header, tiles and heroes', () => {
-    const data = fakeSave();
-    expect(findMapHeader(data)).toMatchObject({ size: 36, levels: 1, name: 'Uložená mapa' });
-    const heroes = findHeroArray(data, 36)!;
-    expect(heroes.heroes.map((h) => h.name)).toEqual(['Orrin', 'Valeska', 'Sylvia', 'Lord Haart', 'Sorsha', 'Christian', 'Tyris', 'Rion']);
-    expect(heroes.heroes[1]).toMatchObject({ x: 4, y: 7, z: 1, owner: 1 });
-
-    const { world, scan } = parseH3Save(data);
-    expect(scan.objects).toBe(2);
-    expect(world.tiles[0][3].terrain).toBe(8);
-    expect(world.tiles[0][1].terrainFrame).toBe(1);
-    // picked-up gold is left out, the town keeps its resolved type
-    expect(world.objects.map((o) => [o.x, o.y, o.template.defName, o.template.objClass, o.template.objSubclass])).toEqual([
-      [1, 1, 'AVLtree1.def', 155, 0],
-      [9, 5, 'AVCramp0.def', 98, 1],
-    ]);
-    expect(world.notes.some((n) => n.includes('1 sebraných'))).toBe(true);
-  });
-
-  it('loads a gzipped save via the loader and merges objects from the map', async () => {
-    const save = await loadWorldFile('test.GM1', await gzip(fakeSave()));
-    expect(save.source).toBe('h3save');
-    const map = parseH3m(
-      buildSodMap({ size: 36, levels: 1, templates: [{ def: 'AVLtree1.def', cls: 155 }], objects: [{ x: 1, y: 1, z: 0, template: 0 }] }),
-    );
-    const merged = mergeSaveWithMap(save, map);
-    expect(merged.objects).toHaveLength(2); // objects from the save win over the map's
-    expect(merged.heroes.length).toBe(8);
-    expect(merged.tiles[0][3].terrain).toBe(8); // terrain from the save wins
   });
 });

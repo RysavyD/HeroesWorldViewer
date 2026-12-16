@@ -80,13 +80,13 @@ seřazený podle četnosti.
 
 ---
 
-## M2 — Savegamy z Complete edice
+## M2 — Savegamy z Complete edice ✅ (2026-12-16)
 
 Cíl: z `.GM1` se správně zobrazí aktuální stav světa, ne jen původní mapa.
 
 Rozpad na tasky T14–T24: [M2_TASKS.md](M2_TASKS.md).
 
-- [ ] Potvrdit gzip + magii `H3SVG` a strukturu hlavičky na savu z Complete — **na savu z HD Edition (SoD) ověřeno 2026-12-14**
+- [x] Potvrdit gzip + magii `H3SVG` a strukturu hlavičky na savu z Complete — **na savu z HD Edition (SoD) ověřeno 2026-12-14**; HD Edition bereme jako Complete (rozhodnuto 2026-12-15)
 - [x] Najít pole hrdinů a ověřit layout (souřadnice, vlastník, jméno) — 2026-12-14 na savu z HD Edition: pozice, vlastník, třída, armáda, jméno (porovnáno se screenshotem); `h3save.ts` je čte
 - [x] Najít pole dlaždic a jeho krok; ověřit terén/řeky/cesty proti mapě — 2026-12-16 (T17): záznamy proměnné délky, 100 % shoda s mapou
 - [x] Najít seznam objektů: sebrané artefakty/zdroje, poražené příšery, vlastníci dolů a měst — 2026-12-16 (T18, T19)
@@ -97,8 +97,8 @@ Rozpad na tasky T14–T24: [M2_TASKS.md](M2_TASKS.md).
 - [x] **Výběr hrdiny ze savu na webu** (přidáno 2026-12-15) — seznam všech hrdinů ze savu (jméno, třída,
       barva hráče, pozice), seskupený podle hráče, výchozí = hrdina hráče na tahu; po výběru se přegeneruje
       360° pohled. Hotovo 2026-12-16 (T16, T21): výchozí je hrdina vybraný ve hře, ověřeno na save-2 (Ivor).
-- [ ] Builder syntetického savu v `tests/builders.ts` podle zjištěného formátu
-- [ ] Aktualizovat `docs/SAVEGAME_FORMAT.md` (ověřeno vs. hypotéza)
+- [x] Builder syntetického savu v `tests/builders.ts` podle zjištěného formátu — `buildSave` (SoD i HotA), 2026-12-16 (T22)
+- [x] Aktualizovat `docs/SAVEGAME_FORMAT.md` (ověřeno vs. hypotéza) — 2026-12-16 (T24)
 
 **Hotovo, když:** na 2+ reálných savech z Complete (různé mapy, různá fáze hry) jsou všichni hrdinové
 na správných pozicích, sebrané objekty zmizí, vlastnictví budov odpovídá hře a otevřené otázky

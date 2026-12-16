@@ -71,20 +71,23 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T19 a T23 hotové:** vlastníci dolů (i majáků), obydlí a měst ze savu → `MapObject.owner` (popis dlaždice
   v pohledu shora), ověřeno rozdílovými páry p4/h4. Příšery v HotA savu posunuté o dlaždici vrácené na místo (sedí se screenem
   `h3a`). Oprava: savy HotA s chybným CRC gzipu se v prohlížeči rozbalily jen z části, teď celé.
+- 2026-12-16 — **M2 uzavřen** (T22, T24). `buildSave` v `tests/builders.ts` staví syntetický save SoD i HotA se všemi
+  čtenými sekcemi, testy `tests/h3save.test.ts`. V savech kampaně se teď najdou i hrdinové (jméno „Gen. Kendal“ s tečkou
+  rozbíjelo hledání), lokální test bere i `.cgm` (24 savů). `SAVEGAME_FORMAT.md` má tabulku ověřeno vs. hypotéza.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: T14–T21, T23. Zbývá T22 (builder savu) a T24 (uzavření).
+M0, M1 a **M2 jsou uzavřené** (M2: T14–T24, 2026-12-16). Další je **M3 — 3D svět: základ** (ROADMAP), zatím bez rozpadu na tasky.
 
 Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. **T22** builder savu v `tests/builders.ts` (dnes je syntetický save přímo v `formats.test.ts` a `h3save-hota.test.ts`;
-   builder už umí hráče, datum, doly a města: `savePlayerRecords`, `saveDateBlock`, `saveMineRecords`, `saveTownRecords`), pak **T24**.
-   Otevřené: pole hrdinů v `kampan1.cgm`, bajt +0x0E hráče (3 = člověk?) ověřit na hotseatu.
-2. Souběžně lze začít **M3** (návrh 3D architektury, `docs/RENDER_3D.md`); pořadí modelů je v ROADMAP u M3.
+1. **Rozpad M3 na tasky** (`docs/M3_TASKS.md` jako u M1/M2, číslovat od T25) a návrh 3D architektury `docs/RENDER_3D.md`
+   (měřítko, výška oka, instancing, rozpočet výkonu). Pořadí modelů je v ROADMAP u M3.
+2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,
+   bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

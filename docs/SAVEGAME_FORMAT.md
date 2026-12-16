@@ -174,13 +174,23 @@ takovou šablonu posune zpět (`shiftedMonster`), aby seděl sprite ze SoD. 82 p
 
 **Gzip HotA savů `h1a`–`h5`:** chybný CRC32 v patičce (ISIZE sedí). Řeší `maybeGunzip` (raw deflate bez kontroly).
 
-## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
+## Ověřeno vs. hypotéza (uzavření M2, 2026-12-16)
 
-| Co | Hypotéza | Zdroj |
+Vše, co `src/formats/h3save.ts` čte, je ověřené na skutečných savech (21 savů: HD Edition, HotA, 2× kampaň; lokální test
+`npm run test:local`) a syntetický save z `buildSave` (`tests/builders.ts`) ho kopíruje pro testy v gitu (`tests/h3save.test.ts`).
+
+| Co | Stav | Kde ověřeno |
 |---|---|---|
-| Hlavička mapy | Někde v prvních ~4 kB je h3m-like hlavička: `u32 verze, u8, u32 velikost, u8 dvěÚrovně, string název` | odhad |
-| Hrdinové | Pole 156 struktur `_Hero_` po 0x492 B; `+0 x i16, +2 y i16, +4 z i16, +0x22 vlastník u8, +0x23 jméno[13]` | layout `H3Hero` z HD-mod/ERA SDK (paměť hry) |
-| Dlaždice, objekty | ověřeno 2026-12-16, viz výše | — |
+| gzip, magie `H3SVG` / `H3SVC`, hlavička mapy (SoD 0x2C, HotA 0x5A) | ověřeno | všechny savy |
+| dlaždice, šablony, objekty, sebrané/poražené | ověřeno | 100 % terénu, p2a→p2b, p3a→p3b |
+| hrdinové (SoD 0x429 B, HotA 0x488 B) | ověřeno | screeny save-1, save-2; kampaň od opravy jména s tečkou |
+| hráči, hráč na tahu, datum, suroviny | ověřeno | screeny p5, h5, save-1, save-2 |
+| vlastníci dolů, majáků, obydlí, měst | ověřeno | p4a→p4b, h4a→h4b, počty měst |
+| bajt +0x0E hráče = 3 → člověk | **hypotéza** | v každém savu jeden člověk; hotseat neověřen |
+| Complete = HD Edition (SoD) | **předpoklad** | rozhodnuto 2026-12-15, save z Complete nemáme |
+
+Původní odhady z paměti hry (záznam hrdiny 0x492 B, jméno na +0x23, název mapy s `u32` délkou) na skutečném savu neplatily
+a z kódu zmizely; `u32` délka názvu se v hlavičce dál přijímá.
 
 ## Jak zkoumat
 
@@ -199,10 +209,14 @@ změní se souřadnice hrdiny → potvrdí offset a layout struktury.
 - [x] Ověřit layout struktury hrdiny — viz výše; v savu je `x` dlaždice, na které hrdina stojí
 - [x] Najít pole dlaždic — záznamy proměnné délky (2026-12-16)
 - [x] Najít seznam objektů a sebrané/poražené (2026-12-16); vlastníci dolů, obydlí a měst (T19, 2026-12-16)
+Zbylé otevřené otázky nebrání zobrazení světa (M2 uzavřen 2026-12-16), řešit až bude potřeba:
+
 - [ ] Význam 11 B stavu dlaždice a dvou bajtů v odkazu na objekt
-- [ ] Kampaň `kampan1.cgm`: pole hrdinů nenalezeno
+- [x] Kampaň `kampan1.cgm`: pole hrdinů nenalezeno — kvůli jménu „Gen. Kendal“ s tečkou, opraveno (2026-12-16)
 - [x] HotA: hlavička a pole hrdinů — zmapované výše a `h3save.ts` je čte (2026-12-15)
-- [ ] HotA: nové terény a objekty v savu, pole dlaždic, HotA mapy (`.h3m` verze 0x20)
+- [x] HotA: pole dlaždic a objekty (T17, T18, T23)
+- [ ] HotA: nové terény a objekty jen rozpoznat a nakreslit (grafika v šifrovaném `HotA.lod`), HotA mapy `.h3m` 0x20 → M6
 - [x] Hráči, hráč na tahu, datum (2026-12-16, T16)
 - [ ] Bajt +0x0E záznamu hráče (3 = člověk?) ověřit na hotseatu nebo savu se dvěma lidmi
+- [ ] Vlastníci dalších objektů s vlajkou (loděnice, posádky) a barvy vlajek v rendereru (odložený nápad)
 - [ ] Význam `1f 00 00 01` před velikostí mapy v HotA savu a `0xD7` na 0x50

@@ -1,4 +1,4 @@
-# M2 — rozpad na tasky pro vývojáře
+# M2 — rozpad na tasky pro vývojáře ✅ (uzavřeno 2026-12-16)
 
 Analýza a návrh: 2026-12-15. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m2--savegamy-z-complete-edice).
 Stav tasků odškrtávej zde, souhrn milníku v `ROADMAP.md` a `PROGRESS.md`. Číslování navazuje na M1 (T1–T13).
@@ -60,9 +60,9 @@ nad savy jdou kdekoli. Nové savy (rozdílové páry, další mapy) umí vyrobit
 | T19 ✅ | Stav objektů: sebrané/poražené, vlastníci dolů a měst, určený typ měst | 💾 + T15 | T18 | M |
 | T20 ✅ | „Stačí jen save“: svět jen ze savu, mapa jako záloha, hlášky v UI | 🧪 | T17, T18 | S |
 | T21 ✅ | Výběr hrdiny v UI: skupiny podle hráče, popisky, výchozí hrdina hráče na tahu | 🧪 + 💾 ověření | (T16) | S |
-| T22 | Builder syntetického savu (SoD i HotA) a testy `h3save.ts` | 🧪 | T16–T18 | M |
+| T22 ✅ | Builder syntetického savu (SoD i HotA) a testy `h3save.ts` | 🧪 | T16–T18 | M |
 | T23 ✅ | HotA save: dlaždice a objekty ve variantě HotA | 💾 | T17, T18 | M |
-| T24 | Uzavření M2: `SAVEGAME_FORMAT.md`, ROADMAP, PROGRESS | — | vše | S |
+| T24 ✅ | Uzavření M2: `SAVEGAME_FORMAT.md`, ROADMAP, PROGRESS | — | vše | S |
 
 Hned paralelně: **T14, T15, T21**. Pak T16 → T17 a T18 (lze souběžně) → T19, T20, T23 → T22 → T24.
 
@@ -201,7 +201,11 @@ kterého má hráč na tahu vybraný ve hře; u mapy první hrdina barvy, kterou
 
 **Hotovo, když:** na `save-2` (10 hrdinů, 5 hráčů) je seznam čitelný a výchozí je Ivor (na screenu je na tahu jeho zelený hráč).
 
-## T22 — Builder syntetického savu a testy
+## ✅ T22 — Builder syntetického savu a testy
+
+**Stav 2026-12-16:** hotovo, `buildSave` v `tests/builders.ts` (SoD i HotA, kampaň, hlavička, dlaždice, šablony, objekty,
+doly, obydlí, hráči, města, hrdinové, datum), testy `tests/h3save.test.ts`; staré ruční savy v `formats.test.ts` a
+`h3save-hota.test.ts` zrušené. Lokální test nad savy bere i `.cgm` (24 savů).
 
 - `buildSave({ layout: 'SoD' | 'HotA', heroes, tiles, objects })` v `tests/builders.ts` podle zjištěného formátu,
   gzip jako skutečný save. Testy `h3save.ts` jen nad builderem (CLAUDE.md: žádné skutečné savy v gitu).
@@ -222,7 +226,11 @@ Dlaždice a objekty HotA savu se čtou od T17/T18; nové terény a objekty HotA 
 
 **Hotovo, když:** `save-2` jde zobrazit bez mapy stejně jako `save-1`.
 
-## T24 — Uzavření M2
+## ✅ T24 — Uzavření M2
+
+**Stav 2026-12-16:** hotovo. „Hotovo, když“ z ROADMAP: 21 skutečných savů (2 mapy SoD, kampaň, HD i HotA, 1. den až 4. týden),
+hrdinové na pozicích podle screenů, sebrané objekty zmizí, vlastnictví dolů a měst sedí s rozdílovými savy. Save přímo z Complete
+nemáme — HD Edition bereme jako Complete (rozhodnuto 2026-12-15). Zbylé otevřené otázky v `SAVEGAME_FORMAT.md` zobrazení nebrání.
 
 - `SAVEGAME_FORMAT.md`: ověřená fakta vs. hypotézy, uzavřené otevřené otázky.
 - Odškrtat M2 v `ROADMAP.md`, `PROGRESS.md` přepnout na další milník.

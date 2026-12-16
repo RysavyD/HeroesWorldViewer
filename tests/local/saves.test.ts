@@ -18,7 +18,7 @@ function findSaves(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     if (statSync(p).isDirectory()) return findSaves(p);
-    return /\.gm\d$/i.test(n) ? [p] : [];
+    return /\.(gm\d|cgm)$/i.test(n) ? [p] : [];
   });
 }
 
