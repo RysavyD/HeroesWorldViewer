@@ -22,3 +22,9 @@
   from = "/roadmap"
   to = "/roadmap.html"
   status = 200
+
+# Galerie 3D modelů (T35) — veřejná, schvalování modelů člověkem.
+[[redirects]]
+  from = "/gallery"
+  to = "/gallery.html"
+  status = 200

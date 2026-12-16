@@ -76,6 +76,11 @@ export class AssetProvider {
     return p;
   }
 
+  /** Any DEF frame from the loaded LOD (gallery sprite comparison); undefined without game files or DEF. */
+  defSprite(name: string, frame = 0, shadows = false): Promise<Sprite | undefined> {
+    return this.defFrame(name, frame, shadows);
+  }
+
   async terrain(type: number, frame: number): Promise<Sprite | undefined> {
     const name = TERRAIN_DEFS[type];
     return name ? this.defFrame(name, frame) : undefined;

@@ -1,26 +1,107 @@
 /**
- * Material library: MaterialKey → shared THREE material.
- * Until T34 (procedural textures) every key is a plain coloured MeshStandardMaterial.
+ * Material library (T34): MaterialKey → shared THREE material with a procedural tileable texture
+ * (`textures.ts`) applied by triplanar mapping in the model's local space. Generators therefore need no UVs,
+ * the texture sticks to the model (it does not swim when instances are moved/rotated) and seams are invisible.
+ *
+ * Textures are generated lazily on first use and shared by every material of the same kind (tinted copies too).
  */
-import { Color, MeshStandardMaterial, type Material } from 'three';
+import {
+  Color,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  MeshStandardMaterial,
+  RepeatWrapping,
+  RGBAFormat,
+  SRGBColorSpace,
+  UnsignedByteType,
+  type Material,
+} from 'three';
+import { generateTexture, type TextureKind } from './textures.ts';
 import type { MaterialKey } from './types.ts';
 
-const BASE: Record<MaterialKey, { color: string; roughness: number; metalness?: number; flatShading?: boolean }> = {
-  stone: { color: '#8a8378', roughness: 0.95, flatShading: true },
-  'stone-dark': { color: '#625c55', roughness: 0.95, flatShading: true },
-  'sand-stone': { color: '#c2a273', roughness: 0.95, flatShading: true },
-  bark: { color: '#5a4230', roughness: 1 },
-  leaves: { color: '#3f7a2c', roughness: 0.9 },
-  needles: { color: '#2b5a34', roughness: 0.9 },
-  'leaves-dead': { color: '#7a6a45', roughness: 1 },
-  wood: { color: '#8a6440', roughness: 0.9 },
-  plaster: { color: '#d8cdb8', roughness: 0.95 },
-  'roof-tiles': { color: '#9a4a32', roughness: 0.8 },
-  metal: { color: '#9aa0a6', roughness: 0.4, metalness: 0.8 },
-  gold: { color: '#e0b040', roughness: 0.3, metalness: 1 },
-  crystal: { color: '#c060d0', roughness: 0.1 },
+interface MaterialDef {
+  /** Fallback/tint colour; textured materials multiply the texture by white unless tinted. */
+  color: string;
+  roughness: number;
+  metalness?: number;
+  flatShading?: boolean;
+  /** Texture kind; omitted = plain colour (placeholder). */
+  texture?: TextureKind;
+  /** Texture repeats per world unit (1 tile). */
+  scale?: number;
+  emissive?: string;
+}
+
+export const MATERIALS: Record<MaterialKey, MaterialDef> = {
+  stone: { color: '#8a8378', roughness: 0.95, flatShading: true, texture: 'stone', scale: 0.8 },
+  'stone-dark': { color: '#625c55', roughness: 0.95, flatShading: true, texture: 'stone-dark', scale: 0.8 },
+  'sand-stone': { color: '#c2a273', roughness: 0.95, flatShading: true, texture: 'sand-stone', scale: 0.6 },
+  'lava-rock': { color: '#2e2420', roughness: 0.9, flatShading: true, texture: 'lava-rock', scale: 0.8, emissive: '#5a1a06' },
+  bark: { color: '#5a4230', roughness: 1, texture: 'bark', scale: 2 },
+  leaves: { color: '#3f7a2c', roughness: 0.9, texture: 'leaves', scale: 1.2 },
+  needles: { color: '#2b5a34', roughness: 0.9, texture: 'needles', scale: 1.5 },
+  'leaves-dead': { color: '#7a6a45', roughness: 1, texture: 'leaves-dead', scale: 1.2 },
+  wood: { color: '#8a6440', roughness: 0.9, texture: 'wood', scale: 1 },
+  plaster: { color: '#d8cdb8', roughness: 0.95, texture: 'plaster', scale: 0.7 },
+  'roof-tiles': { color: '#9a4a32', roughness: 0.8, texture: 'roof-tiles', scale: 1 },
+  // Metalness stays moderate: without an environment map (M4) fully metallic surfaces render almost black.
+  metal: { color: '#9aa0a6', roughness: 0.45, metalness: 0.45, texture: 'metal', scale: 1 },
+  gold: { color: '#e0b040', roughness: 0.35, metalness: 0.5, texture: 'gold', scale: 1.5 },
+  crystal: { color: '#c060d0', roughness: 0.1, flatShading: true, texture: 'crystal', scale: 1 },
   placeholder: { color: '#b0a890', roughness: 1 },
 };
+
+export const MATERIAL_KEYS = Object.keys(MATERIALS) as MaterialKey[];
+
+const textures = new Map<TextureKind, DataTexture>();
+
+/** Shared GPU texture of a kind (generated on first request, ~10–20 ms at 256 px). */
+export function textureOf(kind: TextureKind): DataTexture {
+  let t = textures.get(kind);
+  if (!t) {
+    const { size, data } = generateTexture(kind);
+    t = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
+    t.colorSpace = SRGBColorSpace;
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.magFilter = LinearFilter;
+    t.minFilter = LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    textures.set(kind, t);
+  }
+  return t;
+}
+
+/** Triplanar sampling of `hwvMap` in object space, replacing the UV-based map chunk. */
+function applyTriplanar(m: MeshStandardMaterial, tex: DataTexture, scale: number): void {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.hwvMap = { value: tex };
+    shader.uniforms.hwvTexScale = { value: scale };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 hwvObjPos;\nvarying vec3 hwvObjNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nhwvObjPos = transformed;\nhwvObjNormal = objectNormal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 hwvObjPos;\nvarying vec3 hwvObjNormal;\nuniform sampler2D hwvMap;\nuniform float hwvTexScale;',
+      )
+      .replace(
+        '#include <map_fragment>',
+        `{
+          vec3 w = pow(abs(normalize(hwvObjNormal)), vec3(4.0));
+          w /= (w.x + w.y + w.z);
+          vec3 p = hwvObjPos * hwvTexScale;
+          vec4 tx = texture2D(hwvMap, vec2(p.z, -p.y));
+          vec4 ty = texture2D(hwvMap, p.xz);
+          vec4 tz = texture2D(hwvMap, vec2(p.x, -p.y));
+          diffuseColor *= tx * w.x + ty * w.y + tz * w.z;
+        }`,
+      );
+  };
+  m.customProgramCacheKey = () => 'hwv-triplanar';
+}
 
 export class MaterialLibrary {
   private materials = new Map<string, Material>();
@@ -30,20 +111,31 @@ export class MaterialLibrary {
     const id = tint ? `${key}#${tint}` : key;
     let m = this.materials.get(id);
     if (!m) {
-      const b = BASE[key];
-      m = new MeshStandardMaterial({
-        color: new Color(tint ?? b.color),
-        roughness: b.roughness,
-        metalness: b.metalness ?? 0,
-        flatShading: b.flatShading ?? false,
-      });
+      m = createMaterial(key, tint);
       this.materials.set(id, m);
     }
     return m;
   }
 
+  /** Disposes materials; shared textures stay cached for the next scene. */
   dispose(): void {
     for (const m of this.materials.values()) m.dispose();
     this.materials.clear();
   }
+}
+
+export function createMaterial(key: MaterialKey, tint?: string): MeshStandardMaterial {
+  const d = MATERIALS[key];
+  const m = new MeshStandardMaterial({
+    color: new Color(tint ?? (d.texture ? '#ffffff' : d.color)),
+    roughness: d.roughness,
+    metalness: d.metalness ?? 0,
+    flatShading: d.flatShading ?? false,
+  });
+  if (d.emissive) {
+    m.emissive = new Color(d.emissive);
+    m.emissiveIntensity = 0.6;
+  }
+  if (d.texture) applyTriplanar(m, textureOf(d.texture), d.scale ?? 1);
+  return m;
 }

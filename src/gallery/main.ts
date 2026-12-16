@@ -1,0 +1,459 @@
+/**
+ * Model gallery (T35, `/gallery`): every generator × variants, a detail view with seed/parameters/terrain,
+ * the material set, and a side-by-side comparison with the game sprite from the user's own LOD files.
+ * A human approves models here; the verdict is written to docs/ASSETS.md (read-only for this page).
+ */
+import {
+  AmbientLight,
+  Box3,
+  BoxGeometry,
+  CanvasTexture,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  NearestFilter,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  SphereGeometry,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+  type BufferGeometry,
+  type Object3D,
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import assetsMd from '../../docs/ASSETS.md?raw';
+import { LodArchive, LodLibrary } from '../formats/lod.ts';
+import { AssetProvider, TERRAIN_COLORS } from '../render/assets.ts';
+import { AVAILABLE_GENERATORS } from '../render/models/catalog.ts';
+import { DEFAULT_VARIANTS } from '../render/models/cache.ts';
+import { MATERIAL_KEYS, MaterialLibrary } from '../render/models/materials.ts';
+import { loadGenerators } from '../render/models/registry.ts';
+import { createRng, hashString, mixSeed } from '../render/models/rng.ts';
+import { triangleCount, type DetailLevel, type ModelContext, type ModelGenerator, type ModelParts } from '../render/models/types.ts';
+import { SKY, sunOffset } from '../render/scene/layer.ts';
+import { parseAssetStatus } from './status.ts';
+
+type Mode = 'grid' | 'detail' | 'materials';
+type AnyGenerator = ModelGenerator<Record<string, number>>;
+
+/** Reference DEFs from the game per generator (most frequent templates on the reference maps). */
+const REFERENCE_DEFS: Record<string, string[]> = {
+  'rock.boulder': ['AvLRG01', 'AvLRD01', 'AvLRD02', 'AVLrk1w0', 'AvLRG11', 'AVLr11r0'],
+};
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = $<HTMLCanvasElement>('canvas');
+const overlay = $('overlay');
+const seedInput = $<HTMLInputElement>('seed');
+const detailSelect = $<HTMLSelectElement>('detail');
+const terrainSelect = $<HTMLSelectElement>('terrain');
+const defName = $<HTMLInputElement>('defName');
+const defFrame = $<HTMLInputElement>('defFrame');
+
+const statuses = parseAssetStatus(assetsMd);
+const statusIcon = (id: string) => statuses.get(id)?.label.split(' ')[0] ?? '—';
+
+// ---------- three.js setup ----------
+
+const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new Scene();
+scene.background = new Color(SKY.surface.horizon);
+const camera = new PerspectiveCamera(45, 1, 0.05, 200);
+camera.position.set(3, 2.5, 4);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.target.set(0, 0.4, 0);
+
+scene.add(new HemisphereLight('#dfeaff', '#5a5040', 1.4));
+scene.add(new AmbientLight('#ffffff', 0.15));
+const sun = new DirectionalLight('#fff4e0', 2.2);
+const [sx, sy, sz] = sunOffset(false)!;
+sun.position.set(sx, sy, sz);
+scene.add(sun);
+
+const materials = new MaterialLibrary();
+let content = new Group();
+scene.add(content);
+const labels: { el: HTMLElement; at: Vector3 }[] = [];
+
+function resize(): void {
+  const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas.parentElement!);
+
+function frameLoop(): void {
+  controls.update();
+  renderer.render(scene, camera);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const v = new Vector3();
+  for (const l of labels) {
+    v.copy(l.at).project(camera);
+    const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    l.el.hidden = !visible;
+    if (visible) {
+      l.el.style.left = `${((v.x + 1) / 2) * w}px`;
+      l.el.style.top = `${((1 - v.y) / 2) * h}px`;
+    }
+  }
+  requestAnimationFrame(frameLoop);
+}
+
+/** Removes the previous scene content; geometries were built for the gallery only, materials are shared. */
+function clearContent(): void {
+  content.traverse((o) => {
+    const m = o as Mesh;
+    if (m.isMesh) {
+      (m.geometry as BufferGeometry).dispose();
+      const mat = m.material as MeshBasicMaterial;
+      if (mat.userData.own) {
+        mat.map?.dispose();
+        mat.dispose();
+      }
+    }
+  });
+  scene.remove(content);
+  content = new Group();
+  scene.add(content);
+  overlay.replaceChildren();
+  labels.length = 0;
+}
+
+function addLabel(text: string, at: Vector3): void {
+  const el = document.createElement('div');
+  el.className = 'label';
+  el.textContent = text;
+  overlay.append(el);
+  labels.push({ el, at });
+}
+
+function frameObject(obj: Object3D, distance = 1, dir = new Vector3(0.55, 0.45, 0.7)): void {
+  const box = new Box3().setFromObject(obj);
+  const center = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3()).length();
+  controls.target.copy(center);
+  // Fit the bounding sphere into the narrower of the two field-of-view angles.
+  const fitV = Math.max(size, 1.5) / 2 / Math.tan((camera.fov * Math.PI) / 360);
+  const fit = fitV / Math.min(1, camera.aspect);
+  camera.position.copy(center).addScaledVector(dir.clone().normalize(), fit * distance);
+}
+
+/** Ground plate with a 1-tile grid (scale reference), coloured like the chosen terrain. */
+function groundPlate(w: number, h: number, terrain: number): Group {
+  const g = new Group();
+  const color = TERRAIN_COLORS[terrain] ?? '#3f8a2e';
+  const plate = new Mesh(new PlaneGeometry(w, h), new MeshStandardMaterial({ color, roughness: 1 }));
+  plate.material.userData.own = true;
+  plate.rotation.x = -Math.PI / 2;
+  g.add(plate);
+  const line = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25 });
+  line.userData.own = true;
+  for (let x = -w / 2; x <= w / 2 + 1e-6; x++) {
+    const m = new Mesh(new PlaneGeometry(0.015, h), line);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.002, 0);
+    g.add(m);
+  }
+  for (let z = -h / 2; z <= h / 2 + 1e-6; z++) {
+    const m = new Mesh(new PlaneGeometry(w, 0.015), line);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(0, 0.002, z);
+    g.add(m);
+  }
+  return g;
+}
+
+function modelGroup(model: ModelParts): Group {
+  const g = new Group();
+  for (const p of model.parts) g.add(new Mesh(p.geometry, materials.get(p.material)));
+  return g;
+}
+
+// ---------- state ----------
+
+let mode: Mode = 'grid';
+let generators: AnyGenerator[] = [];
+let current: AnyGenerator | undefined;
+let params: Record<string, number> = {};
+let assets = new AssetProvider();
+const lod = new LodLibrary();
+
+function build(gen: AnyGenerator, p: Record<string, number>, seed: number, ctx: ModelContext): { model: ModelParts; ms: number } {
+  const t0 = performance.now();
+  // Same seeding as ModelCache, so seeds 0–7 are exactly the in-game variants.
+  const model = gen.build(p, createRng(mixSeed(hashString(gen.id), seed)), ctx);
+  return { model, ms: performance.now() - t0 };
+}
+
+function context(): ModelContext {
+  return { detail: detailSelect.value as DetailLevel, terrain: +terrainSelect.value };
+}
+
+// ---------- views ----------
+
+function showGrid(): void {
+  clearContent();
+  const spacing = 2.2;
+  generators.forEach((gen, row) => {
+    const m = gen.meta(gen.defaults);
+    const step = Math.max(spacing, Math.max(m.footprint.w, m.footprint.h) + 1);
+    for (let v = 0; v < DEFAULT_VARIANTS; v++) {
+      const { model } = build(gen, gen.defaults, v, context());
+      const g = modelGroup(model);
+      g.position.set(v * step, 0, row * step * 1.4);
+      content.add(g);
+      const plate = groundPlate(m.footprint.w, m.footprint.h, +terrainSelect.value);
+      plate.position.copy(g.position);
+      content.add(plate);
+      g.userData.gen = gen.id;
+    }
+    addLabel(`${statusIcon(gen.id)} ${gen.id}`, new Vector3(((DEFAULT_VARIANTS - 1) * step) / 2, 0, row * step * 1.4 + m.footprint.h / 2 + 0.3));
+  });
+  if (!generators.length) addLabel('Zatím žádné generátory.', new Vector3());
+  frameObject(content, 0.9, new Vector3(0, 0.8, 1));
+}
+
+let detailToken = 0;
+
+/** Rebuilds the detail view; `reframe` moves the camera to the model (and sprite), otherwise the orbit stays. */
+async function showDetail(reframe = false): Promise<void> {
+  const token = ++detailToken;
+  clearContent();
+  const gen = current;
+  if (!gen) return;
+  const seed = Math.trunc(+seedInput.value || 0);
+  const m = gen.meta(params);
+  const { model, ms } = build(gen, params, seed, context());
+  const g = modelGroup(model);
+  content.add(g);
+  const margin = 1;
+  content.add(groundPlate(Math.ceil(m.footprint.w) + margin * 2, Math.ceil(m.footprint.h) + margin * 2, +terrainSelect.value));
+
+  const box = new Box3().setFromObject(g);
+  const size = box.getSize(new Vector3());
+  const status = statuses.get(gen.id);
+  const stats: [string, string][] = [
+    ['Trojúhelníky', triangleCount(model).toLocaleString('cs')],
+    ['Části', `${model.parts.length} (${[...new Set(model.parts.map((p) => p.material))].join(', ')})`],
+    ['Stavba', `${ms.toFixed(1)} ms`],
+    ['Stopa', `${m.footprint.w} × ${m.footprint.h} dlaždic`],
+    ['Výška', `${size.y.toFixed(2)} / max ${m.height}`],
+    ['Rozměr', `${size.x.toFixed(2)} × ${size.z.toFixed(2)}`],
+    ['Stav', status ? `${status.label}${status.note ? ` — ${status.note}` : ''}` : 'není v ASSETS.md'],
+  ];
+  $('modelStats').replaceChildren(
+    ...stats.flatMap(([k, v]) => {
+      const dt = document.createElement('dt');
+      dt.textContent = k;
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      return [dt, dd];
+    }),
+  );
+
+  const sprite = await spritePlane();
+  if (token !== detailToken) return;
+  if (sprite) {
+    sprite.position.x = m.footprint.w / 2 + 0.6 + sprite.userData.width / 2;
+    content.add(sprite);
+    addLabel(`${defName.value} (sprite)`, new Vector3(sprite.position.x, -0.05, 0));
+  }
+  if (reframe) {
+    const focus = new Box3().setFromObject(g);
+    if (sprite) focus.expandByObject(sprite);
+    const helper = new Mesh(new BoxGeometry(...focus.getSize(new Vector3()).toArray()));
+    focus.getCenter(helper.position);
+    frameObject(helper, 1);
+    helper.geometry.dispose();
+  }
+  const q = new URLSearchParams(location.search);
+  q.set('g', gen.id);
+  q.set('seed', String(seed));
+  history.replaceState(null, '', `?${q}`);
+}
+
+/** The chosen DEF frame as a vertical plane, 32 px = 1 tile, bottom edge on the ground. */
+async function spritePlane(): Promise<Mesh | undefined> {
+  const name = defName.value.trim();
+  if (!name || !assets.hasGameAssets) return undefined;
+  const sprite = await assets.defSprite(name, Math.max(0, Math.trunc(+defFrame.value || 0)));
+  if (!sprite) return undefined;
+  const tex = new CanvasTexture(sprite as HTMLCanvasElement);
+  tex.colorSpace = SRGBColorSpace;
+  tex.magFilter = NearestFilter;
+  const w = sprite.width / 32;
+  const h = sprite.height / 32;
+  const mat = new MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, side: DoubleSide });
+  mat.userData.own = true;
+  const mesh = new Mesh(new PlaneGeometry(w, h), mat);
+  mesh.position.y = h / 2;
+  mesh.userData.width = w;
+  return mesh;
+}
+
+function showMaterials(): void {
+  clearContent();
+  const cols = 5;
+  MATERIAL_KEYS.forEach((key, i) => {
+    const x = (i % cols) * 2.2;
+    const z = Math.floor(i / cols) * 2.2;
+    const sphere = new Mesh(new SphereGeometry(0.45, 48, 32), materials.get(key));
+    sphere.position.set(x - 0.5, 0.45, z);
+    const box = new Mesh(new BoxGeometry(0.7, 0.7, 0.7), materials.get(key));
+    box.position.set(x + 0.5, 0.35, z);
+    box.rotation.y = 0.5;
+    content.add(sphere, box);
+    addLabel(key, new Vector3(x, 0, z + 0.6));
+  });
+  frameObject(content, 0.9, new Vector3(0, 0.9, 1));
+}
+
+function render(): void {
+  $('detailPanel').hidden = mode !== 'detail';
+  $('spritePanel').hidden = mode !== 'detail';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.tabs button')) b.classList.toggle('active', b.dataset.mode === mode);
+  if (mode === 'grid') showGrid();
+  else if (mode === 'materials') showMaterials();
+  else {
+    void showDetail(true);
+  }
+}
+
+// ---------- sidebar ----------
+
+function renderList(): void {
+  const list = $('genList');
+  list.replaceChildren(
+    ...generators.map((gen) => {
+      const li = document.createElement('li');
+      li.classList.toggle('active', gen === current && mode === 'detail');
+      const st = statuses.get(gen.id);
+      li.innerHTML = `${statusIcon(gen.id)} <code></code><small></small>`;
+      li.querySelector('code')!.textContent = gen.id;
+      li.querySelector('small')!.textContent = `${gen.category}${st?.note ? ' · ' + st.note : ''}`;
+      li.onclick = () => selectGenerator(gen, 0);
+      return li;
+    }),
+  );
+}
+
+function selectGenerator(gen: AnyGenerator, seed: number): void {
+  current = gen;
+  params = { ...gen.defaults };
+  seedInput.value = String(seed);
+  const refs = REFERENCE_DEFS[gen.id] ?? [];
+  $('defOptions').replaceChildren(...refs.map((r) => Object.assign(document.createElement('option'), { value: r })));
+  defName.value = refs[0] ?? '';
+  defFrame.value = '0';
+  renderParams();
+  mode = 'detail';
+  renderList();
+  render();
+}
+
+function renderParams(): void {
+  const box = $('params');
+  box.replaceChildren(
+    ...Object.entries(params)
+      .filter(([, v]) => typeof v === 'number')
+      .map(([k, v]) => {
+        const label = document.createElement('label');
+        label.textContent = k;
+        const input = Object.assign(document.createElement('input'), { type: 'number', step: '0.1', value: String(v) });
+        input.onchange = () => {
+          params[k] = +input.value;
+          void showDetail();
+        };
+        label.append(input);
+        return label;
+      }),
+  );
+}
+
+for (const b of document.querySelectorAll<HTMLButtonElement>('.tabs button')) {
+  b.onclick = () => {
+    mode = b.dataset.mode as Mode;
+    if (mode === 'detail' && !current && generators[0]) return selectGenerator(generators[0], 0);
+    renderList();
+    render();
+  };
+}
+
+const reseed = (s: number) => {
+  seedInput.value = String(s);
+  void showDetail();
+};
+seedInput.onchange = () => void showDetail();
+$('seedPrev').onclick = () => reseed((+seedInput.value || 0) - 1);
+$('seedNext').onclick = () => reseed((+seedInput.value || 0) + 1);
+$('seedRandom').onclick = () => reseed(Math.floor(Math.random() * 100000));
+detailSelect.onchange = () => (mode === 'detail' ? void showDetail() : render());
+terrainSelect.onchange = () => (mode === 'detail' ? void showDetail() : render());
+defName.onchange = () => void showDetail(true);
+defFrame.onchange = () => void showDetail();
+
+// ---------- LOD ----------
+
+async function addLod(name: string, data: Uint8Array): Promise<void> {
+  try {
+    lod.add(new LodArchive(name, data));
+  } catch (err) {
+    $('lodStatus').textContent = (err as Error).message;
+    return;
+  }
+  assets = new AssetProvider(lod);
+  $('lodStatus').textContent = `Načteno: ${lod.names.join(', ')}`;
+  if (mode === 'detail') void showDetail(true);
+}
+
+$<HTMLInputElement>('lodInput').onchange = async (e) => {
+  for (const f of (e.target as HTMLInputElement).files ?? []) {
+    $('lodStatus').textContent = `Načítám ${f.name}…`;
+    await addLod(f.name, new Uint8Array(await f.arrayBuffer()));
+  }
+};
+
+/** `?lod=/local/…` (same origin only): handy on the dev server, where Vite serves the gitignored `local/`. */
+async function lodFromUrl(path: string): Promise<void> {
+  if (!path.startsWith('/') || path.startsWith('//')) return;
+  $('lodStatus').textContent = `Načítám ${path}…`;
+  const res = await fetch(path);
+  if (!res.ok) {
+    $('lodStatus').textContent = `${path}: HTTP ${res.status}`;
+    return;
+  }
+  await addLod(path.split('/').pop()!, new Uint8Array(await res.arrayBuffer()));
+}
+
+// ---------- start ----------
+
+async function start(): Promise<void> {
+  resize();
+  requestAnimationFrame(frameLoop);
+  const map = await loadGenerators(Object.values(AVAILABLE_GENERATORS));
+  generators = [...map.values()].sort((a, b) => a.id.localeCompare(b.id)) as AnyGenerator[];
+  const q = new URLSearchParams(location.search);
+  const lodPath = q.get('lod');
+  if (lodPath) await lodFromUrl(lodPath);
+  const initial = generators.find((g) => g.id === q.get('g'));
+  renderList();
+  if (initial) selectGenerator(initial, Math.trunc(+(q.get('seed') ?? 0)));
+  else if (q.get('mode') === 'materials') {
+    mode = 'materials';
+    render();
+  } else render();
+  Object.assign(window, { gallery: { renderer, scene, camera, generators, materials } });
+}
+
+void start();

@@ -52,11 +52,13 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
   vrstvy `layers2d.ts` (klasický 2D vzhled: zem jako canvas textura, billboardy) a `layers3d.ts` (3D vzhled, `?look=3d`)
 - `src/render/terrain/` — 3D terén: `heightmap.ts` (výšky, `heightAt`, koryta řek; bez DOM), `network.ts` (průběh cest a řek),
   `material.ts` (procedurální shader terénu s přechody), `water.ts` (vodní hladina)
-- `src/render/models/` — 3D generátory modelů (`types.ts` rozhraní, `rng.ts`, `cache.ts`, `materials.ts`), katalog třída → generátor
+- `src/render/models/` — 3D generátory modelů (`types.ts` rozhraní, `rng.ts`, `cache.ts`, `textures.ts` + `materials.ts` procedurální
+  materiály s triplanárním mapováním), katalog třída → generátor
   (`catalog.ts`), rozmístění podle masky (`placement.ts`), lazy chunky (`registry.ts`); viz `docs/RENDER_3D.md`, `docs/ASSETS.md`
 - `src/render/ground.ts` — malování země (terén, řeky, cesty, ploché objekty), sdílené s `topview.ts` (ladicí pohled shora, `?view=top`)
 - `src/model/h3objects.ts` — katalog tříd objektů; `src/model/tileinfo.ts` — co je na dlaždici
 - `src/main.ts`, `index.html`, `src/ui/style.css` — UI (česky)
+- `gallery.html`, `src/gallery/` — galerie 3D modelů (`/gallery`, T35): varianty, seed, materiály, srovnání se spritem, stav z `ASSETS.md`
 
 ## Konvence souřadnic
 

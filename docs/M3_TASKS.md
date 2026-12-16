@@ -73,8 +73,8 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T31 ✅ | 3D terén: výšková mapa, mesh, `heightAt()`, reliéf hor a kopců | 🧪 + 🗺️ | T26 | L |
 | T32 ✅ | Materiál terénu a plynulé přechody mezi typy | 🧪 | T31 | M |
 | T33 ✅ | Voda (hladina níž, vlnky, odraz), řeky a cesty v terénu | 🧪 + 🗺️ | T31 | M–L |
-| T34 | Knihovna procedurálních materiálů: kůra, listí, kámen, dřevo, omítka, tašky, kov | 🧪 | T27 | M |
-| T35 | Galerie modelů `/gallery.html`: otáčení, seedy, srovnání se spritem, statistiky | 🧪 + 🖼️ | T27 | M |
+| T34 ✅ | Knihovna procedurálních materiálů: kůra, listí, kámen, dřevo, omítka, tašky, kov | 🧪 | T27 | M |
+| T35 ✅ | Galerie modelů `/gallery.html`: otáčení, seedy, srovnání se spritem, statistiky | 🧪 + 🖼️ | T27 | M |
 | T36 | Modely: hory, skály, kopce (134, 147, 136, 210, 206–209) | 🧪 + 👤 | T31, T34, T35 | L |
 | T37 | Modely: listnaté stromy a jehličnany (135, 155, 199, 137) | 🧪 + 👤 | T34, T35 | L |
 | T38 | Modely: keře, odumřelá vegetace, pařezy, květiny, houby (150, 211, 119, 153, 120, 129, 131, 133) | 🧪 + 👤 | T34, T35 | M |
@@ -273,7 +273,14 @@ Testy `tests/terrain-network.test.ts`. Ověřeno v prohlížeči: Viking (moře,
 
 **Hotovo, když:** na referenční mapě je moře/jezero s vlnkami a řeky i cesty vedou plynule po terénu.
 
-## T34 — Knihovna procedurálních materiálů
+## ✅ T34 — Knihovna procedurálních materiálů
+
+**Stav 2026-12-16:** hotovo. `src/render/models/textures.ts`: 14 tileable textur (kámen, tmavý kámen, pískovec, lávová skála,
+kůra, listí, jehličí, odumřelé listí, dřevo, omítka, tašky, kov, zlato, krystal) z periodického value noise, čistě bez DOM
+(testovatelné v Node). Všech 14 po 256 px vznikne za ~175 ms (test hlídá < 300 ms). `materials.ts`: textura se generuje líně při
+prvním použití a je sdílená; materiál ji mapuje **triplanárně v lokálním prostoru modelu** (`onBeforeCompile`), takže generátory
+nepotřebují UV a textura se neposouvá s instancí. Nový klíč `lava-rock` (s lehkým žhnutím). Kov a zlato mají metalness jen ~0,5 —
+bez environment mapy (M4) by plně kovové plochy byly skoro černé.
 
 - `src/render/models/materials/`: kůra, listí (jehličí, listí, odumřelé), kámen (žula, pískovec, láva), dřevo,
   omítka, střešní tašky, kov, zlato/krystaly pro zdroje. Textury generované canvasem při startu (šum, tileable)
@@ -282,7 +289,15 @@ Testy `tests/terrain-network.test.ts`. Ověřeno v prohlížeči: Viking (moře,
 
 **Hotovo, když:** všechny materiály jsou v galerii vidět na kouli/kvádru a jejich generování trvá < 300 ms celkem.
 
-## T35 — Galerie modelů
+## ✅ T35 — Galerie modelů
+
+**Stav 2026-12-16:** hotovo. `gallery.html` + `src/gallery/` (redirect `/gallery` v `netlify.toml`, odkaz z hlavní stránky).
+Režimy: **Mřížka** (všechny generátory × 8 variant), **Detail** (seed ◀ ▶ / náhodný, detail high/low, parametry z `defaults`,
+terén pod modelem s mřížkou dlaždic, statistiky: trojúhelníky, části a materiály, čas stavby, rozměr vs. stopa a max. výška),
+**Materiály** (koule + kvádr pro každý klíč). Srovnání se spritem: výběr `.lod` souborů, DEF (nabídka referenčních šablon
+podle generátoru nebo libovolný název) a snímek; sprite stojí vedle modelu v měřítku 32 px = 1 dlaždice. Stav schválení
+se čte z tabulky v `ASSETS.md` (`src/gallery/status.ts`). Odkaz sdílí stav: `?g=rock.boulder&seed=3`; na dev serveru
+`&lod=/local/gogdata/H3SPRITE_HD.LOD` načte LOD přímo z `local/`. Ověřeno: balvan i se spritem AvLRG01 z `H3SPRITE_HD.LOD`.
 
 - Třetí vstup Vite `gallery.html` (+ redirect `/gallery` v `netlify.toml`): mřížka všech generátorů,
   orbit kamera, přepínání seedu a parametrů, terén pod modelem (tráva/sníh/písek).

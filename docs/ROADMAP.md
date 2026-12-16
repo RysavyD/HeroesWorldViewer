@@ -128,9 +128,9 @@ Rozpad na tasky T25–T45: [M3_TASKS.md](M3_TASKS.md) (2026-12-16).
 - [x] Voda jako samostatný povrch (odraz, vlnky), řeky a cesty jako zahloubené/vydlážděné pásy v terénu — T33, 2026-12-16
 - [x] Rozhraní generátoru modelu: `(params, seed) → Object3D` + metadata (stopa v dlaždicích, výška, kategorie) — T27, 2026-12-16
 - [x] Katalog „typ/podtyp objektu → generátor + parametry + měřítko + natočení“, lazy načítání po kategoriích — T28, 2026-12-16
-- [ ] Galerie modelů (dev stránka `/gallery.html`): všechny modely vedle sebe, otáčení, přepínání seedu,
-      srovnání se spritem ze hry (pokud jsou načtené LOD) — slouží ke schvalování modelů — T35
-- [ ] Procedurální materiály: kůra, listí, kámen, dřevo, omítka, střešní tašky, kov — T34
+- [x] Galerie modelů (dev stránka `/gallery.html`): všechny modely vedle sebe, otáčení, přepínání seedu,
+      srovnání se spritem ze hry (pokud jsou načtené LOD) — slouží ke schvalování modelů — T35, 2026-12-16
+- [x] Procedurální materiály: kůra, listí, kámen, dřevo, omítka, střešní tašky, kov — T34, 2026-12-16
 - [x] Rozmístění modelu podle masky obsazení dlaždic (víc dlaždic = větší model / skupina modelů) — T29, 2026-12-16
 - [ ] Záloha: objekt bez modelu → neutrální placeholder (nebo billboard ze spritu, je-li načtený LOD) — T30
 - [ ] První sada modelů pro nejčastější objekty dle statistiky z M1: stromy, hory/skály, zdroje, doly,

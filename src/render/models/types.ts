@@ -19,6 +19,7 @@ export type MaterialKey =
   | 'stone'
   | 'stone-dark'
   | 'sand-stone'
+  | 'lava-rock'
   | 'bark'
   | 'leaves'
   | 'needles'

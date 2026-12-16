@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Galerie modelů — Heroes World Viewer</title>
+    <link rel="stylesheet" href="/src/gallery/gallery.css" />
+  </head>
+  <body>
+    <aside id="sidebar">
+      <nav class="links">
+        <a href="/">← Prohlížeč</a>
+        <a href="/roadmap.html">Roadmapa</a>
+      </nav>
+      <h1>Galerie 3D modelů</h1>
+
+      <section>
+        <div class="tabs" role="tablist">
+          <button type="button" data-mode="grid" class="active">Mřížka</button>
+          <button type="button" data-mode="detail">Detail</button>
+          <button type="button" data-mode="materials">Materiály</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Generátory</h2>
+        <ul id="genList"></ul>
+        <p class="hint">Stav schválení se čte z <code>docs/ASSETS.md</code>: ⬜ rozpracováno · 👀 ke kontrole · ✅ schváleno · ❌ vrátit.</p>
+      </section>
+
+      <section id="detailPanel">
+        <h2>Model</h2>
+        <label>Seed (varianta) <input id="seed" type="number" value="0" step="1" /></label>
+        <div class="row">
+          <button type="button" id="seedPrev">◀</button>
+          <button type="button" id="seedNext">▶</button>
+          <button type="button" id="seedRandom">Náhodný</button>
+        </div>
+        <p class="hint">Ve hře se používají varianty 0–7 (seed objektu vybere jednu z nich).</p>
+        <label>Detail
+          <select id="detail">
+            <option value="high">vysoký (do 10 dlaždic)</option>
+            <option value="low">nízký (dál)</option>
+          </select>
+        </label>
+        <label>Terén pod modelem
+          <select id="terrain">
+            <option value="2">tráva</option>
+            <option value="3">sníh</option>
+            <option value="1">písek</option>
+            <option value="0">hlína</option>
+            <option value="4">bažina</option>
+            <option value="5">hrubý terén</option>
+            <option value="6">podzemí</option>
+            <option value="7">láva</option>
+          </select>
+        </label>
+        <div id="params"></div>
+        <dl id="modelStats"></dl>
+      </section>
+
+      <section id="spritePanel">
+        <h2>Srovnání se spritem</h2>
+        <label>Soubory .lod <input id="lodInput" type="file" accept=".lod" multiple /></label>
+        <p id="lodStatus" class="hint">Bez herních souborů. Grafika zůstává jen v tvém prohlížeči.</p>
+        <label>DEF
+          <input id="defName" list="defOptions" placeholder="např. AvLRG01" />
+          <datalist id="defOptions"></datalist>
+        </label>
+        <label>Snímek <input id="defFrame" type="number" value="0" min="0" step="1" /></label>
+        <p class="hint">Sprite stojí vedle modelu v měřítku 32 px = 1 dlaždice. Cílová výška modelu ≈ 0,8 × výška spritu.</p>
+      </section>
+    </aside>
+    <main>
+      <canvas id="canvas"></canvas>
+      <div id="overlay"></div>
+    </main>
+    <script type="module" src="/src/gallery/main.ts"></script>
+  </body>
+</html>

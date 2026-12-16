@@ -14,7 +14,19 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 
 ## Materiály
 
-Do T34 jen barevné `MeshStandardMaterial` podle klíče (`materials.ts`). Procedurální textury doplní T34.
+Klíč `MaterialKey` → sdílený `MeshStandardMaterial` s procedurální tileable texturou (`textures.ts`, 256 px, generuje se líně)
+a triplanárním mapováním v lokálním prostoru modelu (`materials.ts`, T34) — generátory nepotřebují UV. Všechny materiály jsou
+vidět v galerii (`/gallery`, režim Materiály).
+
+| Klíč | Textura | Poznámka |
+|---|---|---|
+| `stone`, `stone-dark`, `sand-stone` | kámen, tmavý kámen, pískovec s vrstvami | flat shading |
+| `lava-rock` | tmavá skála se žhavými body | lehce emisivní |
+| `bark`, `wood` | kůra s rýhami, prkna s letokruhy | |
+| `leaves`, `needles`, `leaves-dead` | listí v chomáčích, jehličí, suché listí | |
+| `plaster`, `roof-tiles` | omítka s prasklinami, řady tašek | |
+| `metal`, `gold`, `crystal` | broušený kov, zlato, fazetky | metalness ~0,5 do M4 (bez env mapy) |
+| `placeholder` | — | jen barva, tónovaná podle kategorie |
 
 ## Externí assety
 

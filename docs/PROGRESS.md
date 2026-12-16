@@ -91,6 +91,10 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T32 a T33 hotové:** procedurální shader terénu s plynulými přechody mezi typy (`terrain/material.ts`), cesty
   jako pásy a mokré břehy, vodní hladina s vlnkami, odrazem oblohy a barvou podle hloubky (`terrain/water.ts`), řeky ve vyhloubeném
   korytě (`terrain/network.ts`), volba „Herní textura terénu“ s LOD. Export 4096 px ze 3D trvá 7,5 s (limit 8 s).
+- 2026-12-16 — **T34 a T35 hotové:** procedurální textury materiálů (`models/textures.ts`, 14 druhů, ~175 ms všechny) s triplanárním
+  mapováním (`models/materials.ts`). Galerie modelů `/gallery` (`gallery.html`, `src/gallery/`): mřížka variant, detail se seedem,
+  parametry, terénem a statistikami, materiály na kouli/kvádru, srovnání se spritem z LOD, stav schválení z `ASSETS.md`.
+  Na dev serveru: `/gallery.html?g=rock.boulder&lod=/local/gogdata/H3SPRITE_HD.LOD`.
 
 ## Další kroky
 
@@ -101,10 +105,9 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. Další tasky M3: **T34** (procedurální materiály modelů), **T35** (galerie `/gallery`), **T30** (záloha), pak modely
-   (T37 stromy, T36 hory). Terén a voda jsou hotové (T31–T33). Pokrytí modely měří `npm run inspect -- coverage`.
-   3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats` (T26, T27 ✅ 2026-12-16).
-   Pak paralelně T26 (refaktor rendereru na vrstvy) a T27 (rozhraní generátoru).
+1. Další tasky M3: modely **T37** (stromy) a **T36** (hory, skály, kopce) — schvalují se v galerii `/gallery` (T35 ✅),
+   materiály jsou hotové (T34 ✅); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
+   `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,
    bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).
 
