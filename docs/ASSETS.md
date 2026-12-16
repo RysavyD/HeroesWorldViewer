@@ -30,7 +30,7 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `resource.campfire` | resource | 12 | `resources.ts` | ✅ 2026-12-16 | kruh kamenů, polena, svítící plamen |
 | `building.mine` | building | 53 (typ = podtřída) | `buildings.ts` | ✅ 2026-12-16 | pila (dřevěný dům, kolo pily), alchymistova laboratoř (komín), rudný důl / sirný pahorek / krystalová jeskyně / zlatý důl (kopec s trámovým portálem, vozík nebo hromada), jezírko s drahokamy a chatrčí; vlajka vlastníka; průchod u vstupu (`gate`) |
 | `building.dwelling` | building | 17, 20, 216–218 | `buildings.ts` | ✅ 2026-12-16 | skupina domků s náhodnými zdmi a střechami, podloubí nad vstupem, vlajka vlastníka (frakční vzhled až v M4) |
-| `creature.hero` | creature | 34 (hrdinové na mapě) | `creatures.ts` | 👀 | zkušební: kůň z primitiv, jezdec v brnění s kopím a štítem (síla) nebo v plášti s kloboukem a holí (magie), plášť, čabraka a korouhev v barvě vlastníka |
+| `creature.hero` | creature | 34 (hrdinové na mapě) | `creatures.ts` + GLB | ✅ 2026-12-16 | **GLB** `public/models/hero-might.glb` (rytíř) a `hero-magic.glb` (mág): Meshy 6 Lite, **CC BY 4.0, autor Meshy**, ~5 k △, barva vlastníka přes `ownerHue`; procedurální záloha: kůň z primitiv, jezdec v brnění s kopím a štítem (síla) nebo v plášti s kloboukem a holí (magie), plášť, čabraka a korouhev v barvě vlastníka |
 | `creature.monster` | creature | 54 (bytost = podtřída), 71–75, 162–164 (náhodná) | `creatures.ts` | 👀 | zkušební: postava, čtyřnožec (křídla, roh, více hlav), jezdec, plovoucí elementál; tvar a materiál podle id bytosti a frakce |
 | `feature.crater` | terrain-feature | 118 | `features.ts` | ✅ 2026-12-16 | tmavá prohlubeň s okrajem z balvanů (láva / pískovec / tmavý kámen podle terénu) |
 | `feature.lava-flow` | terrain-feature | 127 | `features.ts` | ✅ 2026-12-16 | kůra z lávového kamene se svítícími puklinami (výšková mapa přes stopu) |
@@ -80,7 +80,7 @@ Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kresl�
 - Vývoj a zkoušení: `local/models/` (ignorováno gitem) + `local/models/manifest.json`. Aplikace i galerie je načtou
   s parametrem `?models=/local/models/`, např. `/?look=3d&models=/local/models/` nebo
   `/gallery.html?g=creature.hero&models=/local/models/` (galerie ukáže GLB vlevo od procedurálního modelu).
-- Nasazení: `public/models/` (servíruje se jako `/models/`, výchozí cesta). Commitovat **jen s ověřenou licencí**
+- Nasazení: `public/models/` (servíruje se jako `/models/`, výchozí cesta; od 2026-12-16 oba hrdinové). Commitovat **jen s ověřenou licencí**
   a zápisem do tabulky výše; rozpočet všech binárních assetů ≤ 20 MB (ROADMAP).
 
 **Manifest** (`manifest.json` vedle souborů):

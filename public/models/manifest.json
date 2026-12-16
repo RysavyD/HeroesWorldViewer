@@ -1,0 +1,22 @@
+{
+  "hero.might": {
+    "file": "hero-might.glb",
+    "height": 1.5,
+    "yaw": 0,
+    "source": "Meshy 6 Lite (free), text-to-3D (prompt v ASSETS.md), zmenšeno na ~5,5 k trojúhelníků, textura 1024 px, meshopt",
+    "license": "CC BY 4.0",
+    "author": "Meshy (vygenerováno)",
+    "ownerHue": 220,
+    "date": "2026-12-16"
+  },
+  "hero.magic": {
+    "file": "hero-magic.glb",
+    "height": 1.5,
+    "yaw": 0,
+    "source": "Meshy 6 Lite (free), text-to-3D (prompt mága, modrá róba), zmenšeno na ~5,1 k trojúhelníků, textura 1024 px, meshopt",
+    "license": "CC BY 4.0",
+    "author": "Meshy (vygenerováno)",
+    "ownerHue": 222,
+    "date": "2026-12-16"
+  }
+}

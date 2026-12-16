@@ -80,7 +80,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T38 ✅ | Modely: keře, odumřelá vegetace, pařezy, květiny, houby (150, 211, 119, 153, 120, 129, 131, 133) | 🧪 + 👤 | T34, T35 | M |
 | T39 ✅ | Modely: zdroje a truhly (76, 79, 101, 29, 12) | 🧪 + 👤 | T34, T35 | M |
 | T40 ✅ | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
-| T41 | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
+| T41 ✅ | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
 | T42 ✅ | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
 | T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
 | T44 | Export 4096 px ve 3D a funkční přepínač „klasický 2D vzhled“ | 🧪 + 🖼️ | T26 | S |
@@ -409,6 +409,10 @@ Pipeline hotová: `glb.ts` (manifest, GLTFLoader + meshopt, normalizace výšky 
 vlastníka), napojení ve scéně (hrdinové, příšery 54) a v galerii (GLB vedle procedurálního modelu), postup v `ASSETS.md`
 „Bytosti z GLB“. Ověřeno syntetickým testovacím GLTF v `local/models/`. **Zbývá:** uživatel vygeneruje první GLB
 (aspoň hrdinu), zhodnotí v galerii a ve scéně; pak T41 uzavřít.
+
+**Uzavřeno 2026-12-16:** rytíř (`hero.might`) a mág (`hero.magic`) z Meshy 6 Lite (free, CC BY 4.0), zpracované na ~5 k △
+a ~0,3 MB, nasazené v `public/models/`. Barva vlastníka přes `ownerHue` (přebarvení modrých ploch zapečené textury).
+Ověřeno v galerii i v demo světě. Příšery zatím procedurální, GLB podle potřeby (`creature.<id>`).
 
 ## ✅ T42 — Krajinné zvláštnosti
 

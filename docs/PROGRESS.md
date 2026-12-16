@@ -115,6 +115,8 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T41: první GLB z Meshy** (rytíř na koni, prompt z `ASSETS.md`, Meshy 6 Lite free, CC BY 4.0), zpracovaný na 5,5 k △
   a 0,36 MB (postup v `ASSETS.md`), zatím jen v `local/models/` na PC `C:\Prace`. Nové `ownerHue` v manifestu: modré plochy
   zapečené textury se přebarví na barvu vlastníka (galerie i scéna). Ověřeno v galerii a v demo světě.
+- 2026-12-16 — **T41 uzavřené:** i mág (`hero.magic`, Meshy 6 Lite, 5,1 k △, 0,31 MB). Oba hrdinové nasazení v `public/models/`
+  (CC BY 4.0, autor Meshy, zápis v `ASSETS.md`), na webu se kreslí místo procedurálních.
 
 ## Další kroky
 
@@ -125,9 +127,7 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. T41: rytíř (`hero.might`) hotový lokálně; vygenerovat `hero.magic` (mág, stejný postup), rozhodnout o nasazení do
-   `public/models/` (CC BY 4.0 → zápis do tabulky v `ASSETS.md`), pak T41 uzavřít. Původně: vygenerovat první GLB (hrdina síly / magie) v AI nástroji podle `ASSETS.md` „Bytosti z GLB“, dát do
-   `local/models/` s manifestem, zhodnotit v galerii (`&models=/local/models/`); pak T41 uzavřít.
+1. Příšery z GLB podle potřeby (`creature.<id>`, stejný postup v `ASSETS.md`).
    Další: **T43** (výkon, skutečné FPS); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
    `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
 2. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek,
