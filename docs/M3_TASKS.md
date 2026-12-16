@@ -82,7 +82,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T40 ✅ | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
 | T41 ✅ | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
 | T42 ✅ | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
-| T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
+| ✅ T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
 | T44 | Export 4096 px ve 3D a funkční přepínač „klasický 2D vzhled“ | 🧪 + 🖼️ | T26 | S |
 | T45 | Uzavření M3: ověření „Hotovo, když“, `ASSETS.md`, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
 
@@ -430,9 +430,10 @@ Rozhodnutí podle T31: kráter, láva i duny jsou **nízké výškové mapy pře
 dlaždicích, tyhle prvky jsou menší než její reliéf). Nové materiály `lava` (svítí), `kelp`, `cactus`, `sand`. Ověřeno ve scéně
 (save 2: útesy a řasy u Ivora). Pokrytí: Viking 92,6 %, 207 map 91,8 %.
 
-## T43 — Výkon a rozpočet
+## ✅ T43 — Výkon a rozpočet
 
-**Stav 2026-12-16:** nástroje a optimalizace hotové, **chybí měření na notebooku** (člověk). `BatchedMesh` po materiálech:
+**Stav 2026-12-17:** hotovo. Notebook (GTX 1660 Ti, 1520×868): **119,7 FPS ⌀, GPU 2,4 ms/snímek**, draw cally ≤ 48; jeden zásek
+1,6 s při první otočce → scéna se po stavbě „zahřeje“ vykreslením do 4 směrů. Původně 2026-12-16: nástroje a optimalizace. `BatchedMesh` po materiálech:
 draw cally na referenčních pohledech 551 → 48 a 385 → 49, trojúhelníky v záběru ↓ díky ořezu po instancích. Měření
 skutečného FPS při otočce 360° (`?bench`, tlačítko „Změřit výkon“, `hwv.view.benchmark()`) včetně GPU času; `?open=` načte
 save z URL. Build hlídá rozpočet JS (úvodní 189 kB gzip). Pixel ratio ≤ 1,5, shadery se kompilují při stavbě. Postup
