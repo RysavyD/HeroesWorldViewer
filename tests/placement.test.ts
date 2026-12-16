@@ -46,6 +46,23 @@ describe('placeObject — scatter', () => {
   });
 });
 
+describe('placeObject — float and subclass params', () => {
+  it('floating pieces stay on the water surface, not on the bottom', async () => {
+    const { WATER_LEVEL } = await import('../src/render/terrain/heightmap.ts');
+    const [p] = placeObject(obj(tpl(1, 1)), { layout: 'single', rotation: 'fixed', height: 0.3, float: -0.05 }, { heightAt: () => -0.6 });
+    expect(p.y).toBeCloseTo(WATER_LEVEL - 0.05);
+    const [q] = placeObject(obj(tpl(1, 1)), { layout: 'single', rotation: 'fixed', height: 0.3, float: -0.05 }, { heightAt: () => 0.2 });
+    expect(q.y).toBeCloseTo(0.2);
+  });
+
+  it('resource piles get their type from the subclass, random resources pick from the seed', async () => {
+    const { catalogEntry, pieceParams } = await import('../src/render/models/catalog.ts');
+    const piece = { w: 1, d: 1, height: 0.45 };
+    expect(pieceParams(catalogEntry(79), piece, 5)).toMatchObject({ w: 1, h: 1, height: 0.45, kind: 5 });
+    expect(pieceParams(catalogEntry(76), piece, 0)).toMatchObject({ kind: -1 });
+  });
+});
+
 describe('placeObject — single', () => {
   it('one piece over the footprint, centred', () => {
     const [p] = placeObject(obj(tpl(5, 3), 10, 20), { layout: 'single', rotation: 'fixed', height: 3 });

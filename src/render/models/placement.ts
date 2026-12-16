@@ -9,6 +9,7 @@
  */
 import { templateTiles, type MapObject, type TemplateTile } from '../../model/world.ts';
 import { createRng, seedOf } from './rng.ts';
+import { WATER_LEVEL } from '../terrain/heightmap.ts';
 
 export type Layout = 'single' | 'scatter';
 /** `random` = nature; `entrance` = front (+Z local) towards the visitable tile; `viewer` = faces the camera. */
@@ -26,6 +27,8 @@ export interface PlacementRule {
    * neighbouring pieces overlap — crowns of a forest, peaks of a mountain range.
    */
   size?: number;
+  /** Floats on water: the piece stands at least at the water level + this offset (flotsam). */
+  float?: number;
   /** Uniform random scale range of each piece. Default [0.9, 1.1] for scatter, [0.9, 1] for single (stays in its footprint). */
   scale?: [number, number];
 }
@@ -107,6 +110,7 @@ export function placeObject(o: MapObject, rule: PlacementRule, opts: PlacementOp
   const keep = (p: Piece) => {
     if (opts.viewer && Math.hypot(p.x - opts.viewer.x, p.z - opts.viewer.z) < (opts.clearance ?? 0.6)) return;
     p.y = groundUnder(heightAt, p);
+    if (rule.float !== undefined) p.y = Math.max(p.y, WATER_LEVEL + rule.float);
     pieces.push(p);
   };
 

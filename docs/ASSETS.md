@@ -16,6 +16,18 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `tree.broadleaf` | tree | 135, 155, 199 | `trees.ts` | ✅ 2026-12-16 | kmen + 3–6 hrudovitých chomáčů koruny, 40 % podzimních; na sněhu zasněžená koruna |
 | `tree.conifer` | tree | 137 | `trees.ts` | ✅ 2026-12-16 | 3–5 pater kuželů s nepravidelným okrajem; na sněhu jehličí se sněhem |
 | `tree.swamp` | tree | 211 | `trees.ts` | ✅ 2026-12-16 | nízký strom se širokou plochou korunou |
+| `vegetation.shrub` | vegetation | 150 | `vegetation.ts` | 👀 | 2–4 chomáče listí u země; na sněhu zasněžené, v suchu občas suché |
+| `vegetation.dead` | vegetation | 119 | `vegetation.ts` | 👀 | holý odumřelý strom, rekurzivní větvení (3 úrovně) |
+| `vegetation.stump` | vegetation | 153 | `vegetation.ts` | 👀 | pařez se šikmým řezem a kořeny |
+| `vegetation.flowers` | vegetation | 120 | `vegetation.ts` | 👀 | trsy s pestrými květy (jeden materiál `petals`) |
+| `vegetation.mushrooms` | vegetation | 129 | `vegetation.ts` | 👀 | shluk hub, hnědé tečkované klobouky |
+| `vegetation.mandrake` | vegetation | 131 | `vegetation.ts` | 👀 | růžice dlouhých listů s pupenem |
+| `vegetation.mound` | vegetation | 133 | `vegetation.ts` | 👀 | hrbolek hlíny, na sněhu sníh |
+| `vegetation.log` | vegetation | 130 | `vegetation.ts` | 👀 | ležící kmen s řezy a pahýly větví |
+| `resource.pile` | resource | 79 (typ = podtřída), 76 (typ ze seedu) | `resources.ts` | 👀 | dřevo (polena), rtuť (kovová nádoba), ruda (tmavé hroudy), síra (žlutá hromada), krystal (červené krystaly), drahokamy (4 barvy), zlato |
+| `resource.chest` | resource | 101 | `resources.ts` | 👀 | dřevěná truhla s klenutým víkem a zlatým kováním |
+| `resource.flotsam` | resource | 29 | `resources.ts` | 👀 | prkna a sud na hladině (`float`) |
+| `resource.campfire` | resource | 12 | `resources.ts` | 👀 | kruh kamenů, polena, svítící plamen |
 
 ## Materiály
 
@@ -31,6 +43,9 @@ vidět v galerii (`/gallery`, režim Materiály).
 | `leaves`, `needles`, `leaves-dead` | listí v chomáčích, jehličí, suché listí | |
 | `leaves-autumn`, `needles-snow` | podzimní listí (oranžová, žlutá, zelená), jehličí se sněhem | T37 |
 | `snow`, `moss` | sníh, mech s kamením | plochější stěny skal (T36) |
+| `petals`, `mushroom`, `soil` | pestré květy na zelené, hnědé klobouky s tečkami, hlína s kamínky | T38 |
+| `gem-red`, `gem-green`, `gem-blue`, `gem-yellow` | sdílená neutrální textura fazet, barva z materiálu | T39 |
+| `sulfur`, `fire` | zrnitá síra; oheň (bez textury, svítí) | T39 |
 | `plaster`, `roof-tiles` | omítka s prasklinami, řady tašek | |
 | `metal`, `gold`, `crystal` | broušený kov, zlato, fazetky | metalness ~0,5 do M4 (bez env mapy) |
 | `placeholder` | — | jen barva, tónovaná podle kategorie |

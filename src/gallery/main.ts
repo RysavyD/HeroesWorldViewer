@@ -51,6 +51,18 @@ const REFERENCE_DEFS: Record<string, string[]> = {
   'tree.broadleaf': ['AVLAUTR4', 'AVLAUTR3', 'AVLSPTR0', 'AVLSPTR5', 'AVLroug0'],
   'tree.conifer': ['AVLSNTR1', 'AVLSNTR2', 'AVLPNTR0', 'AVLPNTR5'],
   'tree.swamp': [],
+  'vegetation.shrub': ['AVLsh2r0', 'AVLs2sn0', 'AVLs08s0'],
+  'vegetation.dead': ['AVLdead4', 'AVLdead1', 'AVLddsn5'],
+  'vegetation.stump': ['AVLp2sn0', 'AVLp1sn0'],
+  'vegetation.flowers': ['AVLfl2d0', 'AVLf08g0'],
+  'vegetation.mushrooms': ['AVLms120', 'AVLms100', 'AVLms080'],
+  'vegetation.mandrake': ['AVLman30', 'AVLman20'],
+  'vegetation.mound': ['AVLmd2d0', 'AVLmd1g0'],
+  'vegetation.log': ['AvLdlog'],
+  'resource.pile': ['AVTwood0', 'AVTmerc0', 'AVTore0', 'AVTsulf0', 'AVTcrys0', 'AVTgems0', 'AVTgold0'],
+  'resource.chest': ['AVTchst0'],
+  'resource.flotsam': ['AVAflot0'],
+  'resource.campfire': ['adcfra', 'AVXcfsn0'],
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -461,7 +473,7 @@ async function start(): Promise<void> {
     mode = 'materials';
     render();
   } else render();
-  Object.assign(window, { gallery: { renderer, scene, camera, generators, materials } });
+  Object.assign(window, { gallery: { renderer, scene, camera, controls, generators, materials } });
 }
 
 void start();

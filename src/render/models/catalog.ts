@@ -22,6 +22,15 @@ export interface CatalogEntry extends PlacementRule {
   generator: string;
   /** Extra fixed params merged into `FootprintParams`. */
   params?: Record<string, number | string>;
+  /** Param filled from the object's subclass (e.g. the resource type of class 79). */
+  subclassParam?: string;
+}
+
+/** Generator params of one placed piece: its footprint and height, the entry's params, the subclass param. */
+export function pieceParams(entry: CatalogEntry, piece: { w: number; d: number; height: number }, subclass: number): FootprintParams {
+  const params: Record<string, number | string> = { w: piece.w, h: piece.d, height: piece.height, ...entry.params };
+  if (entry.subclassParam) params[entry.subclassParam] = subclass;
+  return params as unknown as FootprintParams;
 }
 
 /** Generators that exist, and the chunk (category) each lives in. Checked against the chunks by a test. */
@@ -32,6 +41,18 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'tree.broadleaf': 'tree',
   'tree.conifer': 'tree',
   'tree.swamp': 'tree',
+  'vegetation.shrub': 'vegetation',
+  'vegetation.dead': 'vegetation',
+  'vegetation.stump': 'vegetation',
+  'vegetation.flowers': 'vegetation',
+  'vegetation.mushrooms': 'vegetation',
+  'vegetation.mandrake': 'vegetation',
+  'vegetation.mound': 'vegetation',
+  'vegetation.log': 'vegetation',
+  'resource.pile': 'resource',
+  'resource.chest': 'resource',
+  'resource.flotsam': 'resource',
+  'resource.campfire': 'resource',
 };
 
 export function isAvailable(generator: string): boolean {
@@ -72,19 +93,19 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   211: e('tree.swamp', 'scatter', 1.4, { density: 1.2, size: 1.1 }),
   // 5.–7. small vegetation (T38)
   150: e('vegetation.shrub', 'scatter', 0.6, { density: 1.5, scale: [0.7, 1.2] }),
-  119: e('vegetation.dead', 'scatter', 1.2, { density: 1, scale: [0.6, 1.2] }),
-  153: e('vegetation.stump', 'single', 0.4, { rotation: 'random' }),
+  119: e('vegetation.dead', 'scatter', 1.6, { density: 1, size: 1, scale: [0.6, 1.2] }),
+  153: e('vegetation.stump', 'single', 0.35, { rotation: 'random' }),
   120: e('vegetation.flowers', 'scatter', 0.3, { density: 2, scale: [0.7, 1.2] }),
-  129: e('vegetation.mushrooms', 'scatter', 0.4, { density: 1.5 }),
+  129: e('vegetation.mushrooms', 'scatter', 0.4, { density: 1.2, size: 0.8 }),
   131: e('vegetation.mandrake', 'scatter', 0.4, { density: 1 }),
   133: e('vegetation.mound', 'single', 0.4, { rotation: 'random' }),
   130: e('vegetation.log', 'single', 0.3, { rotation: 'random' }),
-  // 4. resources and chests (T39)
-  76: e('resource.random', 'single', 0.45, { rotation: 'random' }),
-  79: e('resource.pile', 'single', 0.45, { rotation: 'random' }),
+  // 4. resources and chests (T39); random resources pick their type from the seed (kind −1)
+  76: e('resource.pile', 'single', 0.45, { rotation: 'random', params: { kind: -1 } }),
+  79: e('resource.pile', 'single', 0.45, { rotation: 'random', subclassParam: 'kind' }),
   101: e('resource.chest', 'single', 0.5, { rotation: 'random' }),
-  29: e('resource.flotsam', 'single', 0.3, { rotation: 'random' }),
-  12: e('resource.campfire', 'single', 0.4, { rotation: 'random' }),
+  29: e('resource.flotsam', 'single', 0.25, { rotation: 'random', float: -0.05 }),
+  12: e('resource.campfire', 'single', 0.45, { rotation: 'random' }),
   // 13., 16., 18. mines, dwellings, towns (T40)
   53: e('building.mine', 'single', 1.6),
   17: e('building.dwelling', 'single', 2.0),

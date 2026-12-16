@@ -35,6 +35,15 @@ export type MaterialKey =
   | 'metal'
   | 'gold'
   | 'crystal'
+  | 'gem-red'
+  | 'gem-green'
+  | 'gem-blue'
+  | 'gem-yellow'
+  | 'sulfur'
+  | 'petals'
+  | 'mushroom'
+  | 'soil'
+  | 'fire'
   | 'placeholder';
 
 export type DetailLevel = 'high' | 'low';

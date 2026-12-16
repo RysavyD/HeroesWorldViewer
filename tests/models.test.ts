@@ -4,6 +4,8 @@ import { ModelCache } from '../src/render/models/cache.ts';
 import { createRng, hashString, mixSeed, seedOf } from '../src/render/models/rng.ts';
 import { boulder, mountain, outcrop } from '../src/render/models/rocks.ts';
 import { broadleaf, conifer, swamp } from '../src/render/models/trees.ts';
+import { deadTree, flowers, log, mandrake, mound, mushrooms, shrub, stump } from '../src/render/models/vegetation.ts';
+import { campfire, chest, flotsam, pile, RESOURCE_KINDS } from '../src/render/models/resources.ts';
 import { TRIANGLE_BUDGET, triangleCount, type ModelGenerator, type ModelParts } from '../src/render/models/types.ts';
 
 function positions(m: ModelParts): number[] {
@@ -101,6 +103,21 @@ checkGenerator(broadleaf, { w: 0.9, h: 0.9, height: 1.1 });
 checkGenerator(conifer);
 checkGenerator(conifer, { w: 0.7, h: 0.7, height: 2.8 });
 checkGenerator(swamp);
+for (const g of [shrub, deadTree, stump, flowers, mushrooms, mandrake, mound, log]) checkGenerator(g);
+checkGenerator(deadTree, { w: 0.7, h: 0.7, height: 1.2 });
+checkGenerator(mound, { w: 1, h: 1, height: 0.3 });
+for (let kind = -1; kind < RESOURCE_KINDS.length; kind++) checkGenerator(pile, { ...pile.defaults, kind });
+for (const g of [chest, flotsam, campfire]) checkGenerator(g);
+
+describe('resource.pile', () => {
+  it('each type has its own look (materials), the random one picks a type per seed', () => {
+    const looks = RESOURCE_KINDS.map((_, kind) => pile.build({ ...pile.defaults, kind }, createRng(5), { detail: 'high' }).parts.map((p) => p.material).join('+'));
+    expect(new Set(looks).size).toBe(RESOURCE_KINDS.length);
+    const random = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) random.add(pile.build(pile.defaults, createRng(seed), { detail: 'low' }).parts.map((p) => p.material).join('+'));
+    expect(random.size).toBeGreaterThanOrEqual(5);
+  });
+});
 
 describe('ModelCache', () => {
   it('shares geometry per variant and builds each variant once', () => {

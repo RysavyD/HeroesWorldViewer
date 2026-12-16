@@ -5,8 +5,8 @@
  * Shapes follow the game sprites: dense rounded crowns of mixed autumn colours (AVLAUTR*), dark tiered spruces
  * with snow patches (AVLSNTR*). Proportions: height from the catalogue (≈ 0.8 × sprite height / 32).
  */
-import { ConeGeometry, CylinderGeometry, IcosahedronGeometry, type BufferGeometry } from 'three';
-import { fitToFootprint, merge, parts, splitBySlope, T, waveNoise } from './geom.ts';
+import { ConeGeometry, CylinderGeometry, type BufferGeometry } from 'three';
+import { fitToFootprint, lumpyBlob, merge, parts, splitBySlope, T, waveNoise } from './geom.ts';
 import type { Rng } from './rng.ts';
 import type { MaterialKey, ModelContext, ModelGenerator, ModelParts } from './types.ts';
 
@@ -62,36 +62,6 @@ function branch(a: [number, number, number], b: [number, number, number], r: num
   return g;
 }
 
-/**
- * Lumpy crown blob. Normals are half radial (soft, rounded crown) and half facet (small leafy clumps catch
- * the light differently), so it reads neither as a balloon nor as a low-poly gem.
- */
-function blob(
-  noise: (x: number, y: number, z: number) => number,
-  fine: (x: number, y: number, z: number) => number,
-  ctx: ModelContext,
-  c: [number, number, number],
-  r: number,
-  squash: number,
-): BufferGeometry {
-  const g = new IcosahedronGeometry(1, ctx.detail === 'high' ? 2 : 1);
-  const pos = g.getAttribute('position');
-  const radial = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const k = r * (1 + 0.22 * noise(x + c[0] * 3, y + c[1] * 3, z + c[2] * 3) + 0.12 * fine(x + c[0], y + c[1], z + c[2]));
-    pos.setXYZ(i, c[0] + x * k, c[1] + y * k * squash, c[2] + z * k);
-    radial.set([x, y / squash, z], i * 3);
-  }
-  g.computeVertexNormals(); // non-indexed → facet normals
-  const nor = g.getAttribute('normal');
-  for (let i = 0; i < nor.count; i++) {
-    const l = Math.hypot(radial[i * 3], radial[i * 3 + 1], radial[i * 3 + 2]) || 1;
-    nor.setXYZ(i, nor.getX(i) * 0.5 + (radial[i * 3] / l) * 0.5, nor.getY(i) * 0.5 + (radial[i * 3 + 1] / l) * 0.5, nor.getZ(i) * 0.5 + (radial[i * 3 + 2] / l) * 0.5);
-  }
-  g.normalizeNormals();
-  return g;
-}
 
 function crownTree(style: CrownStyle, leaves: (rng: Rng, ctx: ModelContext) => MaterialKey) {
   return (p: TreeParams, rng: Rng, ctx: ModelContext): ModelParts => {
@@ -116,7 +86,7 @@ function crownTree(style: CrownStyle, leaves: (rng: Rng, ctx: ModelContext) => M
       // blobs fill the crown from its bottom to the top (stacked, not a ball on a stick)
       const y = i === 0 ? cy : rng.range(trunkTop + r * style.squash * 0.9, H - r * style.squash * 0.8);
       const c: [number, number, number] = [lean[0] + Math.sin(a) * d, y, lean[1] + Math.cos(a) * d];
-      blobs.push(blob(noise, fine, ctx, c, r, style.squash));
+      blobs.push(lumpyBlob(noise, fine, ctx.detail === 'high' ? 2 : 1, c, r, style.squash));
       if (ctx.detail === 'high' && i > 0 && i < 4) {
         wood.push(branch([lean[0] * 0.8, trunkTop + (cy - trunkTop) * 0.4, lean[1] * 0.8], [c[0] * 0.8, c[1] - r * 0.3, c[2] * 0.8], r0 * 0.5));
       }

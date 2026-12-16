@@ -8,6 +8,8 @@ import type { ModelCategory, ModelGenerator } from './types.ts';
 const CHUNKS: Partial<Record<ModelCategory, () => Promise<{ generators: ModelGenerator<any>[] }>>> = {
   rock: () => import('./rocks.ts'),
   tree: () => import('./trees.ts'),
+  vegetation: () => import('./vegetation.ts'),
+  resource: () => import('./resources.ts'),
 };
 
 const loaded = new Map<ModelCategory, Promise<Map<string, ModelGenerator<any>>>>();

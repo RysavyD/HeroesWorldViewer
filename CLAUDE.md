@@ -53,7 +53,7 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
 - `src/render/terrain/` — 3D terén: `heightmap.ts` (výšky, `heightAt`, koryta řek; bez DOM), `network.ts` (průběh cest a řek),
   `material.ts` (procedurální shader terénu s přechody), `water.ts` (vodní hladina)
 - `src/render/models/` — 3D generátory modelů (`types.ts` rozhraní, `rng.ts`, `cache.ts`, `textures.ts` + `materials.ts` procedurální
-  materiály s triplanárním mapováním, `geom.ts` pomocníci), generátory `rocks.ts` a `trees.ts`, katalog třída → generátor
+  materiály s triplanárním mapováním, `geom.ts` pomocníci), generátory `rocks.ts`, `trees.ts`, `vegetation.ts`, `resources.ts`, katalog třída → generátor
   (`catalog.ts`), rozmístění podle masky (`placement.ts`), lazy chunky (`registry.ts`); viz `docs/RENDER_3D.md`, `docs/ASSETS.md`
 - `src/render/ground.ts` — malování země (terén, řeky, cesty, ploché objekty), sdílené s `topview.ts` (ladicí pohled shora, `?view=top`)
 - `src/model/h3objects.ts` — katalog tříd objektů; `src/model/tileinfo.ts` — co je na dlaždici

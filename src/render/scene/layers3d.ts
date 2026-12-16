@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { PLAYER_COLORS, tileAt, type MapObject } from '../../model/world.ts';
 import { objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import { ModelCache, modelKey, variantIndex } from '../models/cache.ts';
-import { catalogEntry, generatorCategory, isAvailable, type CatalogEntry, type FootprintParams } from '../models/catalog.ts';
+import { catalogEntry, generatorCategory, isAvailable, pieceParams, type CatalogEntry, type FootprintParams } from '../models/catalog.ts';
 import { MaterialLibrary } from '../models/materials.ts';
 import { placeObject, type Piece } from '../models/placement.ts';
 import { loadGenerators } from '../models/registry.ts';
@@ -172,7 +172,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     for (const p of pieces) {
       if (gen) {
         const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
-        const params = { w: p.w, h: p.d, height: p.height, ...entry.params } as FootprintParams;
+        const params = pieceParams(entry, p, o.template.objSubclass);
         // terrain under the piece picks variants (snowy pines, sandstone rocks…)
         const mctx = { detail, terrain: tileAt(ctx.world, Math.floor(p.x), Math.floor(p.z), o.z)?.terrain };
         const v = variantIndex(p.variant);

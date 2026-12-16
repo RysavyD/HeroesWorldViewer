@@ -2,7 +2,7 @@
  * Geometry helpers shared by the generator chunks (T36, T37): smooth deterministic deformation, merging parts
  * of one material, splitting by slope (moss/snow on flatter faces) and fitting into the footprint contract.
  */
-import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry, Quaternion, Vector3 } from 'three';
 import type { Rng } from './rng.ts';
 import type { MaterialKey, ModelPart, ModelParts } from './types.ts';
 
@@ -155,4 +155,61 @@ export function coverMaterial(terrain: number | undefined): MaterialKey | undefi
   if (terrain === T.sand) return undefined;
   if (terrain === T.lava || terrain === T.subterranean) return undefined;
   return 'moss';
+}
+
+/**
+ * Lumpy crown blob. Normals are half radial (soft, rounded crown) and half facet (small leafy clumps catch
+ * the light differently), so it reads neither as a balloon nor as a low-poly gem.
+ */
+export function lumpyBlob(
+  noise: (x: number, y: number, z: number) => number,
+  fine: (x: number, y: number, z: number) => number,
+  detail: number,
+  c: [number, number, number],
+  r: number,
+  squash: number,
+): BufferGeometry {
+  const g = new IcosahedronGeometry(1, detail);
+  const pos = g.getAttribute('position');
+  const radial = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const k = r * (1 + 0.22 * noise(x + c[0] * 3, y + c[1] * 3, z + c[2] * 3) + 0.12 * fine(x + c[0], y + c[1], z + c[2]));
+    pos.setXYZ(i, c[0] + x * k, c[1] + y * k * squash, c[2] + z * k);
+    radial.set([x, y / squash, z], i * 3);
+  }
+  g.computeVertexNormals(); // non-indexed → facet normals
+  const nor = g.getAttribute('normal');
+  for (let i = 0; i < nor.count; i++) {
+    const l = Math.hypot(radial[i * 3], radial[i * 3 + 1], radial[i * 3 + 2]) || 1;
+    nor.setXYZ(i, nor.getX(i) * 0.5 + (radial[i * 3] / l) * 0.5, nor.getY(i) * 0.5 + (radial[i * 3 + 1] / l) * 0.5, nor.getZ(i) * 0.5 + (radial[i * 3 + 2] / l) * 0.5);
+  }
+  g.normalizeNormals();
+  return g;
+}
+
+/** Open tapered tube from `a` (radius r0) to `b` (radius r1): branches, logs, roots. */
+export function tube(a: [number, number, number], b: [number, number, number], r0: number, r1: number, sides: number): BufferGeometry {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz) || 1e-6;
+  const g = new CylinderGeometry(r1, r0, len, sides, 1, true);
+  g.translate(0, len / 2, 0);
+  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(dx / len, dy / len, dz / len));
+  g.applyQuaternion(q);
+  g.translate(a[0], a[1], a[2]);
+  return g;
+}
+
+/** Irregular lump (ore, pebbles, stones of a fire ring): jittered icosahedron, flat-ish base allowed below 0. */
+export function lump(rng: Rng, detail: number, c: [number, number, number], r: number, squash = 0.75): BufferGeometry {
+  const g = new IcosahedronGeometry(1, detail);
+  const pos = g.getAttribute('position');
+  const n = waveNoise(rng, 4, [2, 5]);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const k = r * (0.8 + 0.25 * n(x, y, z));
+    pos.setXYZ(i, c[0] + x * k, c[1] + y * k * squash, c[2] + z * k);
+  }
+  g.computeVertexNormals();
+  return g;
 }

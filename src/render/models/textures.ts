@@ -25,11 +25,16 @@ export type TextureKind =
   | 'roof-tiles'
   | 'metal'
   | 'gold'
-  | 'crystal';
+  | 'crystal'
+  | 'facets'
+  | 'sulfur'
+  | 'petals'
+  | 'mushroom'
+  | 'soil';
 
 export const TEXTURE_KINDS: readonly TextureKind[] = [
   'stone', 'stone-dark', 'stone-rust', 'sand-stone', 'lava-rock', 'bark', 'leaves', 'needles', 'leaves-dead', 'leaves-autumn', 'needles-snow', 'snow', 'moss',
-  'wood', 'plaster', 'roof-tiles', 'metal', 'gold', 'crystal',
+  'wood', 'plaster', 'roof-tiles', 'metal', 'gold', 'crystal', 'facets', 'sulfur', 'petals', 'mushroom', 'soil',
 ];
 
 export interface TextureData {
@@ -189,11 +194,38 @@ const PATTERNS: Record<TextureKind, (u: number, v: number) => Rgb> = {
     return mul(mix(hex('#8a9096'), hex('#b4babf'), brush), 0.9 + 0.1 * fbm(u, v, 4, 4, 24));
   },
   gold: (u, v) => mul(mix(hex('#c8901c'), hex('#f0c848'), fbm(u, v, 6, 6, 25)), 0.9 + 0.15 * pnoise(u * 32, v * 32, 32, 32, 26)),
+  // T38/T39
+  // neutral facets, coloured by the material (gems of every colour share one texture)
+  facets: (u, v) => {
+    const f = pnoise(Math.floor(u * 10) + 0.5, Math.floor(v * 10) + 0.5, 10, 10, 45);
+    const g = 0.55 + 0.45 * f + 0.1 * (fbm(u, v, 4, 4, 46) - 0.5);
+    return [g, g, g];
+  },
+  sulfur: (u, v) => {
+    const grain = pnoise(u * 96, v * 96, 96, 96, 47);
+    return mul(mix(hex('#c8a018'), hex('#f0d850'), fbm(u, v, 5, 5, 48)), 0.8 + 0.3 * grain);
+  },
+  // multicoloured blossoms on green: one material gives a meadow of mixed flowers through triplanar sampling
+  petals: (u, v) => {
+    const cell = pnoise(Math.floor(u * 16) + 0.5, Math.floor(v * 16) + 0.5, 16, 16, 49);
+    const blossom = clamp01((pnoise(u * 32, v * 32, 32, 32, 50) - 0.35) * 4);
+    const colour = cell < 0.25 ? hex('#8a4ac8') : cell < 0.5 ? hex('#f0d040') : cell < 0.75 ? hex('#f4f0f0') : hex('#d84050');
+    return mix(mul(hex('#3a6a26'), 0.8 + 0.3 * fbm(u, v, 6, 6, 51)), colour, blossom);
+  },
+  mushroom: (u, v) => {
+    const spot = clamp01((pnoise(u * 20, v * 20, 20, 20, 52) - 0.78) * 8);
+    return mix(mul(mix(hex('#8a4a26'), hex('#c07a40'), fbm(u, v, 5, 5, 53)), 0.9 + 0.15 * pnoise(u * 64, v * 64, 64, 64, 54)), hex('#e8dcc0'), spot);
+  },
+  soil: (u, v) => {
+    const pebble = clamp01((pnoise(u * 40, v * 40, 40, 40, 55) - 0.8) * 6);
+    return mix(mul(mix(hex('#5a4028'), hex('#8a6a42'), fbm(u, v, 5, 5, 56)), 0.85 + 0.25 * pnoise(u * 96, v * 96, 96, 96, 57)), hex('#9a9080'), pebble);
+  },
   crystal: (u, v) => {
     const facet = pnoise(Math.floor(u * 8) + 0.5, Math.floor(v * 8) + 0.5, 8, 8, 27);
     return mix(hex('#8a3aa8'), hex('#e0a8f0'), facet * 0.7 + 0.3 * fbm(u, v, 4, 4, 28));
   },
 };
+
 
 /** Builds one texture (default 256 px; docs/RENDER_3D.md: 256–512, terrain/rocks up to 1024). */
 export function generateTexture(kind: TextureKind, size = 256): TextureData {

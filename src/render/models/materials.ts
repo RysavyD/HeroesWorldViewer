@@ -31,6 +31,9 @@ interface MaterialDef {
   /** Texture repeats per world unit (1 tile). */
   scale?: number;
   emissive?: string;
+  emissiveIntensity?: number;
+  /** Multiply the texture by `color` (neutral textures shared by several colours, e.g. gems). */
+  tinted?: boolean;
 }
 
 export const MATERIALS: Record<MaterialKey, MaterialDef> = {
@@ -54,6 +57,17 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   metal: { color: '#9aa0a6', roughness: 0.45, metalness: 0.45, texture: 'metal', scale: 1 },
   gold: { color: '#e0b040', roughness: 0.35, metalness: 0.5, texture: 'gold', scale: 1.5 },
   crystal: { color: '#c060d0', roughness: 0.1, flatShading: true, texture: 'crystal', scale: 1 },
+  // T39 resources: gems share one neutral facet texture
+  'gem-red': { color: '#e03040', roughness: 0.15, flatShading: true, texture: 'facets', scale: 2, tinted: true, emissive: '#400810', emissiveIntensity: 0.5 },
+  'gem-green': { color: '#30c060', roughness: 0.15, flatShading: true, texture: 'facets', scale: 2, tinted: true, emissive: '#083010', emissiveIntensity: 0.5 },
+  'gem-blue': { color: '#3070e0', roughness: 0.15, flatShading: true, texture: 'facets', scale: 2, tinted: true, emissive: '#081840', emissiveIntensity: 0.5 },
+  'gem-yellow': { color: '#f0c830', roughness: 0.15, flatShading: true, texture: 'facets', scale: 2, tinted: true, emissive: '#302408', emissiveIntensity: 0.5 },
+  sulfur: { color: '#e0c030', roughness: 0.9, texture: 'sulfur', scale: 1.5 },
+  // T38 vegetation
+  petals: { color: '#8a6ab0', roughness: 0.9, texture: 'petals', scale: 3 },
+  mushroom: { color: '#a0602e', roughness: 0.8, texture: 'mushroom', scale: 2.5 },
+  soil: { color: '#6e5234', roughness: 1, texture: 'soil', scale: 1.2 },
+  fire: { color: '#ff9a30', roughness: 1, emissive: '#ff7a10', emissiveIntensity: 2.2 },
   placeholder: { color: '#b0a890', roughness: 1 },
 };
 
@@ -132,14 +146,14 @@ export class MaterialLibrary {
 export function createMaterial(key: MaterialKey, tint?: string): MeshStandardMaterial {
   const d = MATERIALS[key];
   const m = new MeshStandardMaterial({
-    color: new Color(tint ?? (d.texture ? '#ffffff' : d.color)),
+    color: new Color(tint ?? (d.texture && !d.tinted ? '#ffffff' : d.color)),
     roughness: d.roughness,
     metalness: d.metalness ?? 0,
     flatShading: d.flatShading ?? false,
   });
   if (d.emissive) {
     m.emissive = new Color(d.emissive);
-    m.emissiveIntensity = 0.6;
+    m.emissiveIntensity = d.emissiveIntensity ?? 0.6;
   }
   if (d.texture) applyTriplanar(m, textureOf(d.texture), d.scale ?? 1);
   return m;

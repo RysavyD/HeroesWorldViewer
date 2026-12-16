@@ -340,6 +340,11 @@ Výkon na referenčních pohledech (3D, R = 24): Ivor/Zakopaný poklad 169 draw 
 
 ## T38 — Drobná vegetace
 
+**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii** (👀 v `ASSETS.md`). `vegetation.ts`: keř (chomáče listí,
+na sněhu zasněžený), odumřelý strom (rekurzivní holé větvení), pařez (šikmý řez, kořeny), květiny (jeden materiál `petals` s pestrými
+květy), houby (tečkované klobouky), mandragora (růžice listů), hrbolek hlíny (polokoule s eliptickým okrajem), ležící kmen (třída 130).
+Rozpočet `vegetation` 600 / 120 trojúhelníků drží test kontraktu. Třída 211 (bažinný porost) je `tree.swamp` z T37.
+
 - Keře, odumřelá vegetace, pařezy, květiny, houby, mandragora, hrbolky — malé modely, hodně kusů, levné
   (nízký počet trojúhelníků, instancing).
 - Třídy 150, 211, 119, 153, 120, 129, 131, 133 (~16 % objektů).
@@ -347,6 +352,14 @@ Výkon na referenčních pohledech (3D, R = 24): Ivor/Zakopaný poklad 169 draw 
 **Hotovo, když:** modely jsou schválené v galerii.
 
 ## T39 — Zdroje a truhly
+
+**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii**. `resources.ts`: `resource.pile` s parametrem `kind` — dřevo
+(pyramida polen), rtuť (kovová nádoba), ruda (tmavé hroudy s kovovým leskem), síra (žlutá hromada), krystal (červené krystaly na kameni),
+drahokamy (hromádka ve 4 barvách), zlato; každý typ má jinou siluetu i sadu materiálů (test). Třída 79 bere typ z podtřídy
+(`CatalogEntry.subclassParam`), náhodný zdroj 76 vybere typ ze seedu objektu (`kind` −1; skutečný typ ze savu zatím nečteme).
+Truhla (klenuté víko, zlaté kování), trosky 29 plavou na hladině (`PlacementRule.float`), táborák (kameny, polena, svítící plamen).
+Pokrytí modely po T36–T39: **Ivor 82,4 %, Viking 76,7 %, 207 map 77,1 %** — cíl M3 (≥ 70 % v dohledu) splněn. Ivor: 220 draw callů,
+302 k trojúhelníků, 760 modelů, 52 placeholderů. Trosky na hladině ověřené testem, v prohlížeči zatím ne.
 
 - Dřevo, ruda, rtuť, síra, krystaly, drahokamy, zlato, náhodný zdroj (určený typ ze savu, u mapy obecný),
   truhla, trosky ve vodě (29), táborák (12).
