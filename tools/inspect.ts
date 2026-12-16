@@ -7,6 +7,7 @@
  *   npm run inspect -- templates <mapa>
  *   npm run inspect -- tiles <mapa> [--level 0] [--layer terrain|river|road|mirror]
  *   npm run inspect -- stats <složka> [--md docs/OBJECT_STATS.md] [--json …]
+ *   npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--json …]   (kolik objektů má 3D model, T28)
  *   npm run inspect -- save map|diff|find|strings …                         (průzkum savu, T14)
  *
  * Exit code 1 when any file FAILs (or on bad usage).
@@ -30,6 +31,7 @@ import {
   type LoadedFile,
   type TileLayer,
 } from './inspect/lib.ts';
+import { collectCoverage, formatCoverage } from './inspect/coverage.ts';
 import { asciiStrings, diffBytes, findAll, formatChange, parseHex, saveSections, u16le } from './inspect/save.ts';
 
 const USAGE = `usage:
@@ -38,12 +40,13 @@ const USAGE = `usage:
   npm run inspect -- templates <mapa> [--strict]
   npm run inspect -- tiles <mapa> [--level 0] [--layer ${TILE_LAYERS.join('|')}]
   npm run inspect -- stats <složka|soubor> [--md out.md] [--json out.json]
+  npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--json out.json]
   npm run inspect -- save map <save>
   npm run inspect -- save diff <save-a> <save-b> [--max 200]
   npm run inspect -- save find <save> --hex "0c 00 41" | --u16 72 | --str AVCtowx0
   npm run inspect -- save strings <save> [--min 4] [--grep re]`;
 
-const SUBCOMMANDS = ['objects', 'templates', 'tiles', 'stats'] as const;
+const SUBCOMMANDS = ['objects', 'templates', 'tiles', 'stats', 'coverage'] as const;
 type Sub = (typeof SUBCOMMANDS)[number] | 'batch';
 
 function die(msg: string): never {
@@ -207,15 +210,17 @@ async function detail(file: string): Promise<void> {
   }
 }
 
+function nearFlag(): { x: number; y: number; z: number; r: number } | undefined {
+  const v = flags.get('near');
+  if (!v) return undefined;
+  const p = v.split(',').map(Number);
+  if (p.length !== 4 || p.some((n) => !Number.isInteger(n))) die('--near x,y,z,r');
+  return { x: p[0], y: p[1], z: p[2], r: p[3] };
+}
+
 async function objects(): Promise<number> {
   const world = await loadOne(target!);
-  const nearFlag = flags.get('near');
-  let near;
-  if (nearFlag) {
-    const p = nearFlag.split(',').map(Number);
-    if (p.length !== 4 || p.some((n) => !Number.isInteger(n))) die('--near x,y,z,r');
-    near = { x: p[0], y: p[1], z: p[2], r: p[3] };
-  }
+  const near = nearFlag();
   const rows = objectRows(world, { cls: num('class'), near });
   for (const line of formatObjectRows(rows)) console.log(line);
   console.log(`${rows.length} objektů`);
@@ -264,5 +269,20 @@ async function stats(): Promise<number> {
   return failed ? 1 : 0;
 }
 
-const run = { batch, objects, templates, tiles, stats }[sub];
+/** How many upright objects have a real 3D model (T28); with --near only those in view of a viewpoint. */
+async function coverage(): Promise<number> {
+  const worlds = [];
+  for (const f of listFiles(target!)) {
+    const { report, world } = await load(f);
+    if (world) worlds.push(world);
+    else console.log(formatReport(report));
+  }
+  const c = collectCoverage(worlds, nearFlag());
+  for (const line of formatCoverage(c)) console.log(line);
+  const json = flags.get('json');
+  if (json) writeOut(json, JSON.stringify(c, null, 2));
+  return 0;
+}
+
+const run = { batch, objects, templates, tiles, stats, coverage }[sub];
 process.exitCode = await run();

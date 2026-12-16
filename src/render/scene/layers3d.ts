@@ -1,12 +1,17 @@
 /**
- * Layers of the 3D look. T26: lights and neutral placeholders (instanced) for every upright object;
- * real models replace them category by category (T28–T30, T36+).
+ * Layers of the 3D look: lights and objects. Objects go through the catalogue (T28) and placement (T29):
+ * pieces whose generator exists get a model, the rest a neutral placeholder of the same placement (T30 refines).
+ * Equal parts are drawn as one InstancedMesh (docs/RENDER_3D.md, "Instancing").
  */
 import * as THREE from 'three';
-import { PLAYER_COLORS, templateTiles, type MapObject } from '../../model/world.ts';
+import { PLAYER_COLORS, type MapObject } from '../../model/world.ts';
 import { objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
+import { ModelCache, modelKey, variantIndex } from '../models/cache.ts';
+import { catalogEntry, generatorCategory, isAvailable, type CatalogEntry, type FootprintParams } from '../models/catalog.ts';
 import { MaterialLibrary } from '../models/materials.ts';
-import { createRng, seedOf } from '../models/rng.ts';
+import { placeObject, type Piece } from '../models/placement.ts';
+import { loadGenerators } from '../models/registry.ts';
+import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { Disposer, type Layer, type LayerContext } from './layer.ts';
 import { otherHeroes, uprightObjects } from './layers2d.ts';
 
@@ -26,103 +31,113 @@ export const lightsLayer: Layer = async (ctx) => {
   return { object: group, dispose: () => {} };
 };
 
+/** Detail level by distance from the viewer (docs/RENDER_3D.md). */
+export const HIGH_DETAIL_DISTANCE = 10;
+
 type Shape = 'box' | 'cone' | 'pyramid';
 
-/** Placeholder look per category: colour, shape, height in tiles (docs/RENDER_3D.md table), one piece per tile? */
-const PLACEHOLDER: Partial<Record<ObjectCategory, { color: string; shape: Shape; height: number; perTile?: boolean }>> = {
-  tree: { color: '#3f7a2c', shape: 'cone', height: 2.0, perTile: true },
-  mountain: { color: '#8a8378', shape: 'pyramid', height: 2.4, perTile: true },
-  'terrain-decor': { color: '#7a8a50', shape: 'box', height: 0.5 },
-  'water-decor': { color: '#4a7a8a', shape: 'box', height: 0.3 },
-  resource: { color: '#d0a040', shape: 'box', height: 0.45 },
-  artifact: { color: '#d060d0', shape: 'box', height: 0.5 },
-  mine: { color: '#806040', shape: 'box', height: 1.5 },
-  dwelling: { color: '#a07050', shape: 'box', height: 2.0 },
-  town: { color: '#c0b090', shape: 'box', height: 3.0 },
-  monster: { color: '#c04040', shape: 'cone', height: 1.2 },
-  visitable: { color: '#5080c0', shape: 'box', height: 1.2 },
+/** Placeholder look per object category. */
+const PLACEHOLDER: Partial<Record<ObjectCategory, { color: string; shape: Shape }>> = {
+  tree: { color: '#3f7a2c', shape: 'cone' },
+  mountain: { color: '#8a8378', shape: 'pyramid' },
+  'terrain-decor': { color: '#7a8a50', shape: 'box' },
+  'water-decor': { color: '#4a7a8a', shape: 'box' },
+  resource: { color: '#d0a040', shape: 'box' },
+  artifact: { color: '#d060d0', shape: 'box' },
+  mine: { color: '#806040', shape: 'box' },
+  dwelling: { color: '#a07050', shape: 'box' },
+  town: { color: '#c0b090', shape: 'box' },
+  monster: { color: '#c04040', shape: 'cone' },
+  visitable: { color: '#5080c0', shape: 'box' },
 };
-const OTHER = { color: '#999999', shape: 'box' as Shape, height: 1.0, perTile: false };
+const OTHER = { color: '#999999', shape: 'box' as Shape };
+
+// Shared across views: geometry and materials are reused when the viewpoint changes (bounded by variants).
+const models = new ModelCache();
+const materials = new MaterialLibrary();
+const unitShapes = new Map<Shape, THREE.BufferGeometry>();
 
 function unitGeometry(shape: Shape): THREE.BufferGeometry {
-  const g =
-    shape === 'box' ? new THREE.BoxGeometry(1, 1, 1)
-    : shape === 'cone' ? new THREE.ConeGeometry(0.5, 1, 8)
-    : new THREE.ConeGeometry(0.62, 1, 4).rotateY(Math.PI / 4);
-  return g.translate(0, 0.5, 0); // base on the ground
-}
-
-interface Piece {
-  x: number;
-  z: number;
-  w: number;
-  d: number;
-  h: number;
-  rot: number;
-}
-
-/** Placeholder pieces of one object: per blocked tile (forests, mountain ranges) or one block over the footprint. */
-export function placeholderPieces(o: MapObject, cfg: { height: number; perTile?: boolean }): Piece[] {
-  const tiles = templateTiles(o.template);
-  const blocked = tiles.filter((t) => t.blocked);
-  const used = blocked.length ? blocked : tiles;
-  const rng = createRng(seedOf(o.x, o.y, o.z, o.template.objClass, o.template.objSubclass));
-  if (cfg.perTile) {
-    return used.map((t) => {
-      const s = rng.range(0.75, 1.05);
-      return {
-        x: o.x + t.dx + 0.5 + rng.range(-0.12, 0.12),
-        z: o.y + t.dy + 0.5 + rng.range(-0.12, 0.12),
-        w: 0.85 * s,
-        d: 0.85 * s,
-        h: cfg.height * s,
-        rot: rng.range(0, Math.PI * 2),
-      };
-    });
+  let g = unitShapes.get(shape);
+  if (!g) {
+    g =
+      shape === 'box' ? new THREE.BoxGeometry(1, 1, 1)
+      : shape === 'cone' ? new THREE.ConeGeometry(0.5, 1, 8)
+      : new THREE.ConeGeometry(0.62, 1, 4).rotateY(Math.PI / 4);
+    g.translate(0, 0.5, 0); // base on the ground
+    unitShapes.set(shape, g);
   }
-  let minDx = 0;
-  let minDy = 0;
-  for (const t of used) {
-    minDx = Math.min(minDx, t.dx);
-    minDy = Math.min(minDy, t.dy);
-  }
-  const w = 1 - minDx;
-  const d = 1 - minDy;
-  return [{ x: o.x + 1 - w / 2, z: o.y + 1 - d / 2, w: w * 0.9, d: d * 0.9, h: cfg.height, rot: 0 }];
+  return g;
 }
 
-/** Every upright object as an instanced placeholder; other heroes as a figure in the player's colour. */
-export const placeholderLayer: Layer = async (ctx: LayerContext) => {
+interface Batch {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  matrices: THREE.Matrix4[];
+}
+
+/** Instance matrix of a piece; placeholders stretch a unit shape to the piece's footprint and height. */
+function pieceMatrix(p: Piece, stretch: boolean): THREE.Matrix4 {
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotation);
+  const s = stretch ? new THREE.Vector3(p.w * p.scale, p.height * p.scale, p.d * p.scale) : new THREE.Vector3(p.scale, p.scale, p.scale);
+  return new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), q, s);
+}
+
+interface Placed {
+  o: MapObject;
+  entry: CatalogEntry;
+  pieces: Piece[];
+}
+
+/** Every upright object: model where the catalogue has an existing generator, otherwise a placeholder. */
+export const objectLayer: Layer = async (ctx: LayerContext) => {
   const d = new Disposer();
-  const materials = d.add(new MaterialLibrary());
   const group = new THREE.Group();
-  const batches = new Map<string, { shape: Shape; color: string; pieces: Piece[] }>();
+  const viewer = { x: ctx.cx, z: ctx.cz };
   const objs = uprightObjects(ctx);
-  for (const o of objs) {
-    const cfg = PLACEHOLDER[objectCategory(o.template.objClass)] ?? OTHER;
-    const key = `${cfg.shape}|${cfg.color}`;
+  const placed: Placed[] = objs.map((o) => {
+    const entry = catalogEntry(o.template.objClass);
+    return { o, entry, pieces: placeObject(o, entry, { viewer, clearance: 0.6 }) };
+  });
+
+  const categories = placed.map((p) => generatorCategory(p.entry.generator)).filter((c): c is ModelCategory => !!c);
+  const gens = await loadGenerators(categories);
+
+  const batches = new Map<string, Batch>();
+  const add = (key: string, geometry: THREE.BufferGeometry, material: THREE.Material, m: THREE.Matrix4) => {
     let b = batches.get(key);
-    if (!b) batches.set(key, (b = { shape: cfg.shape, color: cfg.color, pieces: [] }));
-    for (const p of placeholderPieces(o, cfg)) {
-      if (Math.hypot(p.x - ctx.cx, p.z - ctx.cz) < 0.6) continue; // the viewer stands inside it (town gate)
-      b.pieces.push(p);
+    if (!b) batches.set(key, (b = { geometry, material, matrices: [] }));
+    b.matrices.push(m);
+  };
+  let modelled = 0;
+  let placeholders = 0;
+  for (const { o, entry, pieces } of placed) {
+    const gen: ModelGenerator<FootprintParams> | undefined = isAvailable(entry.generator) ? gens.get(entry.generator) : undefined;
+    for (const p of pieces) {
+      if (gen) {
+        const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
+        const params = { w: p.w, h: p.d, height: p.height, ...entry.params } as FootprintParams;
+        const mctx = { detail };
+        const v = variantIndex(p.variant);
+        const model = models.get(gen, params, v, mctx);
+        const base = modelKey(gen, params, v, mctx); // same shape → same InstancedMesh
+        const m = pieceMatrix(p, false);
+        model.parts.forEach((part, i) => add(`${base}|${i}`, part.geometry, materials.get(part.material), m));
+        modelled++;
+      } else {
+        const cfg = PLACEHOLDER[objectCategory(o.template.objClass)] ?? OTHER;
+        add(`placeholder|${cfg.shape}|${cfg.color}`, unitGeometry(cfg.shape), materials.get('placeholder', cfg.color), pieceMatrix(p, true));
+        placeholders++;
+      }
     }
   }
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  let instances = 0;
   for (const b of batches.values()) {
-    if (!b.pieces.length) continue;
-    const mesh = new THREE.InstancedMesh(d.add(unitGeometry(b.shape)), materials.get('placeholder', b.color), b.pieces.length);
-    b.pieces.forEach((p, i) => {
-      m.compose(new THREE.Vector3(p.x, 0, p.z), q.setFromAxisAngle(up, p.rot), new THREE.Vector3(p.w, p.h, p.d));
-      mesh.setMatrixAt(i, m);
-    });
+    const mesh = d.add(new THREE.InstancedMesh(b.geometry, b.material, b.matrices.length));
+    b.matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.computeBoundingSphere();
     group.add(mesh);
-    instances += b.pieces.length;
   }
+
   const heroes = otherHeroes(ctx);
   if (heroes.length) {
     const body = d.add(new THREE.CylinderGeometry(0.22, 0.3, 1.3, 10).translate(0, 0.65, 0));
@@ -132,5 +147,5 @@ export const placeholderLayer: Layer = async (ctx: LayerContext) => {
       group.add(mesh);
     }
   }
-  return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, placeholdery: instances } };
+  return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders } };
 };

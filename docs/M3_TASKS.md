@@ -67,8 +67,8 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T25 ✅ | Návrh 3D architektury `docs/RENDER_3D.md`: měřítko, oko, světla, instancing, rozpočet výkonu | 🧪 + 👤 | — | S |
 | T26 ✅ | Refaktor rendereru na vrstvy, světla, přepínač 2D/3D, FPS overlay | 🧪 | T25 | M |
 | T27 ✅ | Rozhraní generátoru, deterministický RNG, cache geometrie, `docs/ASSETS.md` | 🧪 | T25 | S–M |
-| T28 | Katalog „třída/podtyp → generátor“, lazy načítání po kategoriích, `inspect coverage` | 🧪 + 🗺️ | T27 | M |
-| T29 | Rozmístění podle masky obsazení: jeden model, skupina, natočení, volné stanoviště | 🧪 + 🗺️ | T27 | M |
+| T28 ✅ | Katalog „třída/podtyp → generátor“, lazy načítání po kategoriích, `inspect coverage` | 🧪 + 🗺️ | T27 | M |
+| T29 ✅ | Rozmístění podle masky obsazení: jeden model, skupina, natočení, volné stanoviště | 🧪 + 🗺️ | T27 | M |
 | T30 | Záloha: neutrální placeholder podle stopy, billboard ze spritu při načteném LOD | 🧪 | T26, T29 | S |
 | T31 | 3D terén: výšková mapa, mesh, `heightAt()`, reliéf hor a kopců | 🧪 + 🗺️ | T26 | L |
 | T32 | Materiál terénu a plynulé přechody mezi typy | 🧪 | T31 | M |
@@ -167,7 +167,15 @@ interface ModelParts { parts: { geometry: BufferGeometry; material: MaterialKey 
 
 **Hotovo, když:** existuje rozhraní, RNG, cache, jeden ukázkový generátor (např. „kámen“) s testy a `ASSETS.md`.
 
-## T28 — Katalog objektů → generátory
+## ✅ T28 — Katalog objektů → generátory
+
+**Stav 2026-12-16:** hotovo. `src/render/models/catalog.ts`: pravidla po třídách pro celou první sadu (výška podle
+`RENDER_3D.md`, `single`/`scatter`, natočení, hustota, měřítko), generátor může být jen plánovaný (→ placeholder);
+`AVAILABLE_GENERATORS` = co existuje (zatím `rock.boulder` pro třídy 147, 136, 210). Každý generátor bere
+`FootprintParams` (w, h, height) + `params` z katalogu. `registry.ts` načítá generátory po kategoriích přes `import()`
+— v buildu vznikl chunk `rocks-*.js` (0,6 kB gzip). Terén pod objektem se zatím generátorům nepředává (žádný ho
+nepoužívá). `npm run inspect -- coverage <mapa|složka> [--near x,y,z,r]` (`tools/inspect/coverage.ts`): referenční
+stanoviště Ivor 8,4 % (21 z 250 objektů), 207 map 6,3 %. Plochá jezera se do procent nepočítají (jsou v terénu).
 
 - `src/render/models/catalog.ts`: pravidla `třída[/podtyp] (+ terén, + DEF pro varianty) → generátor + parametry
   + měřítko + natočení`. Terén pod objektem rozhoduje o variantě (sněžný smrk, pouštní skála), DEF o tvaru
@@ -180,7 +188,14 @@ interface ModelParts { parts: { geometry: BufferGeometry; material: MaterialKey 
 **Hotovo, když:** katalog pokrývá všechny třídy z první sady (zatím mohou mířit na placeholder), coverage
 nad `local/maps` i nad referenčním stanovištěm (Ivor) vypíše procenta, chunky jsou vidět v buildu.
 
-## T29 — Rozmístění podle masky obsazení
+## ✅ T29 — Rozmístění podle masky obsazení
+
+**Stav 2026-12-16:** hotovo. `src/render/models/placement.ts` (`placeObject`, čistá funkce): `single` = jeden model přes
+obdélník obsazených dlaždic, natočený ke vstupu (podlouhlé stopy jen o 0/180°, čtvercové po 90°), `random` nebo k divákovi;
+`scatter` = kusy po blokovaných dlaždicích bez vstupů, hustota (1,3 = občas dva stromy na dlaždici), posun uvnitř dlaždice,
+náhodné natočení a měřítko. Kusy blíž než 0,6 k divákovi se vynechají, `y` z `heightAt` (zatím 0). Varianta tvaru ze seedu
+→ stejné varianty sdílí jeden `InstancedMesh`. 3D vrstva (`objectLayer`) bere katalog + rozmístění pro modely i placeholdery.
+Testy `tests/placement.test.ts`. Ověřeno v prohlížeči na `save-1`: lesy rozeseté po stopě, 25 balvanů v 15 dávkách, 20 draw callů.
 
 - `placement.ts` (čistá funkce): z `templateTiles()` a generátoru spočítá umístění — jeden model přes celou stopu
   (důl, hrad), nebo **skupinu** modelů rozesetou po blokovaných dlaždicích (les 3×2 = několik stromů s náhodným

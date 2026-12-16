@@ -33,6 +33,7 @@ npm run inspect -- local/save.GM1 [--dump out.bin] [--find Orrin]   # průzkum s
 npm run inspect -- local/maps --strict [--json local/out/x.json]     # dávka: OK/FAIL/SKIP, exit 1 při FAIL
 npm run inspect -- objects|templates|tiles <mapa>                    # --class N, --near x,y,z,r, --level, --layer
 npm run inspect -- stats local/maps [--md docs/OBJECT_STATS.md]      # četnost objektů
+npm run inspect -- coverage local/maps [--near x,y,z,r]             # kolik objektů má 3D model (cíl M3 ≥ 70 %)
 npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výpis, DEF → PNG (--png dir), kontrola všech DEF
 ```
 
@@ -49,7 +50,8 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
 - `src/render/assets.ts` — sprity z LOD nebo procedurální zástupná grafika
 - `src/render/scene/` — Three.js scéna: `view.ts` (`PanoramaView`: kamera, ovládání, obloha, export PNG, `?stats`),
   vrstvy `layers2d.ts` (klasický 2D vzhled: zem jako canvas textura, billboardy) a `layers3d.ts` (3D vzhled, `?look=3d`)
-- `src/render/models/` — 3D generátory modelů (`types.ts` rozhraní, `rng.ts`, `cache.ts`, `materials.ts`), viz `docs/RENDER_3D.md`, `docs/ASSETS.md`
+- `src/render/models/` — 3D generátory modelů (`types.ts` rozhraní, `rng.ts`, `cache.ts`, `materials.ts`), katalog třída → generátor
+  (`catalog.ts`), rozmístění podle masky (`placement.ts`), lazy chunky (`registry.ts`); viz `docs/RENDER_3D.md`, `docs/ASSETS.md`
 - `src/render/ground.ts` — malování země (terén, řeky, cesty, ploché objekty), sdílené s `topview.ts` (ladicí pohled shora, `?view=top`)
 - `src/model/h3objects.ts` — katalog tříd objektů; `src/model/tileinfo.ts` — co je na dlaždici
 - `src/main.ts`, `index.html`, `src/ui/style.css` — UI (česky)

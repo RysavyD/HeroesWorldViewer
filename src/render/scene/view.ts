@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { AssetProvider } from '../assets.ts';
 import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
-import { lightsLayer, placeholderLayer } from './layers3d.ts';
+import { lightsLayer, objectLayer } from './layers3d.ts';
 import type { BuiltLayer, Layer, LayerContext, Look, ViewOptions, Viewpoint } from './layer.ts';
 
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
@@ -10,7 +10,7 @@ export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint }
 /** Layers per look, in build order. */
 const LOOKS: Record<Look, Layer[]> = {
   '2d': [groundPlaneLayer(false), billboardLayer],
-  '3d': [lightsLayer, groundPlaneLayer(true), placeholderLayer],
+  '3d': [lightsLayer, groundPlaneLayer(true), objectLayer],
 };
 
 /**

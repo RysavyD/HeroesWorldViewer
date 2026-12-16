@@ -58,3 +58,6 @@ export const boulder: ModelGenerator<BoulderParams> = {
     return { parts: [{ geometry: geo, material: rng.next() < 0.7 ? 'stone' : 'stone-dark' }] };
   },
 };
+
+/** All generators of this chunk (registry.ts). */
+export const generators: ModelGenerator<any>[] = [boulder];

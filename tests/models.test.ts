@@ -105,23 +105,3 @@ describe('ModelCache', () => {
   });
 });
 
-describe('placeholderPieces (T26)', () => {
-  it('forest: one piece per blocked tile, inside the footprint; building: one block over the footprint', async () => {
-    const { placeholderPieces } = await import('../src/render/scene/layers3d.ts');
-    const { blockMasks } = await import('../src/model/world.ts');
-    const tpl = (w: number, h: number) => ({ defName: 'x.def', ...blockMasks(w, h), objClass: 135, objSubclass: 0, printPriority: 0 });
-    const forest = placeholderPieces({ x: 10, y: 20, z: 0, template: tpl(3, 2) }, { height: 2, perTile: true });
-    expect(forest).toHaveLength(6);
-    for (const p of forest) {
-      expect(p.x).toBeGreaterThan(8);
-      expect(p.x).toBeLessThan(11);
-      expect(p.z).toBeGreaterThan(19);
-      expect(p.z).toBeLessThan(21);
-    }
-    expect(placeholderPieces({ x: 10, y: 20, z: 0, template: tpl(3, 2) }, { height: 2, perTile: true })).toEqual(forest);
-    const [block] = placeholderPieces({ x: 10, y: 20, z: 0, template: tpl(5, 3) }, { height: 3 });
-    expect(block.x).toBeCloseTo(8.5); // columns 6..10 → centre 8.5
-    expect(block.z).toBeCloseTo(19.5); // rows 18..20 → centre 19.5
-    expect(block.h).toBe(3);
-  });
-});

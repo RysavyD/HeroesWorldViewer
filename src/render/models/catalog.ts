@@ -1,0 +1,124 @@
+/**
+ * Catalogue: object class [/subclass] → generator + placement (T28, docs/RENDER_3D.md).
+ *
+ * Small and free of three.js, so it lives in the main bundle and in `inspect coverage`. Generators themselves
+ * are loaded lazily per category (`registry.ts`). An entry may name a generator that does not exist yet
+ * (`planned`): then the object gets a placeholder and counts as "without model" in coverage.
+ *
+ * Every generator takes at least `FootprintParams` (filled from the placed piece) plus the entry's `params`.
+ */
+import type { PlacementRule } from './placement.ts';
+import type { ModelCategory } from './types.ts';
+
+/** Base params of every generator: footprint and height in tiles (from the placed piece). */
+export interface FootprintParams {
+  w: number;
+  h: number;
+  height: number;
+}
+
+export interface CatalogEntry extends PlacementRule {
+  /** Generator id, `family.kind`. */
+  generator: string;
+  /** Extra fixed params merged into `FootprintParams`. */
+  params?: Record<string, number | string>;
+}
+
+/** Generators that exist, and the chunk (category) each lives in. Checked against the chunks by a test. */
+export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
+  'rock.boulder': 'rock',
+};
+
+export function isAvailable(generator: string): boolean {
+  return generator in AVAILABLE_GENERATORS;
+}
+
+export function generatorCategory(generator: string): ModelCategory | undefined {
+  return AVAILABLE_GENERATORS[generator];
+}
+
+const e = (generator: string, layout: PlacementRule['layout'], height: number, more: Partial<CatalogEntry> = {}): CatalogEntry => ({
+  generator,
+  layout,
+  rotation: layout === 'scatter' ? 'random' : 'entrance',
+  height,
+  ...more,
+});
+
+/** By class; heights from the sprite measurements in docs/RENDER_3D.md (k = 0.8). */
+const BY_CLASS: Record<number, CatalogEntry> = {
+  // 1. mountains and rocks (T36) — hybrid: terrain relief (T31) + rocks on top
+  134: e('rock.mountain', 'scatter', 2.4, { density: 1, scale: [0.8, 1.15] }),
+  147: e('rock.boulder', 'single', 0.7, { rotation: 'random', scale: [0.8, 1] }),
+  136: e('rock.boulder', 'single', 0.6, { rotation: 'random', scale: [0.8, 1] }),
+  210: e('rock.boulder', 'single', 0.8, { rotation: 'random' }),
+  // 8. hills (T36)
+  206: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
+  207: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
+  208: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
+  209: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
+  123: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
+  // 2.–3. trees (T37)
+  135: e('tree.broadleaf', 'scatter', 2.2, { density: 1.3, scale: [0.75, 1.15] }),
+  155: e('tree.broadleaf', 'scatter', 1.1, { density: 1, scale: [0.8, 1.2] }),
+  199: e('tree.broadleaf', 'scatter', 1.6, { density: 1.2, scale: [0.75, 1.15] }),
+  137: e('tree.conifer', 'scatter', 2.3, { density: 1.4, scale: [0.75, 1.2] }),
+  211: e('tree.swamp', 'scatter', 1.4, { density: 1.2 }),
+  // 5.–7. small vegetation (T38)
+  150: e('vegetation.shrub', 'scatter', 0.6, { density: 1.5, scale: [0.7, 1.2] }),
+  119: e('vegetation.dead', 'scatter', 1.2, { density: 1, scale: [0.6, 1.2] }),
+  153: e('vegetation.stump', 'single', 0.4, { rotation: 'random' }),
+  120: e('vegetation.flowers', 'scatter', 0.3, { density: 2, scale: [0.7, 1.2] }),
+  129: e('vegetation.mushrooms', 'scatter', 0.4, { density: 1.5 }),
+  131: e('vegetation.mandrake', 'scatter', 0.4, { density: 1 }),
+  133: e('vegetation.mound', 'single', 0.4, { rotation: 'random' }),
+  130: e('vegetation.log', 'single', 0.3, { rotation: 'random' }),
+  // 4. resources and chests (T39)
+  76: e('resource.random', 'single', 0.45, { rotation: 'random' }),
+  79: e('resource.pile', 'single', 0.45, { rotation: 'random' }),
+  101: e('resource.chest', 'single', 0.5, { rotation: 'random' }),
+  29: e('resource.flotsam', 'single', 0.3, { rotation: 'random' }),
+  12: e('resource.campfire', 'single', 0.4, { rotation: 'random' }),
+  // 13., 16., 18. mines, dwellings, towns (T40)
+  53: e('building.mine', 'single', 1.6),
+  17: e('building.dwelling', 'single', 2.0),
+  20: e('building.dwelling', 'single', 2.0),
+  216: e('building.dwelling', 'single', 2.0),
+  217: e('building.dwelling', 'single', 2.0),
+  218: e('building.dwelling', 'single', 2.0),
+  98: e('building.town', 'single', 3.2),
+  77: e('building.town', 'single', 3.2),
+  // 9. monsters (T41)
+  54: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  71: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  72: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  73: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  74: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  75: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  162: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  163: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  164: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  // 10.–12. landscape features (T42)
+  118: e('feature.crater', 'single', 0.3, { rotation: 'random' }),
+  127: e('feature.lava-flow', 'single', 0.2, { rotation: 'fixed' }),
+  158: e('feature.volcano', 'single', 3.0, { rotation: 'fixed' }),
+  161: e('feature.reef', 'scatter', 0.5, { density: 1.2 }),
+  125: e('feature.kelp', 'scatter', 0.4, { density: 1.5 }),
+  116: e('feature.cactus', 'scatter', 1.0, { density: 1, scale: [0.6, 1.3] }),
+  148: e('feature.dune', 'single', 0.4, { rotation: 'fixed' }),
+};
+
+/** Classes without an entry: placeholder over the footprint. */
+const DEFAULT_HEIGHT = 1.0;
+
+/** Catalogue entry of an object; classes without a rule get a placeholder over their footprint. */
+export function catalogEntry(cls: number): CatalogEntry {
+  return BY_CLASS[cls] ?? FALLBACK;
+}
+
+const FALLBACK = e('placeholder', 'single', DEFAULT_HEIGHT);
+
+/** All classes with a rule (for tests and coverage reports). */
+export function catalogClasses(): number[] {
+  return Object.keys(BY_CLASS).map(Number);
+}

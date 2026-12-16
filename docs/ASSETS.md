@@ -10,7 +10,7 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 
 | Generátor | Kategorie | Třídy objektů | Soubor | Stav | Poznámka |
 |---|---|---|---|---|---|
-| `rock.boulder` | rock | (ukázka T27; mapování tříd v T28/T36) | `rocks.ts` | ⬜ | balvan z deformovaného ikosaedru, `high` 320 / `low` 80 trojúhelníků |
+| `rock.boulder` | rock | 147, 136, 210 (T28) | `rocks.ts` | ⬜ | balvan z deformovaného ikosaedru, `high` 320 / `low` 80 trojúhelníků |
 
 ## Materiály
 

@@ -11,6 +11,11 @@ import type { ModelContext, ModelGenerator, ModelParts } from './types.ts';
 /** Default number of shape variants per model type (docs/RENDER_3D.md: 8–12). */
 export const DEFAULT_VARIANTS = 8;
 
+/** Variant reduced to 0..variants-1 (the shape that is actually built and shared). */
+export function variantIndex(variant: number, variants = DEFAULT_VARIANTS): number {
+  return ((variant % variants) + variants) % variants;
+}
+
 export function modelKey(gen: ModelGenerator<object>, params: object, variant: number, ctx: ModelContext): string {
   return `${gen.id}|${JSON.stringify(params)}|${variant}|${ctx.detail}|${ctx.terrain ?? ''}`;
 }
@@ -24,7 +29,7 @@ export class ModelCache {
 
   /** Model for `variant` (any integer; reduced modulo `variants`). Built on first use. */
   get<P extends object>(gen: ModelGenerator<P>, params: P, variant: number, ctx: ModelContext, variants = DEFAULT_VARIANTS): ModelParts {
-    const v = ((variant % variants) + variants) % variants;
+    const v = variantIndex(variant, variants);
     const key = modelKey(gen as ModelGenerator<object>, params, v, ctx);
     let model = this.models.get(key);
     if (!model) {

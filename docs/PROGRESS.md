@@ -82,6 +82,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T26 a T27 hotové:** renderer rozdělený na jádro a vrstvy (`src/render/scene/`), přepínač vzhledu 2D/3D
   (výchozí zatím 2D, `?look=3d`), 3D vzhled se světly a instancovanými placeholdery, `?stats` (FPS, draw cally, trojúhelníky).
   Rozhraní generátoru modelů, RNG, cache a ukázkový balvan (`src/render/models/`), `docs/ASSETS.md`.
+- 2026-12-16 — **T28 a T29 hotové:** katalog třída → generátor pro celou první sadu (`catalog.ts`), lazy chunky generátorů
+  (`registry.ts`), rozmístění podle masky (`placement.ts`: jeden model / skupina, natočení ke vstupu, volné vstupy a stanoviště),
+  `npm run inspect -- coverage` (Ivor 8,4 %, 207 map 6,3 % — zatím jen balvany). 3D vrstva staví modely i placeholdery přes katalog.
 
 ## Další kroky
 
@@ -92,8 +95,8 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. Další tasky M3, jdou souběžně: **T28** (katalog třída → generátor, lazy chunky, `inspect coverage`), **T29** (rozmístění
-   podle masky), **T31** (výšková mapa terénu), **T34** (procedurální materiály), **T35** (galerie `/gallery`).
+1. Další tasky M3, jdou souběžně: **T30** (záloha: placeholder / billboard ze spritu), **T31** (výšková mapa terénu),
+   **T34** (procedurální materiály), **T35** (galerie `/gallery`). Pokrytí modely měří `npm run inspect -- coverage`.
    3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats` (T26, T27 ✅ 2026-12-16).
    Pak paralelně T26 (refaktor rendereru na vrstvy) a T27 (rozhraní generátoru).
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,
