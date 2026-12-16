@@ -16,6 +16,16 @@ nad syntetickými daty v `tests/builders.ts`, zjištění o formátech jsou zaps
   (billboard) pro objekty, které zatím nemají 3D model. 3D modely a textury jsou vlastní nebo s licencí
   umožňující redistribuci (CC0/CC-BY) — nikdy ne extrahovaná herní data. Licence evidujeme v `docs/ASSETS.md`.
 
+## Rozhodnutí (2026-12-16): bytosti z AI text→3D jako GLB
+
+- Po zkušebních procedurálních bytostech (T41) se uživatel rozhodl **zkusit modely z externího AI nástroje text→3D**
+  (Meshy, Tripo, Rodin… — volí uživatel). Model vygeneruje a exportuje uživatel, do projektu přijde jako GLB
+  s manifestem; postup, požadavky a evidence licencí v [ASSETS.md](ASSETS.md#bytosti-z-glb-t41).
+- Procedurální bytosti (`creatures.ts`) zůstávají jako **záloha**: kde GLB chybí (nebo se nenačte), použije se
+  procedurální model. Krajina, stromy, skály a budovy zůstávají procedurální.
+- Prompty popisují obecné fantasy bytosti vlastními slovy; **sprity ani snímky ze hry se do nástroje nedávají**
+  (byla by to odvozenina herní grafiky).
+
 ## Rozhodnutí (2026-12-14, druhá část)
 
 - **3D modely generuje AI (Claude) jako kód.** Každý model je parametrický generátor v TypeScriptu
@@ -256,9 +266,6 @@ interiér, který odpovídá postaveným budovám.
 
 ## Otevřené otázky
 
-- Jak realistické zvládnou procedurální generátory **bytosti** (příšery, hrdina na koni)? Krajina, stromy,
-  skály a budovy půjdou dobře; u bytostí ověřit v M3 na 2–3 zkušebních modelech a podle výsledku
-  rozhodnout: stylizované postavy, nebo externí AI text→3D jako GLB.
 - Má sdílený snapshot obsahovat jméno hrdiny a název mapy? (Výchozí návrh: ano, název mapy a jméno hrdiny
   jsou v odkazu viditelné jen tomu, kdo ho dostane.)
 - Krátké odkazy přes Netlify Functions + Blobs — jen pokud budou dlouhé `#v1=…` odkazy vadit (např. v SMS).

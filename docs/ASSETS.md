@@ -57,5 +57,53 @@ vidět v galerii (`/gallery`, režim Materiály).
 
 ## Externí assety
 
-Žádné. Pokud by se v T41 rozhodlo pro GLB z externího AI nástroje, sem patří: soubor, zdroj/nástroj, licence,
-kdo ho vytvořil, datum.
+Zatím žádné v gitu. Každý GLB, který se commitne do `public/models/`, musí mít řádek v tabulce níže
+(a stejné údaje v `manifest.json`).
+
+| Soubor | Klíč | Nástroj / zdroj | Licence | Autor | Datum |
+|---|---|---|---|---|---|
+
+## Bytosti z GLB (T41)
+
+Rozhodnutí 2026-12-16 (ROADMAP): bytosti (hrdina na koni, příšery) se zkouší z externího **AI nástroje text→3D**.
+Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kreslí se procedurální model.
+
+**Kde soubory leží**
+
+- Vývoj a zkoušení: `local/models/` (ignorováno gitem) + `local/models/manifest.json`. Aplikace i galerie je načtou
+  s parametrem `?models=/local/models/`, např. `/?look=3d&models=/local/models/` nebo
+  `/gallery.html?g=creature.hero&models=/local/models/` (galerie ukáže GLB vlevo od procedurálního modelu).
+- Nasazení: `public/models/` (servíruje se jako `/models/`, výchozí cesta). Commitovat **jen s ověřenou licencí**
+  a zápisem do tabulky výše; rozpočet všech binárních assetů ≤ 20 MB (ROADMAP).
+
+**Manifest** (`manifest.json` vedle souborů):
+
+```json
+{
+  "hero.might":  { "file": "hero-might.glb", "height": 1.5, "yaw": 0, "source": "Meshy, prompt …", "license": "…", "author": "…", "date": "2026-12-16" },
+  "hero.magic":  { "file": "hero-magic.glb" },
+  "creature.26": { "file": "green-dragon.glb", "height": 1.3 }
+}
+```
+
+- Klíče: `hero.might` (sudé třídy: rytíř, hraničář…), `hero.magic` (liché: klerik, druid…), `creature.<id>` — id bytosti
+  podle VCMI (seznam se jmény je v galerii v rozbalovacím seznamu `creature`, `src/gallery/choices.ts`).
+  Náhodné příšery (71–75, 162–164) zatím zůstávají procedurální.
+- `height` cílová výška v dlaždicích (výchozí hrdina 1,5, bytost 1,2); model se zmenší, aby se vešel na 1 dlaždici.
+- `yaw` otočení (radiány), aby model koukal na **+Z (jih)**; ve scéně se pak natáčí k divákovi (hrdina bokem).
+- Materiál, jehož jméno obsahuje `owner` (nebo `ownerMaterial`), dostane **barvu vlastníka** — pojmenuj tak plášť,
+  čabraku nebo korouhev.
+
+**Požadavky na model**
+
+- Jeden objekt, stojící póza, chodidla / kopyta na zemi; pozadí a podstavec odstranit.
+- Hrdina: ≤ 5 000 trojúhelníků, bytost ≤ 5 000 (rozpočet `creature`); v nástroji zvolit low-poly / remesh.
+- Textura base color ≤ 1024 px (PNG/JPEG/WebP uvnitř GLB). Komprese geometrie **meshopt** (`gltfpack -i in.glb -o out.glb -cc`),
+  Draco ani KTX2 zatím nepodporujeme. Cíl ≤ 1 MB na soubor.
+- Prompt vlastními slovy, obecná fantasy bytost (např. „low-poly stylized green dragon, standing, four legs, wings
+  folded, hand-painted texture“); **žádné sprity ani snímky ze hry jako vstup**.
+- Před commitem zkontrolovat licenční podmínky nástroje pro použitý tarif (některé bezplatné tarify vyžadují uvedení
+  autora nebo dělají výstupy veřejnými) a zapsat je do manifestu i tabulky výše.
+
+**Technika:** `src/render/models/glb.ts` (`GlbLibrary`: manifest, GLTFLoader + meshopt v samostatném chunku,
+normalizace, cache), napojení ve `scene/layers3d.ts` (hrdinové, příšery třídy 54) a v galerii.

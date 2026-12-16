@@ -11,6 +11,7 @@ import { catalogEntry, generatorCategory, isAvailable, pieceParams, type Catalog
 import { MaterialLibrary } from '../models/materials.ts';
 import { facing, placeObject, type Piece } from '../models/placement.ts';
 import { loadGenerators } from '../models/registry.ts';
+import { creatureKey, GlbLibrary, heroKey, modelsBase, type GlbModel } from '../models/glb.ts';
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { SKY, Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
 import { groundPlaneLayer, otherHeroes, uprightObjects } from './layers2d.ts';
@@ -146,6 +147,28 @@ interface Placed {
   pieces: Piece[];
 }
 
+/** GLB creature models (T41), shared by all scenes; without a manifest everything stays procedural. */
+const glbs = new GlbLibrary(modelsBase());
+const tinted = new WeakMap<THREE.Material, Map<string, THREE.Material>>();
+
+/** A GLB material in the owner's colour (copy cached per material and colour). */
+function ownerTint(m: THREE.Material, colour: string): THREE.Material {
+  let byColour = tinted.get(m);
+  if (!byColour) tinted.set(m, (byColour = new Map()));
+  let t = byColour.get(colour);
+  if (!t) {
+    t = m.clone();
+    if ('color' in t && t.color instanceof THREE.Color) t.color.set(colour);
+    byColour.set(colour, t);
+  }
+  return t;
+}
+
+/** GLB key of a monster object: only a known creature (class 54, subclass = creature id). */
+function monsterKey(o: MapObject, entry: CatalogEntry): string | undefined {
+  return entry.generator === 'creature.monster' && o.template.objClass === 54 ? creatureKey(o.template.objSubclass) : undefined;
+}
+
 /** Every upright object: model where the catalogue has an existing generator, otherwise a placeholder. */
 export const objectLayer: Layer = async (ctx: LayerContext) => {
   const d = new Disposer();
@@ -161,6 +184,24 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   const categories = placed.map((p) => generatorCategory(p.entry.generator)).filter((c): c is ModelCategory => !!c);
   if (heroes.length) categories.push('creature');
   const gens = await loadGenerators(categories);
+  // GLB models where the manifest has them (loaded once, then cached)
+  const glbKeys = new Set<string>(heroes.map((h) => heroKey(h.heroClass)));
+  for (const { o, entry } of placed) {
+    const k = monsterKey(o, entry);
+    if (k) glbKeys.add(k);
+  }
+  const glbModels = new Map<string, GlbModel>();
+  await Promise.all([...glbKeys].map(async (k) => {
+    const m = await glbs.get(k);
+    if (m?.parts.length) glbModels.set(k, m);
+  }));
+  const addGlb = (g: GlbModel, m: THREE.Matrix4, owner: number | undefined) => {
+    const colour = owner !== undefined && owner !== 255 ? (PLAYER_COLORS[owner] ?? NEUTRAL_FLAG) : undefined;
+    g.parts.forEach((part, i) => {
+      const tint = part.owner && colour ? colour : undefined;
+      add(`glb|${g.key}|${i}|${tint ?? ''}`, part.geometry, tint ? ownerTint(part.material, tint) : part.material, m);
+    });
+  };
 
   const batches = new Map<string, Batch>();
   const add = (key: string, geometry: THREE.BufferGeometry, material: THREE.Material, m: THREE.Matrix4) => {
@@ -172,8 +213,12 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   let placeholders = 0;
   for (const { o, entry, pieces } of placed) {
     const gen: ModelGenerator<FootprintParams> | undefined = isAvailable(entry.generator) ? gens.get(entry.generator) : undefined;
+    const glb = glbModels.get(monsterKey(o, entry) ?? '');
     for (const p of pieces) {
-      if (gen) {
+      if (glb) {
+        addGlb(glb, pieceMatrix(p, false), o.owner);
+        modelled++;
+      } else if (gen) {
         const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
         const params = pieceParams(entry, p, o.template.objSubclass);
         // terrain under the piece picks variants (snowy pines, sandstone rocks…)
@@ -199,14 +244,20 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   const heroGen: ModelGenerator<FootprintParams & { magic: number }> | undefined = gens.get('creature.hero');
   for (const h of heroes) {
     const x = h.x + 0.5, z = h.y + 0.5;
-    if (!heroGen) break;
+    const rot = facing(ctx.cx - x, ctx.cz - z) + Math.PI / 2;
+    const glb = glbModels.get(heroKey(h.heroClass));
+    if (glb) {
+      const gm = new THREE.Matrix4().compose(new THREE.Vector3(x, ctx.heightAt(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1));
+      addGlb(glb, gm, h.owner);
+      continue;
+    }
+    if (!heroGen) continue;
     const detail: DetailLevel = Math.hypot(x - ctx.cx, z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
     const params = { ...heroGen.defaults, magic: (h.heroClass ?? 0) % 2 };
     const v = variantIndex((h.heroType ?? 0) * 7 + h.x * 31 + h.y);
     const mctx = { detail };
     const model = models.get(heroGen, params, v, mctx);
     const base = modelKey(heroGen, params, v, mctx);
-    const rot = facing(ctx.cx - x, ctx.cz - z) + Math.PI / 2;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, ctx.heightAt(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1));
     const colour = PLAYER_COLORS[h.owner] ?? NEUTRAL_FLAG;
     model.parts.forEach((part, i) => {

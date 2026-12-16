@@ -404,6 +404,12 @@ roh jednorožce, 5 hlav hydry), jezdec (kavalír, černý rytíř, vlčí jezdec
 materiál podle frakce (`skin`, `hide*`, `scales`, `bone`, `cloth`, `membrane`, `feathers`). Náhodné příšery (71–75,
 162–164) vyberou bytost ze seedu. Pokrytí: Viking 81,6 %, 207 map 83,6 %.
 
+**Rozhodnutí 2026-12-16:** zkusit **AI text→3D jako GLB** (ROADMAP), procedurální bytosti zůstávají jako záloha.
+Pipeline hotová: `glb.ts` (manifest, GLTFLoader + meshopt, normalizace výšky / stopy / natočení, materiál `owner` v barvě
+vlastníka), napojení ve scéně (hrdinové, příšery 54) a v galerii (GLB vedle procedurálního modelu), postup v `ASSETS.md`
+„Bytosti z GLB“. Ověřeno syntetickým testovacím GLTF v `local/models/`. **Zbývá:** uživatel vygeneruje první GLB
+(aspoň hrdinu), zhodnotí v galerii a ve scéně; pak T41 uzavřít.
+
 ## T42 — Krajinné zvláštnosti
 
 - Kráter, lávový proud, sopka, útesy a řasy ve vodě, kaktusy, duny. Některé jsou spíš úprava terénu

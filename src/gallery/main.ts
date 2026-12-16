@@ -40,6 +40,7 @@ import { createRng, hashString, mixSeed } from '../render/models/rng.ts';
 import { triangleCount, type DetailLevel, type ModelContext, type ModelGenerator, type ModelParts } from '../render/models/types.ts';
 import { SKY, sunOffset } from '../render/scene/layer.ts';
 import { parseAssetStatus } from './status.ts';
+import { creatureKey, GlbLibrary, modelsBase, type GlbModel } from '../render/models/glb.ts';
 
 type Mode = 'grid' | 'detail' | 'materials';
 type AnyGenerator = ModelGenerator<Record<string, number>>;
@@ -81,6 +82,29 @@ const defName = $<HTMLInputElement>('defName');
 const defFrame = $<HTMLInputElement>('defFrame');
 
 const statuses = parseAssetStatus(assetsMd);
+/** GLB creature models (T41) shown next to the procedural one; `&models=/local/models/` for untracked files. */
+const glbs = new GlbLibrary(modelsBase());
+
+/** Manifest key for the current generator and parameters (heroes by class, monsters by creature id). */
+function glbKeyFor(id: string, p: Record<string, number>): string | undefined {
+  if (id === 'creature.hero') return p.magic === 1 ? 'hero.magic' : 'hero.might';
+  if (id === 'creature.monster' && p.creature >= 0) return creatureKey(p.creature);
+  return undefined;
+}
+
+/** The GLB as a group; owner-coloured parts in red for the preview. */
+function glbGroup(g: GlbModel): Group {
+  const group = new Group();
+  for (const part of g.parts) {
+    let mat = part.material;
+    if (part.owner) {
+      mat = mat.clone();
+      if ('color' in mat && mat.color instanceof Color) mat.color.set('#d03030');
+    }
+    group.add(new Mesh(part.geometry, mat));
+  }
+  return group;
+}
 const statusIcon = (id: string) => statuses.get(id)?.label.split(' ')[0] ?? '—';
 
 // ---------- three.js setup ----------
@@ -278,6 +302,18 @@ async function showDetail(reframe = false): Promise<void> {
     ['Rozměr', `${size.x.toFixed(2)} × ${size.z.toFixed(2)}`],
     ['Stav', status ? `${status.label}${status.note ? ` — ${status.note}` : ''}` : 'není v ASSETS.md'],
   ];
+  const glbKey = glbKeyFor(gen.id, params);
+  const glb = glbKey ? await glbs.get(glbKey, m.footprint) : undefined;
+  if (token !== detailToken) return;
+  if (glbKey) {
+    stats.push(['GLB', glb ? `${glbKey}: ${Math.round(glb.triangles).toLocaleString('cs')} △, ${glb.entry.license ?? 'licence neuvedena'}${glb.entry.source ? `, ${glb.entry.source}` : ''}` : `${glbKey}: není v manifestu (${modelsBase()}manifest.json)`]);
+  }
+  if (glb) {
+    const gg = glbGroup(glb);
+    gg.position.x = -(m.footprint.w + 0.4);
+    content.add(gg);
+    addLabel(`GLB ${glbKey}`, new Vector3(gg.position.x, -0.05, 0));
+  }
   $('modelStats').replaceChildren(
     ...stats.flatMap(([k, v]) => {
       const dt = document.createElement('dt');
