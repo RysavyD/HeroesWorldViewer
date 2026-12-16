@@ -432,6 +432,12 @@ dlaždicích, tyhle prvky jsou menší než její reliéf). Nové materiály `la
 
 ## T43 — Výkon a rozpočet
 
+**Stav 2026-12-16:** nástroje a optimalizace hotové, **chybí měření na notebooku** (člověk). `BatchedMesh` po materiálech:
+draw cally na referenčních pohledech 551 → 48 a 385 → 49, trojúhelníky v záběru ↓ díky ořezu po instancích. Měření
+skutečného FPS při otočce 360° (`?bench`, tlačítko „Změřit výkon“, `hwv.view.benchmark()`) včetně GPU času; `?open=` načte
+save z URL. Build hlídá rozpočet JS (úvodní 189 kB gzip). Pixel ratio ≤ 1,5, shadery se kompilují při stavbě. Postup
+a tabulka pro výsledek v `RENDER_3D.md`, „Měření (T43)“.
+
 - Instancing / batching podle T25, frustum culling, sdílení materiálů; měření na referenčním pohledu přes `?stats`.
 - Kontrola velikosti při buildu (`tools/check-budget.ts` nebo Vite plugin): úvodní JS ≤ 1 MB gzip, varování
   při překročení, výpis chunků generátorů.

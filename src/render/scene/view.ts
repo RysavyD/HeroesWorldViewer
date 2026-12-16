@@ -4,6 +4,7 @@ import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
+import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
 import { SKY, groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
@@ -36,6 +37,12 @@ export class PanoramaView {
   private raf = 0;
   private statsEl?: HTMLElement;
   private showToken = 0;
+  /** Runs inside the frame loop while `benchmark()` measures. */
+  private benchHook?: (now: number) => void;
+  private gpuTimer?: GpuTimer;
+  /** Duration of the last `show()` (scene build), ms. */
+  lastBuildMs?: number;
+  private lastBench?: BenchResult;
   onViewChange?: (yawDeg: number, pitchDeg: number, fov: number) => void;
 
   private container: HTMLElement;
@@ -43,7 +50,8 @@ export class PanoramaView {
   constructor(container: HTMLElement) {
     this.container = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // ≤ 1,5 as in the performance budget (docs/RENDER_3D.md): on 2× screens the fill rate would double for little gain
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
     this.camera = new THREE.PerspectiveCamera(75, 1, 0.05, 2000);
@@ -56,9 +64,10 @@ export class PanoramaView {
     const loop = () => {
       this.raf = requestAnimationFrame(loop);
       const t = performance.now() / 1000;
+      this.benchHook?.(t * 1000);
       for (const l of this.layers) l.update?.(t);
       this.renderer.render(this.scene, this.camera);
-      if (this.statsEl) {
+      if (this.statsEl && !this.benchHook) {
         frames++;
         const now = performance.now();
         if (now - since >= 500) {
@@ -86,8 +95,78 @@ export class PanoramaView {
       `draw cally ${calls}`,
       `trojúhelníky ${triangles.toLocaleString('cs-CZ')}`,
       ...Object.entries(counters).map(([k, v]) => `${k} ${v}`),
+      ...(this.lastBuildMs !== undefined ? [`stavba scény ${this.lastBuildMs.toFixed(0)} ms`] : []),
+      ...(this.lastBench ? benchLines(this.lastBench) : []),
     ];
     this.statsEl!.textContent = lines.join('\n');
+  }
+
+  /**
+   * Measures real frame rate (T43): turns the camera a full 360° at the current pitch in `seconds` and records
+   * every frame's time, CPU time of `render()`, GPU time (when the browser has a timer query) and the most draw
+   * calls and triangles in any direction. Restores the view afterwards. From the console: `await hwv.view.benchmark()`.
+   */
+  benchmark(seconds = 10): Promise<BenchResult> {
+    if (this.benchHook) return Promise.reject(new Error('Měření už běží'));
+    const gl = this.renderer.getContext();
+    if (!this.gpuTimer && gl instanceof WebGL2RenderingContext) this.gpuTimer = new GpuTimer(gl);
+    const timer = this.gpuTimer;
+    if (timer) timer.samples.length = 0;
+    const yaw0 = this.yaw;
+    const dts: number[] = [];
+    const cpu: number[] = [];
+    let calls = 0;
+    let triangles = 0;
+    let start: number | undefined;
+    let last: number | undefined;
+    let renderStart = 0;
+    // time render() by wrapping it for the run (the loop calls it right after the hook)
+    const render = this.renderer.render;
+    const renderer = this.renderer;
+    renderer.render = (scene, camera) => {
+      renderStart = performance.now();
+      timer?.begin();
+      render.call(renderer, scene, camera);
+      timer?.end();
+      cpu.push(performance.now() - renderStart);
+      calls = Math.max(calls, renderer.info.render.calls);
+      triangles = Math.max(triangles, renderer.info.render.triangles);
+    };
+    return new Promise((resolve) => {
+      this.benchHook = (now) => {
+        if (start === undefined) start = now;
+        if (last !== undefined) dts.push(now - last);
+        last = now;
+        const k = Math.min(1, (now - start) / (seconds * 1000));
+        this.yaw = yaw0 - k * Math.PI * 2;
+        this.applyRotation();
+        if (k < 1) return;
+        this.benchHook = undefined;
+        renderer.render = render;
+        this.yaw = yaw0;
+        this.applyRotation();
+        timer?.poll();
+        const gpuMs = timer?.samples.length ? timer.samples.reduce((s, v) => s + v, 0) / timer.samples.length : undefined;
+        const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const result: BenchResult = {
+          ...frameStats(dts),
+          seconds,
+          cpuMs: cpu.length ? cpu.reduce((s, v) => s + v, 0) / cpu.length : 0,
+          gpuMs,
+          gpuFps: gpuMs ? 1000 / gpuMs : undefined,
+          calls,
+          triangles,
+          width: size.x,
+          height: size.y,
+          pixelRatio: renderer.getPixelRatio(),
+          gpu: dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : undefined,
+          buildMs: this.lastBuildMs,
+        };
+        this.lastBench = result;
+        resolve(result);
+      };
+    });
   }
 
   private resize(): void {
@@ -163,6 +242,7 @@ export class PanoramaView {
 
   /** Builds the scene around `viewpoint` (a hero or any position) in the look given by `opts.look`. */
   async show(world: World, viewpoint: Viewpoint, assets: AssetProvider, opts: ViewOptions): Promise<void> {
+    const t0 = performance.now();
     // build into a fresh group first, so a slower earlier call cannot mix its objects into this one
     const heightfield = RELIEF[opts.look] ? buildHeightfield(world, groundRect(viewpoint, opts.radius), viewpoint) : undefined;
     const ctx: LayerContext = {
@@ -201,6 +281,10 @@ export class PanoramaView {
     this.layers = built;
     for (const l of built) this.root.add(l.object);
     this.applyRotation();
+    // compile every shader now, also those behind the viewer — otherwise turning around stalls on them (T43)
+    this.renderer.compile(this.scene, this.camera);
+    this.lastBuildMs = performance.now() - t0;
+    this.lastBench = undefined; // belonged to the previous scene
   }
 
   private sky(horizon: THREE.Color, zenith: THREE.Color, cx: number, cz: number): THREE.Mesh {
@@ -277,6 +361,7 @@ export class PanoramaView {
 
   dispose(): void {
     cancelAnimationFrame(this.raf);
+    this.gpuTimer?.dispose();
     this.clear();
     this.renderer.dispose();
   }
