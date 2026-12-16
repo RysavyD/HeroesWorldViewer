@@ -306,6 +306,7 @@ export function creatureLook(id: number): Look {
   if (id === 82 || id === 46 || id === 47) body = 'cloth';
   if (id === 22 || id === 23) (body = 'bark'), (skin = 'leaves');
   if (id === 133) body = 'crystal';
+  if (id === 26 || id === 108 || id === 109) body = 'scales';
   if (shape === 'beast' && body === 'metal') body = 'hide-light';
   if (id === 24 || id === 25 || id === 20 || id === 21) body = 'hide-light';
   const feathered = [4, 5, 12, 13, 20, 21, 72, 73, 92, 93, 118, 119, 130, 131].includes(id);

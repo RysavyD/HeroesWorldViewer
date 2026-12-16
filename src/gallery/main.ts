@@ -3,6 +3,7 @@
  * the material set, and a side-by-side comparison with the game sprite from the user's own LOD files.
  * A human approves models here; the verdict is written to docs/ASSETS.md (read-only for this page).
  */
+import { PARAM_CHOICES } from './choices.ts';
 import {
   AmbientLight,
   Box3,
@@ -305,6 +306,12 @@ async function showDetail(reframe = false): Promise<void> {
   const q = new URLSearchParams(location.search);
   q.set('g', gen.id);
   q.set('seed', String(seed));
+  // parameters differing from the defaults go to the URL too (shareable links, e.g. &creature=26)
+  for (const [k, v] of Object.entries(params)) {
+    if (typeof v !== 'number') continue;
+    if (v === (gen.defaults as Record<string, unknown>)[k]) q.delete(k);
+    else q.set(k, String(v));
+  }
   history.replaceState(null, '', `?${q}`);
 }
 
@@ -373,9 +380,14 @@ function renderList(): void {
   );
 }
 
-function selectGenerator(gen: AnyGenerator, seed: number): void {
+function selectGenerator(gen: AnyGenerator, seed: number, overrides: URLSearchParams | undefined = undefined): void {
   current = gen;
   params = { ...gen.defaults };
+  // numeric parameters from the URL (only when opening the page)
+  if (overrides) for (const k of Object.keys(params)) {
+    const v = overrides.get(k);
+    if (v !== null && v.trim() !== '' && Number.isFinite(+v)) params[k] = +v;
+  }
   seedInput.value = String(seed);
   const refs = REFERENCE_DEFS[gen.id] ?? [];
   $('defOptions').replaceChildren(...refs.map((r) => Object.assign(document.createElement('option'), { value: r })));
@@ -395,6 +407,19 @@ function renderParams(): void {
       .map(([k, v]) => {
         const label = document.createElement('label');
         label.textContent = k;
+        const choices = current ? PARAM_CHOICES[current.id]?.[k] : undefined;
+        if (choices) {
+          // enumerated parameter: a dropdown with names (an unknown value from the URL stays selectable)
+          const select = document.createElement('select');
+          const list = choices.some(([c]) => c === v) ? choices : [...choices, [v, `id ${v}`] as [number, string]];
+          select.append(...list.map(([c, name]) => Object.assign(document.createElement('option'), { value: String(c), textContent: `${name} (${c})`, selected: c === v })));
+          select.onchange = () => {
+            params[k] = +select.value;
+            void showDetail();
+          };
+          label.append(select);
+          return label;
+        }
         const input = Object.assign(document.createElement('input'), { type: 'number', step: '0.1', value: String(v) });
         input.onchange = () => {
           params[k] = +input.value;
@@ -473,7 +498,7 @@ async function start(): Promise<void> {
   if (lodPath) await lodFromUrl(lodPath);
   const initial = generators.find((g) => g.id === q.get('g'));
   renderList();
-  if (initial) selectGenerator(initial, Math.trunc(+(q.get('seed') ?? 0)));
+  if (initial) selectGenerator(initial, Math.trunc(+(q.get('seed') ?? 0)), q);
   else if (q.get('mode') === 'materials') {
     mode = 'materials';
     render();
