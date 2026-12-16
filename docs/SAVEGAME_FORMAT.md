@@ -78,7 +78,47 @@ Mapa je v instalaci HotA jako `Maps\A Viking We Shall Go Allied.h3m`. **Od 2026-
 - `kampan_start.cgm` a `kampan1.cgm` (SoD kampaň): gzip, po rozbalení 357 847 a 853 312 B.
 - Magie **`H3SVC`** (místo `H3SVG` u jednorázové hry). Na 0x08 `u32 0x12`, pak nuly.
 - Hlavička mapy na **0x2C** jako u SoD savu: `u32 verze` (0x0E), `u8`, `u32 velikost` (0x48 / 0x6C), `u8 dvěÚrovně`,
-  `u16` délka názvu, název. Dál zatím nezkoumáno (T16). `h3save.ts` dnes `.cgm` nečte.
+  `u16` délka názvu, název. Dlaždice a objekty stejné jako u jednorázové hry (viz níže), `h3save.ts` `.cgm` čte.
+
+## Ověřeno 2026-12-16 — dlaždice a objekty (T17, T18), HD Edition i HotA
+
+Ověřeno na 21 savech: `save-1`, `save-2`, rozdílové páry T15 z HD Edition (`p1a`–`p5`, Zakopaný poklad)
+a z HotA (`h1a`–`h5`, Viking), dva savy kampaně (`.cgm`). Terén ze savu sedí s `.h3m` na 100 % dlaždic.
+
+Mapa sekcí (`npm run inspect -- save map <save>`):
+
+| Sekce | SoD (`p1a`) | HotA (`h1a`) | Kampaň (`kampan1.cgm`) |
+|---|---|---|---|
+| hlavička mapy | 0x2C | 0x5A | 0x2C |
+| dlaždice | 0x5D5 | 0x9F2 | 0x6BE6 |
+| šablony objektů | 0x432E5 (680) | 0x85116 (870) | 0x97A5E (520) |
+| objekty | 0x4723D (1930) | 0x8F03B (3092) | 0x9D98A (2706) |
+| hrdinové | 0x4F33F | 0x9C22D | nenalezeno (T16) |
+
+Dlaždice a objekty leží hned za sebou, začátek dlaždic se hledá od hlavičky mapy.
+
+**Dlaždice:** `size²·levels` záznamů **proměnné délky**, řádek po řádku, nejdřív povrch:
+
+| Offset | Typ | Význam |
+|---|---|---|
+| +0 | 7 × u8 | jako v h3m: terén, sprite, řeka, sprite, cesta, sprite, zrcadlení (bity 0–5 shodné s mapou) |
+| +7 | 11 B | stav hry (zatím nerozluštěno, bity 6–7 zrcadlení se liší od mapy) |
+| +18 | u32 | počet odkazů `n` |
+| +22 | n × 4 B | `u16 index objektu`, `u8`, `u8` (druh vztahu objektu k dlaždici: blokuje, vstup, kreslí se …) |
+
+**Šablony:** `u32 počet`, pak `u16 délka` + jméno DEF a 33 B: `u8 šířka`, `u8 výška`, 4 masky po 6 B
+(maska 2 = průchodnost jako v h3m, maska 4 = vstupy), `u16 třída`, `u32 podtyp`, `u8 plochý`.
+Šablon je víc než v mapě: náhodné objekty jsou už **určené** (náhodné město → konkrétní hrad,
+náhodný zdroj → zlato, náhodná příšera → konkrétní příšera s vlastním DEF).
+
+**Objekty:** `u32 počet`, pak 5 B na objekt: `u8 x`, `u8 y`, `u8 z`, `u16 index šablony`. Pořadí a pozice
+jsou stejné jako v `.h3m` (index objektu = index v mapě). **Sebraný nebo poražený objekt v seznamu zůstává**,
+jen na něj přestane odkazovat dlaždice (p2a → p2b: zmizel jediný odkaz na objekt 1272 = sebraný zdroj).
+`h3save.ts` proto bere jen objekty, na které odkazuje aspoň jedna dlaždice; lodě nemají odkaz nikdy
+a berou se vždy.
+
+Ve HotA savu mají náhodné příšery z mapy Viking (82 z nich) `x` o 1 větší než v `.h3m` (u SoD savu žádný rozdíl).
+Zřejmě jiná šířka spritu konkrétní příšery proti `AVWmon*`; ověřit vizuálně.
 
 ## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
 
@@ -86,8 +126,7 @@ Mapa je v instalaci HotA jako `Maps\A Viking We Shall Go Allied.h3m`. **Od 2026-
 |---|---|---|
 | Hlavička mapy | Někde v prvních ~4 kB je h3m-like hlavička: `u32 verze, u8, u32 velikost, u8 dvěÚrovně, string název` | odhad |
 | Hrdinové | Pole 156 struktur `_Hero_` po 0x492 B; `+0 x i16, +2 y i16, +4 z i16, +0x22 vlastník u8, +0x23 jméno[13]` | layout `H3Hero` z HD-mod/ERA SDK (paměť hry) |
-| Dlaždice | `size*size*levels` záznamů s pevným krokem, prvních 7 bajtů jako v h3m (terén, sprite, řeka, sprite, cesta, sprite, zrcadlení) | odhad (v paměti je `H3MapItem` 38 B) |
-| Objekty | Zatím nečteme; berou se z původní `.h3m` mapy | — |
+| Dlaždice, objekty | ověřeno 2026-12-16, viz výše | — |
 
 ## Jak zkoumat
 
@@ -104,8 +143,10 @@ změní se souřadnice hrdiny → potvrdí offset a layout struktury.
 
 - [x] Potvrdit magii a hlavičku na skutečném savu — SoD (HD Edition) ověřeno; Complete a HotA zbývá
 - [x] Ověřit layout struktury hrdiny — viz výše; v savu je `x` dlaždice, na které hrdina stojí
-- [ ] Najít pole dlaždic a jeho krok
-- [ ] Najít seznam objektů (sebrané předměty, poražené příšery, vlajky dolů)
+- [x] Najít pole dlaždic — záznamy proměnné délky (2026-12-16)
+- [x] Najít seznam objektů a sebrané/poražené (2026-12-16); vlajky dolů zbývají (T19)
+- [ ] Význam 11 B stavu dlaždice a dvou bajtů v odkazu na objekt
+- [ ] Kampaň `kampan1.cgm`: pole hrdinů nenalezeno
 - [x] HotA: hlavička a pole hrdinů — zmapované výše a `h3save.ts` je čte (2026-12-15)
 - [ ] HotA: nové terény a objekty v savu, pole dlaždic, HotA mapy (`.h3m` verze 0x20)
 - [ ] Význam `1f 00 00 01` před velikostí mapy v HotA savu a `0xD7` na 0x50

@@ -60,22 +60,24 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   RoE/AB/SoD z GOG HotA a HD Edition projde striktně), T9 (`OBJECT_STATS.md`, pořadí 3D modelů v ROADMAP M3),
   T11 (terén, řeky, cesty sedí se hrou; bit 6 `mirror` = pobřeží), T12 (pozice a yaw ověřeny, sprite hrdiny
   podle třídy), T13.
+- 2026-12-16 — **M2: stačí jen save.** T14 (nástroje `inspect save`), T15 (rozdílové savy HD i HotA od uživatele),
+  T17 (dlaždice ze savu), T18 (objekty ze savu, náhodné už určené, sebrané/poražené zmizí), T20 (svět jen ze savu,
+  i kampaň `.cgm`). Ověřeno na 21 skutečných savech a v prohlížeči. Formát v `SAVEGAME_FORMAT.md`.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: pole hrdinů v savu (SoD i HotA).
+Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: hrdinové, dlaždice a objekty ze savu
+(SoD, HotA, kampaň), T14, T15 (A, B), T17, T18, T20. Zbývá T16 (hráči, datum, hráč na tahu), T19 (vlajky),
+T21, T22, T23 (posun `x` u příšer v HotA savu), T24.
 
 Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-0. Hned paralelně: **T14** (nástroje na průzkum savu, kdekoli), **T15** (rozdílové savy — udělá uživatel
-   na PC se hrou), **T21** (výběr hrdiny v UI).
-1. **„Stačí jen save“** (jde na obou PC, savy jsou v `local/reference`): najít v savu pole dlaždic, pak seznam
-   objektů, aby nebyla potřeba původní `.h3m` mapa. Dnes je mapa nutná — ze savu umíme jen hrdiny.
-   Seznam objektů zároveň vyřeší náhodná města (kreslí se jako obecný hrad) a sebrané objekty.
-2. **Výběr hrdiny ze savu na webu** (M2): popisky se třídou, seskupení podle hráče, výchozí hrdina hráče na tahu.
+0. **T16** (hráči, datum, hráč na tahu) a **T21** (výběr hrdiny v UI, výchozí hrdina hráče na tahu).
+1. **T19** vlajky dolů a měst (páry `p4`/`h4`), **T23** posun `x` u příšer v HotA savu (ověřit vizuálně).
+2. **T22** builder savu v `tests/builders.ts` (dnes je syntetický save přímo v `formats.test.ts`), pak **T24**.
 3. Souběžně lze začít **M3** (návrh 3D architektury, `docs/RENDER_3D.md`); pořadí modelů je v ROADMAP u M3.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),

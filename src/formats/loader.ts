@@ -36,9 +36,14 @@ export function mergeSaveWithMap(save: World, map: World): World {
   return {
     ...save,
     tiles: tilesFound || !sameSize ? save.tiles : map.tiles,
-    objects: sameSize ? map.objects : [],
+    objects: save.objects.length ? save.objects : sameSize ? map.objects : [],
     heroes: save.heroes.length ? save.heroes : map.heroes,
-    notes: [...notes, `Objekty převzaty z mapy "${map.name}" (${map.objects.length}).`],
+    notes: [
+      ...notes,
+      save.objects.length
+        ? `Mapa "${map.name}" není potřeba: terén i objekty jsou ze savu.`
+        : `Objekty převzaty z mapy "${map.name}" (${map.objects.length}).`,
+    ],
   };
 }
 

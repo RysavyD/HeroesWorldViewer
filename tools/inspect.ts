@@ -7,6 +7,7 @@
  *   npm run inspect -- templates <mapa>
  *   npm run inspect -- tiles <mapa> [--level 0] [--layer terrain|river|road|mirror]
  *   npm run inspect -- stats <složka> [--md docs/OBJECT_STATS.md] [--json …]
+ *   npm run inspect -- save map|diff|find|strings …                         (průzkum savu, T14)
  *
  * Exit code 1 when any file FAILs (or on bad usage).
  */
@@ -29,13 +30,18 @@ import {
   type LoadedFile,
   type TileLayer,
 } from './inspect/lib.ts';
+import { asciiStrings, diffBytes, findAll, formatChange, parseHex, saveSections, u16le } from './inspect/save.ts';
 
 const USAGE = `usage:
   npm run inspect -- <soubor|složka> [--strict] [--json out.json] [--dump out.bin] [--find text]
   npm run inspect -- objects <mapa> [--class N] [--near x,y,z,r] [--strict] [--json out.json]
   npm run inspect -- templates <mapa> [--strict]
   npm run inspect -- tiles <mapa> [--level 0] [--layer ${TILE_LAYERS.join('|')}]
-  npm run inspect -- stats <složka|soubor> [--md out.md] [--json out.json]`;
+  npm run inspect -- stats <složka|soubor> [--md out.md] [--json out.json]
+  npm run inspect -- save map <save>
+  npm run inspect -- save diff <save-a> <save-b> [--max 200]
+  npm run inspect -- save find <save> --hex "0c 00 41" | --u16 72 | --str AVCtowx0
+  npm run inspect -- save strings <save> [--min 4] [--grep re]`;
 
 const SUBCOMMANDS = ['objects', 'templates', 'tiles', 'stats'] as const;
 type Sub = (typeof SUBCOMMANDS)[number] | 'batch';
@@ -46,6 +52,61 @@ function die(msg: string): never {
 }
 
 const args = process.argv.slice(2);
+
+if (args[0] === 'save') {
+  process.exitCode = await saveCommand(args.slice(1));
+  process.exit();
+}
+
+async function readSave(path: string): Promise<Uint8Array> {
+  return (await maybeGunzip(new Uint8Array(readFileSync(path)))).data;
+}
+
+/** `inspect save …` — tools for reverse-engineering the savegame format (T14). */
+async function saveCommand(a: string[]): Promise<number> {
+  const [action, ...rest] = a;
+  const pos = rest.filter((x, i) => !x.startsWith('--') && !rest[i - 1]?.startsWith('--'));
+  const opt = (name: string) => {
+    const i = rest.indexOf(`--${name}`);
+    return i >= 0 ? rest[i + 1] : undefined;
+  };
+  const hex = (n: number) => `0x${n.toString(16)}`;
+  if (action === 'map' && pos.length === 1) {
+    for (const s of saveSections(await readSave(pos[0]))) {
+      console.log(`${hex(s.offset).padStart(9)}${s.end !== undefined ? `–${hex(s.end)}` : ''}  ${s.name}: ${s.info}`);
+    }
+    return 0;
+  }
+  if (action === 'diff' && pos.length === 2) {
+    const [da, db] = [await readSave(pos[0]), await readSave(pos[1])];
+    const changes = diffBytes(da, db);
+    const max = Number(opt('max') ?? 200);
+    console.log(`A ${da.length} B, B ${db.length} B, rozdílů ${changes.length}`);
+    for (const c of changes.slice(0, max)) console.log(formatChange(c, da, db));
+    if (changes.length > max) console.log(`… a dalších ${changes.length - max}`);
+    return 0;
+  }
+  if (action === 'find' && pos.length === 1) {
+    const data = await readSave(pos[0]);
+    const h = opt('hex');
+    const n = opt('u16');
+    const s = opt('str');
+    const pattern = h ? parseHex(h) : n ? u16le(Number(n)) : s ? new TextEncoder().encode(s) : undefined;
+    if (!pattern) die(USAGE);
+    const hits = findAll(data, pattern);
+    console.log(`${hits.length} výskytů${hits.length >= 1000 ? ' (zkráceno)' : ''}`);
+    console.log(hits.map(hex).join(' '));
+    return 0;
+  }
+  if (action === 'strings' && pos.length === 1) {
+    const re = opt('grep') ? new RegExp(opt('grep')!, 'i') : undefined;
+    for (const s of asciiStrings(await readSave(pos[0]), Number(opt('min') ?? 4))) {
+      if (!re || re.test(s.text)) console.log(`${hex(s.offset).padStart(9)}  ${s.text}`);
+    }
+    return 0;
+  }
+  die(USAGE);
+}
 const sub: Sub = (SUBCOMMANDS as readonly string[]).includes(args[0]) ? (args.shift() as Sub) : 'batch';
 const target = args.shift();
 if (!target || target.startsWith('--')) die(USAGE);

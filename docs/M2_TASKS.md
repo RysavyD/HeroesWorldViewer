@@ -68,7 +68,9 @@ Hned paralelně: **T14, T15, T21**. Pak T16 → T17 a T18 (lze souběžně) → 
 
 ---
 
-## T14 — Nástroje na průzkum savu
+## ✅ T14 — Nástroje na průzkum savu
+
+**Stav 2026-12-16:** hotovo, `npm run inspect -- save map|diff|find|strings`, testy `tests/inspect-save.test.ts`.
 
 Rozšířit `tools/inspect` o podpříkaz `save` (logika v `tools/inspect/save.ts`, čisté funkce, test):
 
@@ -85,7 +87,9 @@ npm run inspect -- save strings <save> [--min 4]   # řetězce s offsety (jména
 **Hotovo, když:** nad `save-1` a `save-2` vypíše mapu sekcí, kterou už známe (hlavička, hrdinové, oblast
 šablon), a `diff` na dvou syntetických savech najde vložení i změnu.
 
-## T15 — Sada referenčních savů (člověk na PC se hrou)
+## ✅ T15 — Sada referenčních savů (člověk na PC se hrou)
+
+**Stav 2026-12-16:** části A a B hotové (`t15/hd/p1a`–`p5`, `t15/hota/h1a`–`h5` se snímky), `pod`, `hmap` a C zbývají.
 
 Rozdílové savy: stejná hra, uložit, udělat **jednu** akci, uložit znovu. Ke každému savu „b“ snímek obrazovky
 (PrtScn, uložit jako PNG se stejným jménem). Názvy savů jsou krátké, aby se vešly do okna hry.
@@ -134,7 +138,9 @@ Dva savy kampaně už jsou: `kampan_start.cgm` a `kampan1.cgm` z HD Edition jsem
 
 **Hotovo, když:** `SAVEGAME_FORMAT.md` má tabulku sekcí pro SoD i HotA save a `inspect save map` ji vypíše.
 
-## T17 — Pole dlaždic
+## ✅ T17 — Pole dlaždic
+
+**Stav 2026-12-16:** hotovo, záznamy proměnné délky (`SAVEGAME_FORMAT.md`), 100 % shoda na SoD i HotA. Podzemí ověřeno na `p*` (72×72×2).
 
 - Hledat terén z původní mapy (máme ji k oběma savům) s volnějšími hypotézami (viz Shrnutí): jiné pořadí
   polí v záznamu, `u16`/`u32` místo `u8`, sloupce místo řádků, vrstvy odděleně, záznam 38 B (`H3MapItem`).
@@ -143,7 +149,9 @@ Dva savy kampaně už jsou: `kampan_start.cgm` a `kampan1.cgm` z HD Edition jsem
 
 **Hotovo, když:** terén ze savu se na obou referenčních savech shoduje s mapou na 100 % dlaždic.
 
-## T18 — Seznam objektů
+## ✅ T18 — Seznam objektů
+
+**Stav 2026-12-16:** hotovo, `findSaveMap()` v `h3save.ts`; náhodné objekty jsou v savu určené, sebrané a poražené se vynechají (část T19).
 
 - Rozluštit záznam objektu v oblasti šablon: `u16` délka + DEF, masky, třída, podtyp, … a hlavně **pozice**
   (x, y, z). Ověřit proti objektům z původní mapy (stejné šablony na stejných dlaždicích).
@@ -161,7 +169,9 @@ dlaždicích, rozdíly vysvětlené), náhodná města mají určený typ.
 
 **Hotovo, když:** sebraný zdroj a poražená příšera ze savu zmizí, vlastník dolu odpovídá hře.
 
-## T20 — „Stačí jen save“
+## ✅ T20 — „Stačí jen save“
+
+**Stav 2026-12-16:** hotovo, save má přednost před mapou, `.cgm` se načte; ověřeno v prohlížeči jen se `save-1`. Lokální test `tests/local/saves.test.ts`.
 
 - `loadWorldFile` u savu: když najde dlaždice i objekty, vrátí celý svět bez mapy; jinak jako dnes
   doplní z mapy a do poznámek napíše, co odkud je.

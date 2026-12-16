@@ -1,5 +1,6 @@
 import { BinReader, decodeText } from './binreader.ts';
-import type { Hero, Tile, World } from '../model/world.ts';
+import type { Hero, MapObject, ObjectTemplate, Tile, World } from '../model/world.ts';
+import { OBJ } from '../model/h3objects.ts';
 
 /**
  * Heroes III savegame (.GM1, .GM2-8, .CGM) reader — EXPERIMENTAL / HEURISTIC.
@@ -48,14 +49,16 @@ export const HERO_ARMY_TYPES_OFFSET = HERO_LAYOUTS.SoD.armyTypes;
 export const HERO_ARMY_COUNTS_OFFSET = HERO_LAYOUTS.SoD.armyCounts;
 export const HERO_COUNT = HERO_LAYOUTS.SoD.maxHeroes;
 const VALID_SIZES = [36, 72, 108, 144, 180, 216, 252];
-const TILE_STRIDES = [7, 8, 12, 14, 16, 20, 38];
 
 export interface SaveScanResult {
   magic: string;
   size?: number;
   levels?: number;
   tileOffset?: number;
-  tileStride?: number;
+  /** Start of the template list = end of the tile records. */
+  templatesOffset?: number;
+  /** Objects on the map read from the save (removed ones excluded). */
+  objects?: number;
   heroArrayOffset?: number;
   /** Which hero record layout matched (tells SoD and HotA saves apart). */
   heroLayout?: HeroLayout['game'];
@@ -69,7 +72,8 @@ export function saveMagic(data: Uint8Array): string {
 }
 
 export function looksLikeSave(data: Uint8Array): boolean {
-  return saveMagic(data).startsWith('H3SVG');
+  const m = saveMagic(data);
+  return m.startsWith('H3SVG') || m.startsWith('H3SVC'); // H3SVC = campaign save (.cgm)
 }
 
 function isNameByte(c: number): boolean {
@@ -155,66 +159,139 @@ export function findHeroArray(
   return { offset: best.offset, heroes, layout: L, records: best.count, unowned };
 }
 
-function tileOk(data: Uint8Array, o: number): boolean {
-  return data[o] <= 9 && data[o + 1] < 80 && data[o + 2] <= 4 && data[o + 4] <= 3 && data[o + 6] < 64;
+/** Tile record in a save: 7 bytes as in h3m, then 11 B of game state, u32 entry count at +18, 4 B per entry. */
+export const SAVE_TILE_FIXED = 22;
+/** Template record in a save after its u16-prefixed name: w, h, 4 masks × 6 B, u16 class, u32 subtype, u8 flat. */
+export const SAVE_TEMPLATE_BODY = 33;
+
+function saveTileOk(data: Uint8Array, o: number): number {
+  if (o + SAVE_TILE_FIXED > data.length) return -1;
+  // HotA adds terrains (highlands, wasteland) after rock
+  if (data[o] > 11 || data[o + 1] >= 80 || data[o + 2] > 4 || data[o + 4] > 3) return -1;
+  const n = data[o + 18] | (data[o + 19] << 8) | (data[o + 20] << 16) | (data[o + 21] << 24);
+  return n >= 0 && n <= 64 ? n : -1;
+}
+
+/** Walks `count` variable-length tile records from `off`; end offset, or undefined when a record is implausible. */
+function walkSaveTiles(data: Uint8Array, off: number, count: number): number | undefined {
+  let o = off;
+  for (let i = 0; i < count; i++) {
+    const n = saveTileOk(data, o);
+    if (n < 0) return undefined;
+    o += SAVE_TILE_FIXED + 4 * n;
+  }
+  return o;
+}
+
+/** u32 count, then the first template: u16 name length and an ASCII name ending in ".def". */
+function isTemplateListAt(data: Uint8Array, o: number): boolean {
+  if (o + 6 > data.length) return false;
+  const n = data[o] | (data[o + 1] << 8) | (data[o + 2] << 16) | (data[o + 3] << 24);
+  const len = data[o + 4] | (data[o + 5] << 8);
+  if (n <= 0 || n > 100000 || len < 5 || len > 14 || o + 6 + len > data.length) return false;
+  const name = String.fromCharCode(...data.subarray(o + 6, o + 6 + len));
+  return /^[\x21-\x7e]+\.def$/i.test(name);
+}
+
+export interface SaveMapData {
+  tilesOffset: number;
+  templatesOffset: number;
+  templates: number;
+  /** Start of the object list (u32 count, then 5 B per object) and the offset just after it. */
+  objectsOffset: number;
+  endOffset: number;
+  /** All objects in the save's list, including removed ones and heroes. */
+  objectRecords: number;
+  tiles: Tile[][];
+  objects: MapObject[];
+  /** Objects in the save's list that no tile refers to any more (picked up, defeated…), left out. */
+  removed: number;
 }
 
 /**
- * Finds the tile array for a given size/levels/stride. Requires every tile to pass the range check
- * and the terrain to be not completely uniform garbage (zero-filled memory also passes the check).
+ * Terrain and objects stored in the save (verified 2026-12-16 on HD Edition and HotA saves, see
+ * docs/SAVEGAME_FORMAT.md): `size²·levels` variable-length tile records, directly followed by the
+ * template list and the object list (x, y, z, u16 template index). An object is on the map while
+ * some tile lists it; boats are kept regardless (no tile lists them).
  */
-export function findTiles(
-  data: Uint8Array,
-  size: number,
-  levels: number,
-  stride: number,
-  from = 0,
-): number | undefined {
+export function findSaveMap(data: Uint8Array, size: number, levels: number, from = 0): SaveMapData | undefined {
   const count = size * size * levels;
-  const span = count * stride;
-  for (let off = from; off + span <= data.length; off++) {
-    if (!tileOk(data, off)) continue;
-    // sample check first (fast reject), then full check
-    let ok = true;
-    for (let s = 1; s < 64 && ok; s++) ok = tileOk(data, off + Math.floor((count * s) / 64) * stride);
-    if (!ok) continue;
-    let distinctFrames = 0;
-    const seen = new Set<number>();
-    for (let i = 0; i < count; i++) {
-      const o = off + i * stride;
-      if (!tileOk(data, o)) {
-        ok = false;
-        break;
-      }
-      if (seen.size < 8 && !seen.has(data[o + 1])) {
-        seen.add(data[o + 1]);
-        distinctFrames++;
-      }
+  const limit = Math.min(data.length, from + 0x20000);
+  for (let off = from; off < limit; off++) {
+    if (saveTileOk(data, off) < 0) continue;
+    const end = walkSaveTiles(data, off, count);
+    if (end === undefined || !isTemplateListAt(data, end)) continue;
+    try {
+      return readSaveMap(data, off, end, size, levels);
+    } catch {
+      continue;
     }
-    if (ok && distinctFrames >= 4) return off;
   }
   return undefined;
 }
 
-function readTiles(data: Uint8Array, off: number, size: number, levels: number, stride: number): Tile[][] {
-  const out: Tile[][] = [];
+function readSaveMap(data: Uint8Array, tilesOffset: number, templatesOffset: number, size: number, levels: number): SaveMapData {
+  const r = new BinReader(data, tilesOffset);
+  const tiles: Tile[][] = [];
+  const referenced = new Set<number>();
   for (let z = 0; z < levels; z++) {
     const level: Tile[] = [];
     for (let i = 0; i < size * size; i++) {
-      const o = off + (z * size * size + i) * stride;
-      level.push({
-        terrain: data[o],
-        terrainFrame: data[o + 1],
-        river: data[o + 2],
-        riverFrame: data[o + 3],
-        road: data[o + 4],
-        roadFrame: data[o + 5],
-        mirror: data[o + 6],
-      });
+      const t = r.bytes(7);
+      level.push({ terrain: t[0], terrainFrame: t[1], river: t[2], riverFrame: t[3], road: t[4], roadFrame: t[5], mirror: t[6] });
+      r.skip(11);
+      const n = r.u32();
+      for (let e = 0; e < n; e++) {
+        referenced.add(r.u16());
+        r.skip(2);
+      }
     }
-    out.push(level);
+    tiles.push(level);
   }
-  return out;
+
+  const templates: ObjectTemplate[] = [];
+  const nTemplates = r.u32();
+  for (let i = 0; i < nTemplates; i++) {
+    const defName = decodeText(r.bytes(r.u16()));
+    const body = r.bytes(SAVE_TEMPLATE_BODY);
+    templates.push({
+      defName,
+      passable: body.slice(8, 14),
+      visitable: body.slice(20, 26),
+      objClass: body[26] | (body[27] << 8),
+      objSubclass: (body[28] | (body[29] << 8) | (body[30] << 16) | (body[31] << 24)) >>> 0,
+      printPriority: body[32],
+    });
+  }
+
+  const objects: MapObject[] = [];
+  const objectsOffset = r.pos;
+  const nObjects = r.u32();
+  let removed = 0;
+  for (let i = 0; i < nObjects; i++) {
+    const x = r.u8();
+    const y = r.u8();
+    const z = r.u8();
+    const template = templates[r.u16()];
+    if (!template) throw new Error(`objekt ${i}: neplatná šablona`);
+    if (template.objClass === OBJ.HERO || template.objClass === OBJ.RANDOM_HERO) continue; // heroes come from the hero array
+    if (!referenced.has(i) && template.objClass !== OBJ.BOAT) {
+      removed++;
+      continue;
+    }
+    objects.push({ x, y, z, template });
+  }
+  return {
+    tilesOffset,
+    templatesOffset,
+    templates: nTemplates,
+    objectsOffset,
+    endOffset: r.pos,
+    objectRecords: nObjects,
+    tiles,
+    objects,
+    removed,
+  };
 }
 
 /**
@@ -286,21 +363,24 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
   }
 
   let tiles: Tile[][] | undefined;
-  outer: for (const c of candidates) {
-    for (const stride of TILE_STRIDES) {
-      const off = findTiles(data, c.size, c.levels, stride, header?.offset ?? 0);
-      if (off !== undefined) {
-        scan.size = c.size;
-        scan.levels = c.levels;
-        scan.tileOffset = off;
-        scan.tileStride = stride;
-        tiles = readTiles(data, off, c.size, c.levels, stride);
-        notes.push(`Dlaždice nalezeny na 0x${off.toString(16)} (krok ${stride} B).`);
-        break outer;
-      }
-    }
+  let objects: MapObject[] = [];
+  for (const c of candidates) {
+    const map = findSaveMap(data, c.size, c.levels, header?.offset ?? 0);
+    if (!map) continue;
+    scan.size = c.size;
+    scan.levels = c.levels;
+    scan.tileOffset = map.tilesOffset;
+    scan.templatesOffset = map.templatesOffset;
+    scan.objects = map.objects.length;
+    tiles = map.tiles;
+    objects = map.objects;
+    notes.push(
+      `Dlaždice nalezeny na 0x${map.tilesOffset.toString(16)}, objekty ze savu: ${map.objects.length}` +
+        (map.removed ? ` (${map.removed} sebraných/poražených vynecháno).` : '.'),
+    );
+    break;
   }
-  if (!tiles) notes.push('Pole dlaždic v savu zatím neumíme najít — terén se vezme z původní .h3m mapy, pokud ji načteš.');
+  if (!tiles) notes.push('Dlaždice a objekty v savu nenalezeny — terén a objekty se vezmou z původní .h3m mapy, pokud ji načteš.');
 
   const heroArr = findHeroArray(data, scan.size);
   if (heroArr) {
@@ -325,7 +405,7 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
     size,
     levels,
     tiles: tiles ?? emptyTiles(size, levels),
-    objects: [],
+    objects,
     heroes: scan.heroes,
     notes,
   };

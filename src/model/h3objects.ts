@@ -34,6 +34,7 @@ export interface ObjectClassInfo {
 /** Object class ids used by the parser and the renderer (subset of VCMI `Obj`). */
 export const OBJ = {
   ARTIFACT: 5,
+  BOAT: 8,
   PANDORAS_BOX: 6,
   CREATURE_GENERATOR1: 17,
   CREATURE_GENERATOR2: 18,
