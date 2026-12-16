@@ -66,6 +66,8 @@ const REFERENCE_DEFS: Record<string, string[]> = {
   'building.mine': ['AVMgorf0', 'AVMsawd0', 'AVMalch0', 'AVMordr0', 'AVMcrdr0', 'AVMgems0', 'AVMsulf0'],
   'building.dwelling': ['AVGgobl0', 'AVGorcg0', 'AVGfire0'],
   'building.town': ['AVCdung0', 'AVCrand0'],
+  'creature.hero': ['AH00_', 'AH01_'],
+  'creature.monster': ['AvWPike', 'AvWGrif', 'AVWdrag0', 'AVWcent0', 'AVWbkni0', 'AvWHydr', 'AVWelme0'],
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;

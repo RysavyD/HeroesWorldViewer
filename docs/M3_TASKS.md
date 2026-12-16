@@ -395,6 +395,15 @@ ověřené v prohlížeči: stojí na stopě 5×3, brána na ose vstupu, červen
 
 **Hotovo, když:** zkušební modely jsou v galerii a rozhodnutí je zapsané; vybraná varianta je ve scéně aspoň pro hrdinu.
 
+**Stav 2026-12-16:** zkušební modely hotové, **čeká na hodnocení v galerii a rozhodnutí uživatele**. `creatures.ts`:
+`creature.hero` (kůň z elipsoidů a trubek, jezdec v brnění s kopím, štítem a přilbou u tříd síly, v plášti s kloboukem a holí
+u tříd magie — sudá / lichá třída; plášť, čabraka a korouhev v barvě vlastníka přes materiál `flag`) nahrazuje ve 3D scéně
+válce u ostatních hrdinů (natočené bokem k divákovi). `creature.monster`: tvar podle id bytosti (`creatureLook`): postava
+(zbraň, štít, přilba nebo rohy podle frakce), postava s křídly (andělé, chrliči, harpyje), čtyřnožec (křídla blanitá / opeřená,
+roh jednorožce, 5 hlav hydry), jezdec (kavalír, černý rytíř, vlčí jezdec, kentaur), plovoucí elementál / pozorovatel;
+materiál podle frakce (`skin`, `hide*`, `scales`, `bone`, `cloth`, `membrane`, `feathers`). Náhodné příšery (71–75,
+162–164) vyberou bytost ze seedu. Pokrytí: Viking 81,6 %, 207 map 83,6 %.
+
 ## T42 — Krajinné zvláštnosti
 
 - Kráter, lávový proud, sopka, útesy a řasy ve vodě, kaktusy, duny. Některé jsou spíš úprava terénu

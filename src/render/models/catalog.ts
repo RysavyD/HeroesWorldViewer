@@ -59,6 +59,8 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'building.mine': 'building',
   'building.dwelling': 'building',
   'building.town': 'building',
+  'creature.hero': 'creature',
+  'creature.monster': 'creature',
 };
 
 export function isAvailable(generator: string): boolean {
@@ -123,15 +125,15 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   98: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
   77: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
   // 9. monsters (T41)
-  54: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  71: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  72: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  73: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  74: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  75: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  162: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  163: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
-  164: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
+  54: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], subclassParam: 'creature' }),
+  71: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
+  72: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
+  73: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
+  74: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
+  75: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
+  162: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
+  163: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
+  164: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
   // 10.–12. landscape features (T42)
   118: e('feature.crater', 'single', 0.3, { rotation: 'random' }),
   127: e('feature.lava-flow', 'single', 0.2, { rotation: 'fixed' }),

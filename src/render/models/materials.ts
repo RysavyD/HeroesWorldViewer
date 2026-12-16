@@ -76,6 +76,16 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   'water-still': { color: '#2a5a80', roughness: 0.08, metalness: 0.2 },
   flag: { color: '#d8d8d8', roughness: 0.9, doubleSide: true },
   placeholder: { color: '#b0a890', roughness: 1 },
+  // T41 creatures: neutral grain tinted per material (skin, hides, bone, cloth), scales, wing membranes
+  skin: { color: '#d8a47e', roughness: 0.8, texture: 'plaster', scale: 2, tinted: true },
+  hide: { color: '#8a5a36', roughness: 0.9, texture: 'plaster', scale: 2.5, tinted: true },
+  'hide-light': { color: '#d6ccb8', roughness: 0.9, texture: 'plaster', scale: 2.5, tinted: true },
+  'hide-dark': { color: '#3e3634', roughness: 0.85, texture: 'plaster', scale: 2.5, tinted: true },
+  scales: { color: '#4f8a40', roughness: 0.5, flatShading: true, texture: 'facets', scale: 4, tinted: true },
+  bone: { color: '#e4dcc4', roughness: 0.7, texture: 'plaster', scale: 2, tinted: true },
+  cloth: { color: '#8a3a30', roughness: 0.95, texture: 'plaster', scale: 3, tinted: true },
+  membrane: { color: '#6a3a34', roughness: 0.8, doubleSide: true },
+  feathers: { color: '#ece6d6', roughness: 0.9, doubleSide: true },
 };
 
 export const MATERIAL_KEYS = Object.keys(MATERIALS) as MaterialKey[];

@@ -16,6 +16,15 @@ export type ModelCategory = 'rock' | 'tree' | 'vegetation' | 'resource' | 'build
 
 /** Key into the material library (T34). Keep the list short: shared materials keep draw calls low. */
 export type MaterialKey =
+  | 'skin'
+  | 'hide'
+  | 'hide-light'
+  | 'hide-dark'
+  | 'scales'
+  | 'bone'
+  | 'cloth'
+  | 'membrane'
+  | 'feathers'
   | 'stone'
   | 'stone-dark'
   | 'stone-rust'

@@ -9,7 +9,7 @@ import { objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import { ModelCache, modelKey, variantIndex } from '../models/cache.ts';
 import { catalogEntry, generatorCategory, isAvailable, pieceParams, type CatalogEntry, type FootprintParams } from '../models/catalog.ts';
 import { MaterialLibrary } from '../models/materials.ts';
-import { placeObject, type Piece } from '../models/placement.ts';
+import { facing, placeObject, type Piece } from '../models/placement.ts';
 import { loadGenerators } from '../models/registry.ts';
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { SKY, Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
@@ -157,7 +157,9 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     return { o, entry, pieces: placeObject(o, entry, { viewer, clearance: 0.6, heightAt: ctx.heightAt }) };
   });
 
+  const heroes = otherHeroes(ctx);
   const categories = placed.map((p) => generatorCategory(p.entry.generator)).filter((c): c is ModelCategory => !!c);
+  if (heroes.length) categories.push('creature');
   const gens = await loadGenerators(categories);
 
   const batches = new Map<string, Batch>();
@@ -193,6 +195,25 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
       }
     }
   }
+  // other heroes on horseback (T41): the owner's colour on cloak, saddle cloth and banner; side view to the viewer
+  const heroGen: ModelGenerator<FootprintParams & { magic: number }> | undefined = gens.get('creature.hero');
+  for (const h of heroes) {
+    const x = h.x + 0.5, z = h.y + 0.5;
+    if (!heroGen) break;
+    const detail: DetailLevel = Math.hypot(x - ctx.cx, z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
+    const params = { ...heroGen.defaults, magic: (h.heroClass ?? 0) % 2 };
+    const v = variantIndex((h.heroType ?? 0) * 7 + h.x * 31 + h.y);
+    const mctx = { detail };
+    const model = models.get(heroGen, params, v, mctx);
+    const base = modelKey(heroGen, params, v, mctx);
+    const rot = facing(ctx.cx - x, ctx.cz - z) + Math.PI / 2;
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, ctx.heightAt(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1));
+    const colour = PLAYER_COLORS[h.owner] ?? NEUTRAL_FLAG;
+    model.parts.forEach((part, i) => {
+      const tint = part.material === 'flag' ? colour : undefined;
+      add(`${base}|${i}|${tint ?? ''}`, part.geometry, materials.get(part.material, tint), m);
+    });
+  }
   for (const b of batches.values()) {
     const mesh = d.add(new THREE.InstancedMesh(b.geometry, b.material, b.matrices.length));
     b.matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
@@ -200,14 +221,5 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     group.add(mesh);
   }
 
-  const heroes = otherHeroes(ctx);
-  if (heroes.length) {
-    const body = d.add(new THREE.CylinderGeometry(0.22, 0.3, 1.3, 10).translate(0, 0.65, 0));
-    for (const h of heroes) {
-      const mesh = new THREE.Mesh(body, materials.get('placeholder', PLAYER_COLORS[h.owner] ?? '#cccccc'));
-      mesh.position.set(h.x + 0.5, ctx.heightAt(h.x + 0.5, h.y + 0.5), h.y + 0.5);
-      group.add(mesh);
-    }
-  }
   return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders } };
 };

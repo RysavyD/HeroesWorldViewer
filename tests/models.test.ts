@@ -7,6 +7,7 @@ import { broadleaf, conifer, swamp } from '../src/render/models/trees.ts';
 import { deadTree, flowers, log, mandrake, mound, mushrooms, shrub, stump } from '../src/render/models/vegetation.ts';
 import { campfire, chest, flotsam, pile, RESOURCE_KINDS } from '../src/render/models/resources.ts';
 import { dwelling, mine, PASSAGE, town, type BuildingParams } from '../src/render/models/buildings.ts';
+import { creatureLook, hero, monster } from '../src/render/models/creatures.ts';
 import { TRIANGLE_BUDGET, triangleCount, type ModelGenerator, type ModelParts } from '../src/render/models/types.ts';
 
 function positions(m: ModelParts): number[] {
@@ -178,6 +179,32 @@ describe('buildings keep the entrance passable (hero standing on the visitable t
       }
     });
   }
+});
+
+// T41: heroes (might / magic) and monsters of every shape: biped, winged biped, beast, winged beast, hydra, rider,
+// centaur, floating blob, big and small ones, random (−1)
+checkGenerator(hero);
+checkGenerator(hero, { ...hero.defaults, magic: 1 });
+for (const creature of [-1, 0, 12, 4, 26, 110, 10, 14, 86, 74, 40, 28, 22]) checkGenerator(monster, { ...monster.defaults, creature });
+
+describe('creatures', () => {
+  it('the look follows the creature id: shape per kind, wings on flyers', () => {
+    expect(creatureLook(0).shape).toBe('biped');
+    expect(creatureLook(26)).toMatchObject({ shape: 'beast', wings: 'membrane' });
+    expect(creatureLook(10).shape).toBe('rider');
+    expect(creatureLook(74).shape).toBe('blob');
+    expect(creatureLook(12).wings).toBe('feathers');
+    expect(creatureLook(0).wings).toBeUndefined();
+  });
+  it('different creatures differ in shape, the hero carries the owner colour', () => {
+    const tri = (creature: number) => triangleCount(monster.build({ ...monster.defaults, creature }, createRng(1), { detail: 'high' }));
+    expect(new Set([0, 26, 10, 74, 110].map(tri)).size).toBe(5);
+    const h = hero.build(hero.defaults, createRng(1), { detail: 'high' });
+    expect(h.parts.map((p) => p.material)).toContain('flag');
+    const mages = hero.build({ ...hero.defaults, magic: 1 }, createRng(1), { detail: 'high' }).parts.map((p) => p.material);
+    expect(mages).toContain('crystal'); // staff
+    expect(h.parts.map((p) => p.material)).not.toContain('crystal');
+  });
 });
 
 describe('resource.pile', () => {

@@ -105,6 +105,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T40 hotové:** modely schválené uživatelem v galerii (2026-12-16); doly podle podtypu, obydlí bytostí a obecné město (`buildings.ts`),
   průchod u vstupu (`gate` z placementu, test výhledu z oka hrdiny), vlajka v barvě vlastníka. Ivorovo město [8, 68] stojí na stopě
   s bránou na vstupu. Pokrytí: Viking 78,9 %, 207 map 80,0 %.
+- 2026-12-16 — **T41 zkušební modely:** hrdina na koni (`creature.hero`, barva vlastníka na plášti, čabrace a korouhvi; ve scéně místo
+  válců) a příšera (`creature.monster`, tvar a materiál podle id bytosti). Čeká na hodnocení v galerii a rozhodnutí
+  „procedurální postavy, nebo AI text→3D (GLB)“. Pokrytí: Viking 81,6 %, 207 map 83,6 %.
 
 ## Další kroky
 
@@ -115,8 +118,7 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. Další: **T41** (hrdina na koni, příšera —
-   nejčastější objekt bez modelu), **T42** (krajinné prvky), **T43** (výkon, skutečné FPS); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
+1. Nejdřív zhodnotit zkušební bytosti T41 v galerii a zapsat rozhodnutí do ROADMAP. Další: **T42** (krajinné prvky), **T43** (výkon, skutečné FPS); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
    `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
 2. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek,
    bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).
