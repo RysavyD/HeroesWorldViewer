@@ -110,18 +110,20 @@ v `SAVEGAME_FORMAT.md` pro Complete jsou uzavřené.
 
 Cíl: místo plochých kulis stojí hrdina v 3D krajině s 3D objekty. Ještě ne „krásné“, ale prostorově správné.
 
-- [ ] Návrh 3D architektury (`docs/RENDER_3D.md`): měřítko (1 dlaždice = ? m), výška oka, LOD/instancing, rozpočet výkonu
-- [ ] 3D terén: výšková mapa odvozená z typu terénu a objektů (hory/kopce → reliéf, voda → hladina níž), plynulé přechody mezi terény
-- [ ] Voda jako samostatný povrch (odraz, vlnky), řeky a cesty jako zahloubené/vydlážděné pásy v terénu
-- [ ] Rozhraní generátoru modelu: `(params, seed) → Object3D` + metadata (stopa v dlaždicích, výška, kategorie)
-- [ ] Katalog „typ/podtyp objektu → generátor + parametry + měřítko + natočení“, lazy načítání po kategoriích
+Rozpad na tasky T25–T45: [M3_TASKS.md](M3_TASKS.md) (2026-12-16).
+
+- [ ] Návrh 3D architektury (`docs/RENDER_3D.md`): měřítko (1 dlaždice = ? m), výška oka, LOD/instancing, rozpočet výkonu — T25
+- [ ] 3D terén: výšková mapa odvozená z typu terénu a objektů (hory/kopce → reliéf, voda → hladina níž), plynulé přechody mezi terény — T31, T32
+- [ ] Voda jako samostatný povrch (odraz, vlnky), řeky a cesty jako zahloubené/vydlážděné pásy v terénu — T33
+- [ ] Rozhraní generátoru modelu: `(params, seed) → Object3D` + metadata (stopa v dlaždicích, výška, kategorie) — T27
+- [ ] Katalog „typ/podtyp objektu → generátor + parametry + měřítko + natočení“, lazy načítání po kategoriích — T28
 - [ ] Galerie modelů (dev stránka `/gallery.html`): všechny modely vedle sebe, otáčení, přepínání seedu,
-      srovnání se spritem ze hry (pokud jsou načtené LOD) — slouží ke schvalování modelů
-- [ ] Procedurální materiály: kůra, listí, kámen, dřevo, omítka, střešní tašky, kov
-- [ ] Rozmístění modelu podle masky obsazení dlaždic (víc dlaždic = větší model / skupina modelů)
-- [ ] Záloha: objekt bez modelu → neutrální placeholder (nebo billboard ze spritu, je-li načtený LOD)
+      srovnání se spritem ze hry (pokud jsou načtené LOD) — slouží ke schvalování modelů — T35
+- [ ] Procedurální materiály: kůra, listí, kámen, dřevo, omítka, střešní tašky, kov — T34
+- [ ] Rozmístění modelu podle masky obsazení dlaždic (víc dlaždic = větší model / skupina modelů) — T29
+- [ ] Záloha: objekt bez modelu → neutrální placeholder (nebo billboard ze spritu, je-li načtený LOD) — T30
 - [ ] První sada modelů pro nejčastější objekty dle statistiky z M1: stromy, hory/skály, zdroje, doly,
-      města, hrdina na koni, příšery (obecná postava)
+      města, hrdina na koni, příšery (obecná postava) — T36–T42
   Pořadí generátorů podle `docs/OBJECT_STATS.md` (207 map RoE/AB/SoD, 485 774 objektů; T9).
   Procenta = podíl všech objektů, v závorce kumulativně:
   1. hory a skály (134, 147, 136, 210) — 19,3 % (19,3 %)
@@ -146,8 +148,8 @@ Cíl: místo plochých kulis stojí hrdina v 3D krajině s 3D objekty. Ještě n
   20. loď, brány a ostatní navštěvovatelné objekty — zbytek
 
   Prvních 8 skupin pokryje ~76 % objektů, což stačí na cíl „70 % objektů v dohledu“.
-- [ ] `docs/ASSETS.md`: seznam generátorů a případných externích assetů (zdroj, licence)
-- [ ] Přepínač „klasický 2D vzhled“ zachovat funkční (nízká priorita)
+- [ ] `docs/ASSETS.md`: seznam generátorů a případných externích assetů (zdroj, licence) — T27, T45
+- [ ] Přepínač „klasický 2D vzhled“ zachovat funkční (nízká priorita) — T26, T44
 
 **Hotovo, když:** na referenční mapě má 3D model aspoň 70 % objektů v dohledu (dle statistiky četnosti),
 modely první sady jsou schválené v galerii, terén má reliéf a vodu, výkon je ≥ 30 FPS na běžném notebooku,

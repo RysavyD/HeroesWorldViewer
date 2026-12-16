@@ -1,0 +1,320 @@
+# M3 — rozpad na tasky pro vývojáře
+
+Analýza a návrh: 2026-12-16. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m3--3d-svět-základ).
+Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
+Číslování navazuje na M2 (T14–T24).
+
+## Shrnutí analýzy
+
+**Co už máme:**
+
+- `src/render/panorama.ts` (~300 řádků): jedna třída `PanoramaView` dělá všechno — kameru, ovládání, oblohu,
+  mlhu, zem jako jednu rovinu s canvas texturou (`paintGround` z `ground.ts`), objekty a hrdiny jako válcové
+  billboardy (`MeshBasicMaterial`, bez světel) a export equirectangular přes `CubeCamera`.
+- Model světa je hotový a ověřený: `World.tiles` (terén, řeky, cesty, zrcadlení), `World.objects` se šablonou
+  (třída, podtyp, DEF, masky), `templateTiles()` jako jediné API pro masky obsazení (T4), `owner` u dolů a měst.
+- Katalog tříd `src/model/h3objects.ts` (kategorie `tree`, `mountain`, `terrain-decor`, `resource`, `monster`…),
+  `isFlatClass` / `isHiddenClass`. Pořadí modelů podle četnosti je v ROADMAP M3 (z `docs/OBJECT_STATS.md`).
+- Three.js 0.187, Vite 8 s více vstupy (`index.html`, `roadmap.html`) — galerie bude třetí vstup.
+- Na PC `C:\Dusan` jsou mapy (`local/maps`, 276), obě referenční sady a `local/gogdata/H3SPRITE_HD.LOD`,
+  takže srovnání se spritem v galerii i ověření na referenčních mapách jde dělat tady.
+
+**Co chybí:** jakákoli 3D geometrie kromě roviny, světla a stínované materiály, výška terénu (`heightAt`),
+rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontrola velikosti bundlu.
+
+- 🧪 = jen syntetická data / kód, kdekoli
+- 🗺️ = potřebuje mapy nebo savy z `local/` (obě PC)
+- 🖼️ = potřebuje LOD se sprity (`C:\Dusan` má `H3SPRITE_HD.LOD`, `C:\Prace` celou hru)
+- 👤 = rozhoduje nebo kontroluje člověk (schválení modelů v galerii, FPS na notebooku)
+
+**Rizika:**
+
+1. **Kvalita procedurálních modelů** je nejistá hlavně u bytostí (otevřená otázka v ROADMAP). Proto má T41
+   jen 2–3 zkušební modely a končí rozhodnutím, ne sadou.
+2. **Měřítko.** HoMM3 nemá realistické proporce (hrad zabírá ~6×4 dlaždic, strom 1–2 dlaždice, hrdina na koni
+   ~1 dlaždici). Realistické metry by rozbily rozmístění podle masek, herní proporce zase „realistický vzhled“.
+   Rozhoduje T25 (doporučení níže), bez toho nejde dělat modely.
+3. **Výkon.** Dohled 24 dlaždic = ~2 400 dlaždic a stovky objektů; bez instancingu a sdílené geometrie
+   nebude 30 FPS na integrované grafice. Rozpočet se stanoví v T25 a měří od T26 (FPS overlay), ne až na konci.
+4. **Hory jako model vs. reliéf.** Hory a skály jsou 19 % objektů a velké (až 4×3 dlaždice). Čistě model
+   na rovné zemi bude vypadat jako kulisa, čistě reliéf ztratí tvar ze hry. Návrh: hybrid (T31 + T36).
+
+**Architektonická rozhodnutí pro M3 (návrh, potvrdí T25):**
+
+- **Souřadnice beze změny:** 1 dlaždice = 1 jednotka, +X východ, +Z jih, +Y nahoru, yaw 0 = sever.
+  Středem dlaždice (x, y) je bod (x + 0.5, y + 0.5).
+- **Měřítko = herní proporce** (doporučení): model se vejde do stopy své šablony, výška podle spritu ve hře
+  (výška spritu v px / 32 ≈ výška v dlaždicích). Hrdina na koni ~1,2 dlaždice, oko ~0,7. Pohled tak sedí
+  se hrou a s rozmístěním podle masek. „Fotografický“ dojem pak řeší materiály a světlo (M4), ne metry.
+- **Struktura kódu:**
+  - `src/render/scene/` — jádro scény: `PanoramaView` (kamera, ovládání, export), vrstvy `TerrainLayer`,
+    `WaterLayer`, `ObjectLayer`, `BillboardLayer` (dnešní 2D vzhled), světla a obloha.
+  - `src/render/terrain/` — výšková mapa a mesh terénu (bez DOM, testovatelné v Node).
+  - `src/render/models/` — `types.ts` (rozhraní generátoru), `rng.ts`, `catalog.ts`, `placement.ts`,
+    `materials/`, a generátory po kategoriích (`trees.ts`, `rocks.ts` …), každá kategorie samostatný chunk (`import()`).
+- **Determinismus:** seed objektu = hash(x, y, z, třída, podtyp). Stejný save → stejný pohled, i ve sdíleném odkazu (M5).
+- **Instancing:** generátor vrací geometrii + materiál po částech; vrstva objektů seskupí stejné části
+  (`InstancedMesh` / `BatchedMesh`) — varianty se tvoří omezeným počtem seedů na typ (např. 8 variant stromu),
+  ne unikátní geometrií pro každý objekt.
+- **Testy v Node:** generátory, rozmístění a výšková mapa jsou čisté funkce nad `three` bez WebGL
+  (`BufferGeometry` jde v Node), testy kontrolují determinismus, rozměry (bounding box ve stopě) a počty trojúhelníků.
+- **2D vzhled zůstává** jako `BillboardLayer` za přepínačem; kód billboardů se jen přesune, nemaže.
+
+## Přehled a pořadí
+
+| # | Task | Data | Závisí na | Velikost |
+|---|---|---|---|---|
+| T25 | Návrh 3D architektury `docs/RENDER_3D.md`: měřítko, oko, světla, instancing, rozpočet výkonu | 🧪 + 👤 | — | S |
+| T26 | Refaktor rendereru na vrstvy, světla, přepínač 2D/3D, FPS overlay | 🧪 | T25 | M |
+| T27 | Rozhraní generátoru, deterministický RNG, cache geometrie, `docs/ASSETS.md` | 🧪 | T25 | S–M |
+| T28 | Katalog „třída/podtyp → generátor“, lazy načítání po kategoriích, `inspect coverage` | 🧪 + 🗺️ | T27 | M |
+| T29 | Rozmístění podle masky obsazení: jeden model, skupina, natočení, volné stanoviště | 🧪 + 🗺️ | T27 | M |
+| T30 | Záloha: neutrální placeholder podle stopy, billboard ze spritu při načteném LOD | 🧪 | T26, T29 | S |
+| T31 | 3D terén: výšková mapa, mesh, `heightAt()`, reliéf hor a kopců | 🧪 + 🗺️ | T26 | L |
+| T32 | Materiál terénu a plynulé přechody mezi typy | 🧪 | T31 | M |
+| T33 | Voda (hladina níž, vlnky, odraz), řeky a cesty v terénu | 🧪 + 🗺️ | T31 | M–L |
+| T34 | Knihovna procedurálních materiálů: kůra, listí, kámen, dřevo, omítka, tašky, kov | 🧪 | T27 | M |
+| T35 | Galerie modelů `/gallery.html`: otáčení, seedy, srovnání se spritem, statistiky | 🧪 + 🖼️ | T27 | M |
+| T36 | Modely: hory, skály, kopce (134, 147, 136, 210, 206–209) | 🧪 + 👤 | T31, T34, T35 | L |
+| T37 | Modely: listnaté stromy a jehličnany (135, 155, 199, 137) | 🧪 + 👤 | T34, T35 | L |
+| T38 | Modely: keře, odumřelá vegetace, pařezy, květiny, houby (150, 211, 119, 153, 120, 129, 131, 133) | 🧪 + 👤 | T34, T35 | M |
+| T39 | Modely: zdroje a truhly (76, 79, 101, 29, 12) | 🧪 + 👤 | T34, T35 | M |
+| T40 | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
+| T41 | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
+| T42 | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
+| T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
+| T44 | Export 4096 px ve 3D a funkční přepínač „klasický 2D vzhled“ | 🧪 + 🖼️ | T26 | S |
+| T45 | Uzavření M3: ověření „Hotovo, když“, `ASSETS.md`, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
+
+Pořadí: **T25** (krátce, rozhodnutí s uživatelem) → paralelně **T26, T27** → paralelně **T28, T29, T31, T34, T35**
+→ T30, T32, T33 → modely **T37 a T36** (největší podíl), pak T38, T39, T41, T40, T42 v libovolném pořadí →
+T43 průběžně, nejpozději po prvních stromech → T44 → T45.
+
+Pro cíl „70 % objektů v dohledu“ stačí T36 + T37 + T38 + T39 (skupiny 1–7 z ROADMAP, ~72 %) a kopce z T36
+(~76 %). T40–T42 zvyšují pokrytí a hlavně věrohodnost (město a hrdina jsou v dohledu skoro vždy).
+
+---
+
+## T25 — Návrh 3D architektury
+
+Výstup `docs/RENDER_3D.md` (rozhodnutí + důvody, ne kód). Podklad: rozhodnutí výše, ROADMAP (datový rozpočet).
+
+- **Měřítko a proporce:** potvrdit „herní proporce“ (výška modelu ≈ výška spritu / 32) nebo zvolit jiné;
+  výška oka, zorné pole, dohled (dnes `radius` 24) a mlha. Tabulka cílových rozměrů pro první sadu
+  (strom, hora, důl, hrad, hrdina) změřená ze spritů (`npm run lod -- def --png`).
+- **Světlo pro M3:** `MeshStandardMaterial` + `HemisphereLight` + jedno směrové slunce, zatím bez stínů
+  (stíny jsou M4); podzemí s tlumeným teplým světlem.
+- **Terén:** rozlišení meshe (např. 4×4 vrcholů na dlaždici), jak se výška skládá (typ terénu + šum + objekty),
+  hybrid hor (blokované dlaždice hor zvednou terén, model skal sedí navrch).
+- **Instancing a varianty:** kolik variant na typ, kdy `InstancedMesh` / `BatchedMesh`, cache geometrie.
+- **Rozpočet výkonu** na referenčním pohledu: ≥ 30 FPS na integrované grafice; návrh limitů ≤ 300 draw callů,
+  ≤ 1,5 M trojúhelníků v dohledu, stavba scény ≤ 2 s. Úvodní JS ≤ 1 MB gzip, generátory po kategoriích.
+- **Seed a determinismus**, struktura modulů, co se testuje v Node.
+
+**Hotovo, když:** `RENDER_3D.md` existuje, uživatel potvrdil měřítko a rozpočet (zapsat datum rozhodnutí),
+otevřené otázky z konce tohoto souboru jsou rozhodnuté nebo vědomě odložené.
+
+## T26 — Refaktor rendereru na vrstvy
+
+- Rozdělit `panorama.ts`: jádro (kamera, ovládání, resize, export, obloha, mlha) a vrstvy s jednotným rozhraním
+  `build(world, viewpoint, ctx) → Object3D` + `dispose()`. Dnešní zem a billboardy se stanou `GroundPlaneLayer`
+  a `BillboardLayer` — chování 2D vzhledu se nesmí změnit.
+- Světla podle T25, `renderer.toneMapping` zatím `NoToneMapping` (laděné v M4).
+- Přepínač vzhledu `3D / klasický 2D` v UI (2D jen s načtenými LOD, jinak skrytý), stav v URL (`?look=2d`).
+- FPS a statistiky (`renderer.info`: draw cally, trojúhelníky) přes `?stats` — měřítko pro všechny další tasky.
+- `hwv.view` v konzoli dál funguje (CLAUDE.md, ověřování exportu).
+
+**Hotovo, když:** demo svět i referenční save vypadají v 2D vzhledu stejně jako před refaktorem, 3D vzhled
+zatím ukáže rovinu se světlem a placeholdery, `?stats` ukazuje FPS, testy a build projdou.
+
+## T27 — Rozhraní generátoru modelu
+
+```ts
+interface ModelGenerator<P> {
+  id: string;                       // 'tree.oak'
+  category: ModelCategory;          // 'tree' | 'rock' | 'resource' | …  (chunk pro lazy import)
+  defaults: P;
+  build(params: P, rng: Rng, ctx: ModelContext): ModelParts;   // čistá funkce, bez DOM
+  meta(params: P): { footprint: { w: number; h: number }; height: number };
+}
+interface ModelParts { parts: { geometry: BufferGeometry; material: MaterialKey }[] }
+```
+
+- `rng.ts`: malý deterministický PRNG (mulberry32 / splitmix) + `seedOf(x, y, z, cls, sub)`.
+- `ModelParts` vrací geometrii a **klíč** materiálu (ne instanci), aby šly části sdílet a instancovat.
+- Cache: `(id, params, variant) → ModelParts`; počet variant na typ podle T25.
+- Založit `docs/ASSETS.md` (tabulka: generátor, kategorie, třídy objektů, stav schválení, externí assety + licence).
+- Testy: stejný seed → stejná geometrie, bounding box ve stopě a výšce z `meta`, počet trojúhelníků pod limitem.
+
+**Hotovo, když:** existuje rozhraní, RNG, cache, jeden ukázkový generátor (např. „kámen“) s testy a `ASSETS.md`.
+
+## T28 — Katalog objektů → generátory
+
+- `src/render/models/catalog.ts`: pravidla `třída[/podtyp] (+ terén, + DEF pro varianty) → generátor + parametry
+  + měřítko + natočení`. Terén pod objektem rozhoduje o variantě (sněžný smrk, pouštní skála), DEF o tvaru
+  (např. šířka hory podle šablony).
+- Lazy načítání: kategorie generátorů jako samostatné chunky (`import()`), vrstva objektů načte jen ty,
+  které jsou v dohledu. Ověřit ve výstupu buildu, že chunky opravdu vznikly.
+- `npm run inspect -- coverage <mapa|složka> [--near x,y,z,r]`: kolik objektů (v dohledu stanoviště) má model,
+  seřazeno podle chybějících tříd — měřítko pro cíl 70 %.
+
+**Hotovo, když:** katalog pokrývá všechny třídy z první sady (zatím mohou mířit na placeholder), coverage
+nad `local/maps` i nad referenčním stanovištěm (Ivor) vypíše procenta, chunky jsou vidět v buildu.
+
+## T29 — Rozmístění podle masky obsazení
+
+- `placement.ts` (čistá funkce): z `templateTiles()` a generátoru spočítá umístění — jeden model přes celou stopu
+  (důl, hrad), nebo **skupinu** modelů rozesetou po blokovaných dlaždicích (les 3×2 = několik stromů s náhodným
+  posunem, skalní masiv = několik balvanů). Vstupní (visitable) dlaždice zůstane volná.
+- Natočení: náhodné podle seedu u přírody, u budov vchod směrem k visitable dlaždici (u hradů na jih jako ve hře).
+- Výška: `y = heightAt(...)` z T31 (do té doby 0), u skupin podle každého kusu zvlášť.
+- Dlaždice stanoviště a okolí oka zůstanou volné (dnes `dist < 0.6` u billboardů).
+- Testy na syntetických šablonách (`blockMasks`) a kontrola nad referenční mapou (žádný model mimo stopu).
+
+**Hotovo, když:** v pohledu shora (`?view=top`) i ve 3D sedí modely na blokovaných dlaždicích a nezakrývají vstupy.
+
+## T30 — Záloha pro objekty bez modelu
+
+- Neutrální placeholder podle stopy a kategorie (zaoblený kvádr / kužel s barvou kategorie, výška z T25 tabulky),
+  aby bylo vidět, co chybí, ale nerušilo.
+- S načteným LOD: místo placeholderu billboard ze spritu (kód z `BillboardLayer`), volba v UI.
+- V popisu dlaždice (pohled shora) a v `?stats` počet objektů na placeholderu.
+
+**Hotovo, když:** objekt neznámé třídy se ve 3D zobrazí placeholderem nebo billboardem a nic nespadne.
+
+## T31 — 3D terén: výšková mapa
+
+- `src/render/terrain/heightmap.ts`: výška ve vrcholech mřížky (rozlišení z T25) z typu terénu (voda níž, skála,
+  podzemí), jemného šumu a objektů: blokované dlaždice hor a kopců zvednou terén (hybrid s T36), u vody pobřeží
+  spadne pod hladinu. Okolí stanoviště a cesty vyrovnat, aby hrdina nestál ve svahu.
+- `heightAt(x, z)` s bilineární interpolací — používá rozmístění objektů, hrdinové, kamera (oko = terén + výška oka).
+- Mesh terénu v okolí stanoviště (dohled + okraj), okraj mapy a mimo mapu: klesající plocha do mlhy.
+- Testy: determinismus, voda pod nulou, výška stanoviště, spojitost (žádné skoky mezi dlaždicemi).
+
+**Hotovo, když:** na referenční mapě je vidět reliéf (hory, kopce), voda leží níž a hrdina stojí na zemi.
+
+## T32 — Materiál terénu a přechody
+
+- Barvy / textury podle typu terénu (procedurální, M4 je zpřesní na PBR) a **plynulé přechody**: váhy terénů
+  ve vrcholech (splat map) místo ostrých hran dlaždic.
+- Volitelně (nízká priorita): klasická herní textura z `paintGround` natažená na 3D reliéf, když jsou načtené LOD.
+
+**Hotovo, když:** přechody tráva/hlína/písek/sníh vypadají plynule a terény jsou rozeznatelné i bez LOD.
+
+## T33 — Voda, řeky a cesty
+
+- Voda jako samostatná plocha s vlnkami (normal mapa ze šumu, animovaná) a jednoduchým odrazem oblohy (fresnel);
+  hloubka podle vzdálenosti od břehu (barva).
+- Řeky: zahloubený pás v terénu podle `river` a sousedů (průběh z dlaždic, ne z frameů spritu) s vodou uvnitř;
+  barva podle typu (čistá, ledová, bahnitá, lávová).
+- Cesty: vyrovnaný pás s materiálem podle typu (hlína, štěrk, dlažba), napojený na sousední dlaždice
+  (pozor: ve hře jsou cesty posunuté o půl dlaždice dolů, viz `ground.ts`).
+
+**Hotovo, když:** na referenční mapě je moře/jezero s vlnkami a řeky i cesty vedou plynule po terénu.
+
+## T34 — Knihovna procedurálních materiálů
+
+- `src/render/models/materials/`: kůra, listí (jehličí, listí, odumřelé), kámen (žula, pískovec, láva), dřevo,
+  omítka, střešní tašky, kov, zlato/krystaly pro zdroje. Textury generované canvasem při startu (šum, tileable)
+  nebo v shaderu, sdílené podle `MaterialKey` (T27).
+- Velikost textur malá (256–512 px), generované líně při první potřebě, kešované.
+
+**Hotovo, když:** všechny materiály jsou v galerii vidět na kouli/kvádru a jejich generování trvá < 300 ms celkem.
+
+## T35 — Galerie modelů
+
+- Třetí vstup Vite `gallery.html` (+ redirect `/gallery` v `netlify.toml`): mřížka všech generátorů,
+  orbit kamera, přepínání seedu a parametrů, terén pod modelem (tráva/sníh/písek).
+- Srovnání se spritem ze hry: výběr LOD (jako v hlavním UI), vedle modelu sprite odpovídající DEF ve stejném měřítku.
+- Statistiky u modelu: trojúhelníky, části, čas stavby; stav schválení z `ASSETS.md` (schvaluje člověk, zapisuje se tam).
+
+**Hotovo, když:** galerie ukáže ukázkový generátor z T27 i se spritem z `H3SPRITE_HD.LOD` a jde přepínat seed.
+
+## T36 — Hory, skály, kopce
+
+- Generátory skalního masivu (podle stopy šablony, hřebeny a štíty), balvanů a kopců; varianta podle terénu
+  (sníh, poušť, láva, podzemí). Spolupráce s T31: masiv stojí na zvednutém terénu.
+- Třídy 134, 147, 136, 210, 206–209 (~23 % objektů).
+
+**Hotovo, když:** modely jsou schválené v galerii a horský hřbet na referenční mapě odpovídá tvarem stopě ve hře.
+
+## T37 — Stromy
+
+- Listnatý strom (dub, obecný listnáč), jehličnan; varianty podle terénu (sníh, bažina, podzemí = houbový „strom“?
+  — rozhodnout podle spritů), skupiny stromů podle stopy (T29). Instancing nutný.
+- Třídy 135, 155, 199, 137 (~25 % objektů).
+
+**Hotovo, když:** modely jsou schválené v galerii a les na referenční mapě drží rozpočet výkonu z T25.
+
+## T38 — Drobná vegetace
+
+- Keře, odumřelá vegetace, pařezy, květiny, houby, mandragora, hrbolky — malé modely, hodně kusů, levné
+  (nízký počet trojúhelníků, instancing).
+- Třídy 150, 211, 119, 153, 120, 129, 131, 133 (~16 % objektů).
+
+**Hotovo, když:** modely jsou schválené v galerii.
+
+## T39 — Zdroje a truhly
+
+- Dřevo, ruda, rtuť, síra, krystaly, drahokamy, zlato, náhodný zdroj (určený typ ze savu, u mapy obecný),
+  truhla, trosky ve vodě (29), táborák (12).
+- Třídy 76, 79, 101, 29, 12 (~11 % objektů).
+
+**Hotovo, když:** modely jsou schválené v galerii a každý zdroj je rozeznatelný na pár dlaždic.
+
+## T40 — Doly a města (obecné)
+
+- Důl podle podtypu (pila, rudný důl, zlatý důl…) a obecné město přes celou stopu (hradby, brána na visitable
+  dlaždici, věže); frakce a postavené budovy až M4 („pohled na hrad zvenku“). Vlajka v barvě vlastníka
+  (`MapObject.owner`) jako jednoduchý prapor — data už máme z T19.
+- Třídy 53, 98, 77.
+
+**Hotovo, když:** referenční město (Ivorovo, kotva [8, 68]) stojí na správné stopě s bránou u vstupu, modely schválené.
+
+## T41 — Bytosti (zkušební)
+
+- Hrdina na koni (34) a obecná příšera (54, 71–75, 162–164): 2–3 procedurální modely (stylizovaná postava,
+  kůň z primitiv). Vyhodnotit v galerii s uživatelem.
+- Výstup = rozhodnutí do ROADMAP (otevřená otázka „bytosti“): stylizované procedurální postavy, nebo externí
+  AI text→3D jako GLB (pak zapsat postup a licence do `ASSETS.md`).
+
+**Hotovo, když:** zkušební modely jsou v galerii a rozhodnutí je zapsané; vybraná varianta je ve scéně aspoň pro hrdinu.
+
+## T42 — Krajinné zvláštnosti
+
+- Kráter, lávový proud, sopka, útesy a řasy ve vodě, kaktusy, duny. Některé jsou spíš úprava terénu
+  (kráter, duny → výšková mapa) než model — rozhodnout podle T31.
+- Třídy 118, 127, 158, 161, 125, 116, 148 (~8 % objektů, hlavně pouštní, lávové a vodní mapy).
+
+**Hotovo, když:** modely jsou schválené v galerii.
+
+## T43 — Výkon a rozpočet
+
+- Instancing / batching podle T25, frustum culling, sdílení materiálů; měření na referenčním pohledu přes `?stats`.
+- Kontrola velikosti při buildu (`tools/check-budget.ts` nebo Vite plugin): úvodní JS ≤ 1 MB gzip, varování
+  při překročení, výpis chunků generátorů.
+- Měření na „běžném notebooku“ (integrovaná grafika) dělá člověk; výsledek zapsat do `RENDER_3D.md`.
+
+**Hotovo, když:** referenční pohled drží ≥ 30 FPS na notebooku a build hlídá rozpočet JS.
+
+## T44 — Export a 2D vzhled
+
+- `exportEquirect(4096)` ve 3D scéně: světla, voda a instanced objekty v cube kameře, žádné švy na hranách krychle,
+  animovaná voda zastavená ve snímku.
+- Přepínač „klasický 2D vzhled“ s LOD: ověřit, že po refaktoru (T26) funguje včetně exportu.
+
+**Hotovo, když:** export 4096 px ze 3D i 2D vzhledu projde z UI i z konzole (`await hwv.view.exportEquirect(4096)`).
+
+## T45 — Uzavření M3
+
+- Ověřit „Hotovo, když“ z ROADMAP: `inspect coverage` na referenčním stanovišti ≥ 70 %, modely první sady schválené
+  (`ASSETS.md`), terén má reliéf a vodu, ≥ 30 FPS (T43), export 4096 px (T44), úvodní JS ≤ 1 MB gzip.
+- Odškrtat M3 v `ROADMAP.md`, `PROGRESS.md` přepnout na M4, snímky referenčních pohledů do `local/out/` (ne do gitu).
+
+## Otevřené otázky (k rozhodnutí uživatele, nejpozději v T25)
+
+- **Měřítko:** herní proporce (doporučeno) nebo realistické metry? Ovlivní všechny modely.
+- **Hory:** hybrid reliéf + skály (doporučeno), nebo jen modely na rovné zemi?
+- **Klasická herní textura na 3D reliéfu** (T32, s LOD) — chceme ji jako mezikrok, nebo rovnou jen procedurální terén?
+- **Galerie na Netlify:** veřejná stránka `/gallery` (doporučeno, schvalovat jde z obou PC), nebo jen `npm run dev`?
+- **Bytosti:** rozhodne T41 po zkušebních modelech.
