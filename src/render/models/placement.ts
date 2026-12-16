@@ -21,6 +21,11 @@ export interface PlacementRule {
   height: number;
   /** scatter: pieces per blocked tile (fractional = probability of an extra piece). Default 1. */
   density?: number;
+  /**
+   * scatter: footprint of one piece in tiles (default 0.9, or 0.7 with more pieces per tile). Larger than 1 makes
+   * neighbouring pieces overlap — crowns of a forest, peaks of a mountain range.
+   */
+  size?: number;
   /** Uniform random scale range of each piece. Default [0.9, 1.1] for scatter, [0.9, 1] for single (stays in its footprint). */
   scale?: [number, number];
 }
@@ -81,6 +86,16 @@ export function snapRotation(angle: number, w: number, d: number): number {
   return ((r % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 }
 
+/**
+ * Ground height for a piece: the lowest of its centre and four points towards its footprint corners, so the model's
+ * flat base never floats above a slope (the uphill side sinks a little into the ground instead).
+ */
+export function groundUnder(heightAt: (x: number, z: number) => number, p: Pick<Piece, 'x' | 'z' | 'w' | 'd' | 'scale'>): number {
+  const hx = (p.w * p.scale) / 2 * 0.7;
+  const hz = (p.d * p.scale) / 2 * 0.7;
+  return Math.min(heightAt(p.x, p.z), heightAt(p.x - hx, p.z - hz), heightAt(p.x + hx, p.z - hz), heightAt(p.x - hx, p.z + hz), heightAt(p.x + hx, p.z + hz));
+}
+
 export function placeObject(o: MapObject, rule: PlacementRule, opts: PlacementOptions = {}): Piece[] {
   const t = o.template;
   const rng = createRng(seedOf(o.x, o.y, o.z, t.objClass, t.objSubclass));
@@ -91,6 +106,7 @@ export function placeObject(o: MapObject, rule: PlacementRule, opts: PlacementOp
   const pieces: Piece[] = [];
   const keep = (p: Piece) => {
     if (opts.viewer && Math.hypot(p.x - opts.viewer.x, p.z - opts.viewer.z) < (opts.clearance ?? 0.6)) return;
+    p.y = groundUnder(heightAt, p);
     pieces.push(p);
   };
 
@@ -105,7 +121,7 @@ export function placeObject(o: MapObject, rule: PlacementRule, opts: PlacementOp
       for (let i = 0; i < n; i++) {
         // jitter stays inside the tile, more pieces → smaller and spread out
         const spread = n > 1 ? 0.28 : 0.12;
-        const size = n > 1 ? 0.7 : 0.9;
+        const size = rule.size ?? (n > 1 ? 0.7 : 0.9);
         const x = o.x + q.dx + 0.5 + rng.range(-spread, spread);
         const z = o.y + q.dy + 0.5 + rng.range(-spread, spread);
         keep({

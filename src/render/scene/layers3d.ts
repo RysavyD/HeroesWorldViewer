@@ -4,7 +4,7 @@
  * Equal parts are drawn as one InstancedMesh (docs/RENDER_3D.md, "Instancing").
  */
 import * as THREE from 'three';
-import { PLAYER_COLORS, type MapObject } from '../../model/world.ts';
+import { PLAYER_COLORS, tileAt, type MapObject } from '../../model/world.ts';
 import { objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import { ModelCache, modelKey, variantIndex } from '../models/cache.ts';
 import { catalogEntry, generatorCategory, isAvailable, type CatalogEntry, type FootprintParams } from '../models/catalog.ts';
@@ -173,7 +173,8 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
       if (gen) {
         const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
         const params = { w: p.w, h: p.d, height: p.height, ...entry.params } as FootprintParams;
-        const mctx = { detail };
+        // terrain under the piece picks variants (snowy pines, sandstone rocks…)
+        const mctx = { detail, terrain: tileAt(ctx.world, Math.floor(p.x), Math.floor(p.z), o.z)?.terrain };
         const v = variantIndex(p.variant);
         const model = models.get(gen, params, v, mctx);
         const base = modelKey(gen, params, v, mctx); // same shape → same InstancedMesh

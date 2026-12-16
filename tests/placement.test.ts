@@ -37,8 +37,12 @@ describe('placeObject — scatter', () => {
   it('drops pieces next to the viewer and uses heightAt', () => {
     const o = obj(tpl(1, 1));
     expect(placeObject(o, { layout: 'scatter', rotation: 'random', height: 1 }, { viewer: { x: 10.5, z: 20.5 }, clearance: 0.6 })).toEqual([]);
-    const [p] = placeObject(o, { layout: 'scatter', rotation: 'random', height: 1 }, { heightAt: (x, z) => x + z });
-    expect(p.y).toBeCloseTo(p.x + p.z);
+    const [p] = placeObject(o, { layout: 'scatter', rotation: 'random', height: 1 }, { heightAt: () => 2 });
+    expect(p.y).toBeCloseTo(2);
+    // on a slope the base sits at the lowest point under the footprint (never floats)
+    const [q] = placeObject(o, { layout: 'scatter', rotation: 'random', height: 1 }, { heightAt: (x, z) => x + z });
+    const half = ((q.w * q.scale) / 2) * 0.7;
+    expect(q.y).toBeCloseTo(q.x + q.z - 2 * half);
   });
 });
 
@@ -104,9 +108,9 @@ describe('coverage (inspect)', () => {
       objects: [obj(tpl(1, 1, undefined, 147)), obj(tpl(3, 2, undefined, 135)), obj(tpl(3, 2, undefined, 135), 40), obj(tpl(2, 2, undefined, 126))],
     } as unknown as import('../src/model/world.ts').World;
     const c = collectCoverage([world]);
-    expect([c.objects, c.covered, c.flat]).toEqual([3, 1, 1]);
-    expect(c.percent).toBeCloseTo(100 / 3);
-    expect(c.rows[0]).toMatchObject({ cls: 135, count: 2, covered: false, generator: 'tree.broadleaf' });
+    expect([c.objects, c.covered, c.flat]).toEqual([3, 3, 1]);
+    expect(c.percent).toBeCloseTo(100);
+    expect(c.rows[0]).toMatchObject({ cls: 135, count: 2, covered: true, generator: 'tree.broadleaf' });
     expect(collectCoverage([world], { x: 10, y: 20, z: 0, r: 5 }).objects).toBe(2);
   });
 });

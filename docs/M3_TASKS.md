@@ -308,6 +308,13 @@ se čte z tabulky v `ASSETS.md` (`src/gallery/status.ts`). Odkaz sdílí stav: `
 
 ## T36 — Hory, skály, kopce
 
+**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii** (👀 v `ASSETS.md`). `rocks.ts`: `rock.mountain` (štít jako
+výšková mapa: 1–2 vrcholy, domain warp, ostré hřebeny, římsy; rezavá skála `stone-rust` + mech na plošších stěnách, na sněhu sníh,
+v poušti pískovec, láva, podzemí), kusy 1,7 dlaždice na každé blokované dlaždici se překrývají do hřebene podle masky šablony
+(`PlacementRule.size`), terén pod nimi zvedá T31 o 0,8. `rock.outcrop` (shluk 2–5 balvanů) pro 147, 136, 210; kopce 206–209, 123 =
+reliéf T31 + pár nízkých balvanů (`scatter`, hustota 0,5). Kus stojí na nejnižším bodě pod svou stopou (`groundUnder`), na svahu
+tedy nevisí ve vzduchu. Na Zakopaném pokladu: hřebeny hor u Ivora sledují stopu, viz ověření T37.
+
 - Generátory skalního masivu (podle stopy šablony, hřebeny a štíty), balvanů a kopců; varianta podle terénu
   (sníh, poušť, láva, podzemí). Spolupráce s T31: masiv stojí na zvednutém terénu.
 - Třídy 134, 147, 136, 210, 206–209 (~23 % objektů).
@@ -315,6 +322,15 @@ se čte z tabulky v `ASSETS.md` (`src/gallery/status.ts`). Odkaz sdílí stav: `
 **Hotovo, když:** modely jsou schválené v galerii a horský hřbet na referenční mapě odpovídá tvarem stopě ve hře.
 
 ## T37 — Stromy
+
+**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii**. `trees.ts`: `tree.broadleaf` (kmen s ohybem, větve,
+5–7 hrudovitých chomáčů koruny skládaných od spodu nahoru, normály napůl radiální a napůl plošné, 40 % podzimních korun jako
+AVLAUTR*; na sněhu zasněžená), `tree.conifer` (3–5 pater kuželů s nepravidelným okrajem, na sněhu `needles-snow` jako AVLSNTR*),
+`tree.swamp` (211, nízká široká koruna). Koruny jsou širší než rozestup kusů (`size` 0,9–1,1), les se zavře. Podzemní „houbové
+stromy“ zatím ne — na referenčních mapách nejsou, rozhodne se v T38/T42. Model dostává terén pod kusem (`ModelContext.terrain`).
+Výkon na referenčních pohledech (3D, R = 24): Ivor/Zakopaný poklad 169 draw callů, 299 k trojúhelníků, 637 modelů a 175 placeholderů
+(dřív 25 a 787), CPU ~2 ms na snímek; Ivor/Viking 279 draw callů, 284 k trojúhelníků. Pokrytí modely: Ivor 58,6 %, 207 map 49,4 %
+(dřív 8,4 % a 6,3 %). Skutečné FPS se ve skrytém panelu prohlížeče změřit nedá (rAF je přiškrcené) — ověří T43.
 
 - Listnatý strom (dub, obecný listnáč), jehličnan; varianty podle terénu (sníh, bažina, podzemí = houbový „strom“?
   — rozhodnout podle spritů), skupiny stromů podle stopy (T29). Instancing nutný.

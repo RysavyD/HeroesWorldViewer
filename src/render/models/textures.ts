@@ -9,12 +9,17 @@
 export type TextureKind =
   | 'stone'
   | 'stone-dark'
+  | 'stone-rust'
   | 'sand-stone'
   | 'lava-rock'
   | 'bark'
   | 'leaves'
   | 'needles'
   | 'leaves-dead'
+  | 'leaves-autumn'
+  | 'needles-snow'
+  | 'snow'
+  | 'moss'
   | 'wood'
   | 'plaster'
   | 'roof-tiles'
@@ -23,7 +28,7 @@ export type TextureKind =
   | 'crystal';
 
 export const TEXTURE_KINDS: readonly TextureKind[] = [
-  'stone', 'stone-dark', 'sand-stone', 'lava-rock', 'bark', 'leaves', 'needles', 'leaves-dead',
+  'stone', 'stone-dark', 'stone-rust', 'sand-stone', 'lava-rock', 'bark', 'leaves', 'needles', 'leaves-dead', 'leaves-autumn', 'needles-snow', 'snow', 'moss',
   'wood', 'plaster', 'roof-tiles', 'metal', 'gold', 'crystal',
 ];
 
@@ -51,6 +56,7 @@ function pnoise(x: number, y: number, px: number, py: number, salt: number): num
   return top * (1 - fy) + bottom * fy;
 }
 
+
 /** Lattice hash in 0..1 (integer mix, no allocations — this is the hot loop). */
 function hash(a: number, b: number, salt: number): number {
   let h = Math.imul(a, 0x27d4eb2d) ^ Math.imul(b, 0x165667b1) ^ Math.imul(salt, 0x9e3779b9);
@@ -60,7 +66,7 @@ function hash(a: number, b: number, salt: number): number {
 }
 
 /** Tileable fBm over u, v ∈ [0, 1): `fx`/`fy` = cells across the texture at the first octave. */
-function fbm(u: number, v: number, fx: number, fy: number, salt: number, octaves = 4): number {
+function fbm(u: number, v: number, fx: number, fy: number, salt: number, octaves = 3): number {
   let sum = 0;
   let amp = 0.5;
   let norm = 0;
@@ -98,6 +104,12 @@ const PATTERNS: Record<TextureKind, (u: number, v: number) => Rgb> = {
     const n = fbm(u, v, 4, 4, 3);
     return mul(mix(hex('#4a4540'), hex('#6c665e'), n), 0.85 + 0.2 * pnoise(u * 48, v * 48, 48, 48, 4));
   },
+  'stone-rust': (u, v) => {
+    // the game's mountains: rusty brown rock with steep vertical streaks
+    const streak = fbm(u, v, 12, 3, 39, 3);
+    const n = fbm(u, v, 4, 4, 40);
+    return mul(mix(mix(hex('#6a4636'), hex('#a0705a'), streak), hex('#8a8070'), clamp01((n - 0.6) * 3)), 0.85 + 0.25 * pnoise(u * 48, v * 48, 48, 48, 41));
+  },
   'sand-stone': (u, v) => {
     const strata = 0.5 + 0.5 * Math.sin((v * 10 + fbm(u, v, 3, 3, 5) * 1.5) * Math.PI * 2);
     return mul(mix(hex('#b8925e'), hex('#d8b880'), strata * 0.7 + fbm(u, v, 6, 6, 6) * 0.3), 0.9 + 0.15 * pnoise(u * 64, v * 64, 64, 64, 7));
@@ -113,10 +125,11 @@ const PATTERNS: Record<TextureKind, (u: number, v: number) => Rgb> = {
     return mul(mix(hex('#6a4e36'), hex('#4a3524'), groove), 0.85 + 0.25 * pnoise(u * 64, v * 8, 64, 8, 11));
   },
   leaves: (u, v) => {
-    const clump = fbm(u, v, 6, 6, 12);
-    const leaf = pnoise(u * 40, v * 40, 40, 40, 13);
-    const gap = clamp01((0.38 - clump) * 5);
-    return mul(mix(mix(hex('#2f6a22'), hex('#5c9434'), leaf), hex('#1a3a14'), gap), 0.9 + 0.2 * clump);
+    const clump = fbm(u, v, 8, 8, 12);
+    const leaf = pnoise(u * 48, v * 48, 48, 48, 13);
+    const tiny = pnoise(u * 128, v * 128, 128, 128, 42);
+    const gap = clamp01((0.36 - clump) * 5);
+    return mul(mix(mix(hex('#2f6a22'), hex('#5c9434'), leaf), hex('#1a3a14'), gap), 0.75 + 0.2 * clump + 0.25 * tiny);
   },
   needles: (u, v) => {
     const streak = pnoise(u * 64, v * 10, 64, 10, 14);
@@ -125,6 +138,31 @@ const PATTERNS: Record<TextureKind, (u: number, v: number) => Rgb> = {
   'leaves-dead': (u, v) => {
     const clump = fbm(u, v, 6, 6, 16);
     return mul(mix(hex('#6a5030'), hex('#a07a40'), pnoise(u * 40, v * 40, 40, 40, 17)), 0.8 + 0.3 * clump);
+  },
+  'leaves-autumn': (u, v) => {
+    const clump = fbm(u, v, 8, 8, 29);
+    const hue = fbm(u, v, 4, 4, 30) + 0.25 * (pnoise(u * 24, v * 24, 24, 24, 43) - 0.5);
+    const leaf = pnoise(u * 48, v * 48, 48, 48, 31);
+    const tiny = pnoise(u * 128, v * 128, 128, 128, 44);
+    // smooth blend between orange, yellow and green (no hard camouflage edges)
+    const orange = mix(hex('#a8421a'), hex('#d87a22'), leaf);
+    const yellow = mix(hex('#c0922a'), hex('#e0b83a'), leaf);
+    const green = mix(hex('#4a7a26'), hex('#7a9a30'), leaf);
+    const t = clamp01((hue - 0.3) * 3);
+    const base = t < 0.5 ? mix(orange, yellow, t * 2) : mix(yellow, green, (t - 0.5) * 2);
+    return mul(mix(base, hex('#3a2010'), clamp01((0.36 - clump) * 5)), 0.72 + 0.2 * clump + 0.25 * tiny);
+  },
+  'needles-snow': (u, v) => {
+    const streak = pnoise(u * 64, v * 10, 64, 10, 32);
+    const green = mul(mix(hex('#1c4226'), hex('#36663a'), streak), 0.85 + 0.25 * fbm(u, v, 5, 5, 33));
+    const snow = clamp01((fbm(u, v, 8, 8, 34) - 0.5) * 7);
+    return mix(green, mul(hex('#eef3f8'), 0.9 + 0.1 * streak), snow);
+  },
+  snow: (u, v) => mul(mix(hex('#d8e2ec'), hex('#f6f9fc'), fbm(u, v, 5, 5, 35)), 0.95 + 0.05 * pnoise(u * 64, v * 64, 64, 64, 36)),
+  moss: (u, v) => {
+    const n = fbm(u, v, 6, 6, 37);
+    const rock = clamp01((0.36 - n) * 6);
+    return mul(mix(mix(hex('#3e6a26'), hex('#6a8a34'), pnoise(u * 48, v * 48, 48, 48, 38)), hex('#7a6a58'), rock), 0.9 + 0.2 * n);
   },
   wood: (u, v) => {
     const plank = Math.floor(v * 4);

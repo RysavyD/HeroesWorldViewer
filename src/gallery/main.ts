@@ -45,7 +45,12 @@ type AnyGenerator = ModelGenerator<Record<string, number>>;
 
 /** Reference DEFs from the game per generator (most frequent templates on the reference maps). */
 const REFERENCE_DEFS: Record<string, string[]> = {
-  'rock.boulder': ['AvLRG01', 'AvLRD01', 'AvLRD02', 'AVLrk1w0', 'AvLRG11', 'AVLr11r0'],
+  'rock.boulder': ['AvLRG01', 'AvLRD01', 'AVLrk1w0'],
+  'rock.outcrop': ['AvLRG01', 'AvLRD01', 'AvLRD02', 'AVLrk1w0', 'AvLRG11', 'AVLr11r0', 'AVLoc2d0', 'AVLoc3d0'],
+  'rock.mountain': ['AVLmtgr1', 'AVLmtds4', 'AVLmtgn1', 'AVLmtds1'],
+  'tree.broadleaf': ['AVLAUTR4', 'AVLAUTR3', 'AVLSPTR0', 'AVLSPTR5', 'AVLroug0'],
+  'tree.conifer': ['AVLSNTR1', 'AVLSNTR2', 'AVLPNTR0', 'AVLPNTR5'],
+  'tree.swamp': [],
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -205,20 +210,23 @@ function context(): ModelContext {
 function showGrid(): void {
   clearContent();
   const spacing = 2.2;
-  generators.forEach((gen, row) => {
+  let rowZ = 0;
+  generators.forEach((gen) => {
     const m = gen.meta(gen.defaults);
     const step = Math.max(spacing, Math.max(m.footprint.w, m.footprint.h) + 1);
+    const z = rowZ + m.footprint.h / 2;
+    rowZ += m.footprint.h + 1.4;
     for (let v = 0; v < DEFAULT_VARIANTS; v++) {
       const { model } = build(gen, gen.defaults, v, context());
       const g = modelGroup(model);
-      g.position.set(v * step, 0, row * step * 1.4);
+      g.position.set(v * step, 0, z);
       content.add(g);
       const plate = groundPlate(m.footprint.w, m.footprint.h, +terrainSelect.value);
       plate.position.copy(g.position);
       content.add(plate);
       g.userData.gen = gen.id;
     }
-    addLabel(`${statusIcon(gen.id)} ${gen.id}`, new Vector3(((DEFAULT_VARIANTS - 1) * step) / 2, 0, row * step * 1.4 + m.footprint.h / 2 + 0.3));
+    addLabel(`${statusIcon(gen.id)} ${gen.id}`, new Vector3(((DEFAULT_VARIANTS - 1) * step) / 2, 0, z + m.footprint.h / 2 + 0.3));
   });
   if (!generators.length) addLabel('Zatím žádné generátory.', new Vector3());
   frameObject(content, 0.9, new Vector3(0, 0.8, 1));

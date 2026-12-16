@@ -7,6 +7,7 @@ import type { ModelCategory, ModelGenerator } from './types.ts';
 // Each module exports `generators: ModelGenerator[]`. Categories without a module yet are left out.
 const CHUNKS: Partial<Record<ModelCategory, () => Promise<{ generators: ModelGenerator<any>[] }>>> = {
   rock: () => import('./rocks.ts'),
+  tree: () => import('./trees.ts'),
 };
 
 const loaded = new Map<ModelCategory, Promise<Map<string, ModelGenerator<any>>>>();

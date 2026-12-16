@@ -27,6 +27,11 @@ export interface CatalogEntry extends PlacementRule {
 /** Generators that exist, and the chunk (category) each lives in. Checked against the chunks by a test. */
 export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'rock.boulder': 'rock',
+  'rock.outcrop': 'rock',
+  'rock.mountain': 'rock',
+  'tree.broadleaf': 'tree',
+  'tree.conifer': 'tree',
+  'tree.swamp': 'tree',
 };
 
 export function isAvailable(generator: string): boolean {
@@ -48,22 +53,23 @@ const e = (generator: string, layout: PlacementRule['layout'], height: number, m
 /** By class; heights from the sprite measurements in docs/RENDER_3D.md (k = 0.8). */
 const BY_CLASS: Record<number, CatalogEntry> = {
   // 1. mountains and rocks (T36) — hybrid: terrain relief (T31) + rocks on top
-  134: e('rock.mountain', 'scatter', 2.4, { density: 1, scale: [0.8, 1.15] }),
-  147: e('rock.boulder', 'single', 0.7, { rotation: 'random', scale: [0.8, 1] }),
-  136: e('rock.boulder', 'single', 0.6, { rotation: 'random', scale: [0.8, 1] }),
-  210: e('rock.boulder', 'single', 0.8, { rotation: 'random' }),
-  // 8. hills (T36)
-  206: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
-  207: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
-  208: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
-  209: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
-  123: e('rock.hill', 'single', 0.5, { rotation: 'random' }),
-  // 2.–3. trees (T37)
-  135: e('tree.broadleaf', 'scatter', 2.2, { density: 1.3, scale: [0.75, 1.15] }),
-  155: e('tree.broadleaf', 'scatter', 1.1, { density: 1, scale: [0.8, 1.2] }),
-  199: e('tree.broadleaf', 'scatter', 1.6, { density: 1.2, scale: [0.75, 1.15] }),
-  137: e('tree.conifer', 'scatter', 2.3, { density: 1.4, scale: [0.75, 1.2] }),
-  211: e('tree.swamp', 'scatter', 1.4, { density: 1.2 }),
+  // peaks wider than a tile overlap into a ridge along the blocked tiles; the relief adds 0.8 (TERRAIN.lift)
+  134: e('rock.mountain', 'scatter', 2.0, { density: 1, size: 1.7, scale: [0.85, 1.15] }),
+  147: e('rock.outcrop', 'single', 0.7, { rotation: 'random', scale: [0.8, 1] }),
+  136: e('rock.outcrop', 'single', 0.8, { rotation: 'random', scale: [0.8, 1] }),
+  210: e('rock.outcrop', 'single', 0.8, { rotation: 'random' }),
+  // 8. hills (T36): the mound is relief (TERRAIN.lift 0.4), the model only scatters low stones over it
+  206: e('rock.boulder', 'scatter', 0.3, { density: 0.5, size: 0.5, scale: [0.6, 1.2] }),
+  207: e('rock.boulder', 'scatter', 0.3, { density: 0.5, size: 0.5, scale: [0.6, 1.2] }),
+  208: e('rock.boulder', 'scatter', 0.3, { density: 0.5, size: 0.5, scale: [0.6, 1.2] }),
+  209: e('rock.boulder', 'scatter', 0.3, { density: 0.5, size: 0.5, scale: [0.6, 1.2] }),
+  123: e('rock.boulder', 'scatter', 0.3, { density: 0.5, size: 0.5, scale: [0.6, 1.2] }),
+  // 2.–3. trees (T37): crowns wider than the piece spacing, so a forest closes up like the sprites
+  135: e('tree.broadleaf', 'scatter', 2.2, { density: 1.3, size: 1.1, scale: [0.75, 1.15] }),
+  155: e('tree.broadleaf', 'scatter', 1.1, { density: 1, size: 0.9, scale: [0.8, 1.2] }),
+  199: e('tree.broadleaf', 'scatter', 1.6, { density: 1.2, size: 1, scale: [0.75, 1.15] }),
+  137: e('tree.conifer', 'scatter', 2.3, { density: 1.4, size: 0.9, scale: [0.75, 1.2] }),
+  211: e('tree.swamp', 'scatter', 1.4, { density: 1.2, size: 1.1 }),
   // 5.–7. small vegetation (T38)
   150: e('vegetation.shrub', 'scatter', 0.6, { density: 1.5, scale: [0.7, 1.2] }),
   119: e('vegetation.dead', 'scatter', 1.2, { density: 1, scale: [0.6, 1.2] }),

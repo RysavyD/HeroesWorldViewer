@@ -2,7 +2,8 @@ import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ModelCache } from '../src/render/models/cache.ts';
 import { createRng, hashString, mixSeed, seedOf } from '../src/render/models/rng.ts';
-import { boulder } from '../src/render/models/rocks.ts';
+import { boulder, mountain, outcrop } from '../src/render/models/rocks.ts';
+import { broadleaf, conifer, swamp } from '../src/render/models/trees.ts';
 import { TRIANGLE_BUDGET, triangleCount, type ModelGenerator, type ModelParts } from '../src/render/models/types.ts';
 
 function positions(m: ModelParts): number[] {
@@ -57,10 +58,13 @@ describe('rng', () => {
 /** Contract every generator must satisfy (reused by T36+ generators). */
 function checkGenerator<P extends object>(gen: ModelGenerator<P>, params: P = gen.defaults): void {
   describe(`generator ${gen.id}`, () => {
-    for (const detail of ['high', 'low'] as const) {
-      it(`${detail}: deterministic, fits footprint and height, within triangle budget`, () => {
-        const a = gen.build(params, createRng(123), { detail });
-        const b = gen.build(params, createRng(123), { detail });
+    // terrains: none, sand, snow, swamp, subterranean, lava (variants per terrain must keep the contract too)
+    for (const detail of ['high', 'low'] as const) for (const terrain of [undefined, 1, 3, 4, 6, 7]) {
+      it(`${detail}, terrain ${terrain ?? '-'}: deterministic, fits footprint and height, within triangle budget`, () => {
+        const a = gen.build(params, createRng(123), { detail, terrain });
+        const b = gen.build(params, createRng(123), { detail, terrain });
+        expect(a.parts.map((p) => p.material)).toEqual(b.parts.map((p) => p.material));
+        for (const p of a.parts) expect(p.geometry.getAttribute('normal'), 'normals').toBeTruthy();
         expect(positions(a)).toEqual(positions(b));
         const { footprint, height } = gen.meta(params);
         const box = bounds(a);
@@ -87,6 +91,16 @@ function checkGenerator<P extends object>(gen: ModelGenerator<P>, params: P = ge
 
 checkGenerator(boulder);
 checkGenerator(boulder, { w: 2, h: 1, height: 1.2 });
+checkGenerator(outcrop);
+checkGenerator(outcrop, { w: 3, h: 2, height: 0.7 });
+checkGenerator(outcrop, { w: 1, h: 1, height: 0.6 });
+checkGenerator(mountain);
+checkGenerator(mountain, { w: 2, h: 1.5, height: 2.6 });
+checkGenerator(broadleaf);
+checkGenerator(broadleaf, { w: 0.9, h: 0.9, height: 1.1 });
+checkGenerator(conifer);
+checkGenerator(conifer, { w: 0.7, h: 0.7, height: 2.8 });
+checkGenerator(swamp);
 
 describe('ModelCache', () => {
   it('shares geometry per variant and builds each variant once', () => {

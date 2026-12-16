@@ -95,6 +95,10 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   mapováním (`models/materials.ts`). Galerie modelů `/gallery` (`gallery.html`, `src/gallery/`): mřížka variant, detail se seedem,
   parametry, terénem a statistikami, materiály na kouli/kvádru, srovnání se spritem z LOD, stav schválení z `ASSETS.md`.
   Na dev serveru: `/gallery.html?g=rock.boulder&lod=/local/gogdata/H3SPRITE_HD.LOD`.
+- 2026-12-16 — **T36 a T37: modely hotové, čekají na schválení v galerii.** Stromy (`trees.ts`: listnáč s podzimními korunami,
+  jehličnan, bažinný strom), skály (`rocks.ts`: štít hory, shluk skal, balvan), varianty podle terénu (sníh, poušť, láva, podzemí),
+  nové materiály `stone-rust`, `moss`, `snow`, `leaves-autumn`, `needles-snow`. Pokrytí modely: Ivor 58,6 %, 207 map 49,4 %;
+  Ivor 169 draw callů a 299 k trojúhelníků. Textury: 19 druhů, ≤ 20 ms na druh (test s `HWV_PERF=1`).
 
 ## Další kroky
 
@@ -105,8 +109,8 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. Další tasky M3: modely **T37** (stromy) a **T36** (hory, skály, kopce) — schvalují se v galerii `/gallery` (T35 ✅),
-   materiály jsou hotové (T34 ✅); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
+1. **Schválit v galerii** `/gallery` modely T36/T37 (👀 v `docs/ASSETS.md` → ✅ s datem, nebo ❌ s poznámkou), pak T36/T37 ✅.
+   Další modely: **T38** (drobná vegetace) a **T39** (zdroje, truhly) — s nimi pokrytí přes 70 %; **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
    `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,
    bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).
