@@ -4,7 +4,7 @@ import { demoWorld } from './model/demo.ts';
 import { PLAYER_COLORS, PLAYER_NAMES, type Hero, type World } from './model/world.ts';
 import { defaultHeroIndex, heroGroups, heroLabel } from './model/heroes.ts';
 import { AssetProvider } from './render/assets.ts';
-import { DEFAULT_VIEW, PanoramaView, type ViewOptions } from './render/panorama.ts';
+import { DEFAULT_VIEW, EYE_HEIGHT, PanoramaView, type Look, type ViewOptions } from './render/scene/view.ts';
 import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
@@ -19,6 +19,7 @@ const heroSelect = $<HTMLSelectElement>('heroSelect');
 const eyeHeight = $<HTMLInputElement>('eyeHeight');
 const radius = $<HTMLInputElement>('radius');
 const pixelated = $<HTMLInputElement>('pixelated');
+const lookSelect = $<HTMLSelectElement>('look');
 const exportBtn = $<HTMLButtonElement>('exportBtn');
 const exportSize = $<HTMLSelectElement>('exportSize');
 const notesEl = $<HTMLUListElement>('notes');
@@ -47,7 +48,13 @@ let mapWorld: World | undefined;
 let world: World | undefined;
 /** Viewpoint picked by clicking in the top view (heroSelect value "custom"). */
 let customPos: Pick<Hero, 'x' | 'y' | 'z'> | undefined;
-let mode: '360' | 'top' = new URLSearchParams(location.search).get('view') === 'top' ? 'top' : '360';
+const params = new URLSearchParams(location.search);
+let mode: '360' | 'top' = params.get('view') === 'top' ? 'top' : '360';
+// 2D stays the default until the 3D look has real models (T45 switches it)
+let look: Look = params.get('look') === '3d' ? '3d' : '2d';
+lookSelect.value = look;
+eyeHeight.value = String(EYE_HEIGHT[look]);
+if (params.has('stats')) view.enableStats($('stats'));
 
 const COMPASS = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
 view.onViewChange = (yaw, pitch, fov) => {
@@ -66,7 +73,7 @@ async function readFile(f: File): Promise<Uint8Array> {
 }
 
 function options(): ViewOptions {
-  return { ...DEFAULT_VIEW, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked };
+  return { ...DEFAULT_VIEW, look, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked };
 }
 
 function selectedHero(): Pick<Hero, 'x' | 'y' | 'z'> | undefined {
@@ -348,6 +355,16 @@ for (const el of [eyeHeight, radius]) {
   el.addEventListener('change', () => void render());
 }
 pixelated.addEventListener('change', () => void render());
+lookSelect.addEventListener('change', () => {
+  look = lookSelect.value === '3d' ? '3d' : '2d';
+  eyeHeight.value = String(EYE_HEIGHT[look]);
+  syncLabels();
+  const url = new URL(location.href);
+  if (look === '3d') url.searchParams.set('look', '3d');
+  else url.searchParams.delete('look');
+  history.replaceState(null, '', url);
+  void render();
+});
 
 exportBtn.addEventListener('click', async () => {
   exportBtn.disabled = true;

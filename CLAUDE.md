@@ -47,7 +47,9 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
   - `loader.ts` detekce typu souboru, spojení savu s původní mapou
 - `src/model/world.ts` — herně nezávislý model (`World`, `Tile`, `MapObject`, `Hero`); `demo.ts` demo svět
 - `src/render/assets.ts` — sprity z LOD nebo procedurální zástupná grafika
-- `src/render/panorama.ts` — Three.js scéna: zem = canvas textura, objekty = billboardy, export PNG
+- `src/render/scene/` — Three.js scéna: `view.ts` (`PanoramaView`: kamera, ovládání, obloha, export PNG, `?stats`),
+  vrstvy `layers2d.ts` (klasický 2D vzhled: zem jako canvas textura, billboardy) a `layers3d.ts` (3D vzhled, `?look=3d`)
+- `src/render/models/` — 3D generátory modelů (`types.ts` rozhraní, `rng.ts`, `cache.ts`, `materials.ts`), viz `docs/RENDER_3D.md`, `docs/ASSETS.md`
 - `src/render/ground.ts` — malování země (terén, řeky, cesty, ploché objekty), sdílené s `topview.ts` (ladicí pohled shora, `?view=top`)
 - `src/model/h3objects.ts` — katalog tříd objektů; `src/model/tileinfo.ts` — co je na dlaždici
 - `src/main.ts`, `index.html`, `src/ui/style.css` — UI (česky)

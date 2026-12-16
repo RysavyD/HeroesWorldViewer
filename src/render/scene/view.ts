@@ -1,39 +1,37 @@
 import * as THREE from 'three';
-import { AssetProvider, TILE_PX, makeCanvas, type Sprite } from './assets.ts';
-import { paintGround } from './ground.ts';
-import { PLAYER_COLORS, type Hero, type MapObject, type World } from '../model/world.ts';
-import { isFlatClass, isHiddenClass } from '../model/h3objects.ts';
-import { heroClassOfType } from '../model/heroes.ts';
+import type { AssetProvider } from '../assets.ts';
+import type { World } from '../../model/world.ts';
+import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
+import { lightsLayer, placeholderLayer } from './layers3d.ts';
+import type { BuiltLayer, Layer, LayerContext, Look, ViewOptions, Viewpoint } from './layer.ts';
+
+export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
+
+/** Layers per look, in build order. */
+const LOOKS: Record<Look, Layer[]> = {
+  '2d': [groundPlaneLayer(false), billboardLayer],
+  '3d': [lightsLayer, groundPlaneLayer(true), placeholderLayer],
+};
 
 /**
- * First-person 360° view from a hero's tile.
+ * First-person 360° view from a hero's tile: camera, controls, sky, fog and export. The content comes from
+ * layers (`layers2d.ts`, `layers3d.ts`) chosen by the look; see docs/RENDER_3D.md.
  *
  * World space: 1 map tile = 1 unit, +X = east (map x), +Z = south (map y), +Y = up.
- * The ground is one plane textured with a canvas onto which the visible map area is painted
- * exactly like the game paints it (terrain, rivers, roads, flat objects). Everything else is an
- * upright billboard facing the viewer. The camera never moves, only rotates.
+ * The camera never moves, only rotates.
  */
-
-export interface ViewOptions {
-  /** Eye height in tiles. */
-  eyeHeight: number;
-  /** How many tiles around the hero are built (and where the fog is complete). */
-  radius: number;
-  pixelated: boolean;
-}
-
-export const DEFAULT_VIEW: ViewOptions = { eyeHeight: 0.6, radius: 24, pixelated: true };
-
-
 export class PanoramaView {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera: THREE.PerspectiveCamera;
   private scene = new THREE.Scene();
   private root = new THREE.Group();
+  private layers: BuiltLayer[] = [];
+  private skyParts: { dispose(): void }[] = [];
   private yaw = 0; // radians, 0 = looking north (-Z)
   private pitch = 0;
-  private disposables: { dispose(): void }[] = [];
   private raf = 0;
+  private statsEl?: HTMLElement;
+  private showToken = 0;
   onViewChange?: (yawDeg: number, pitchDeg: number, fov: number) => void;
 
   private container: HTMLElement;
@@ -49,11 +47,41 @@ export class PanoramaView {
     this.installControls();
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
+    let frames = 0;
+    let since = performance.now();
     const loop = () => {
       this.raf = requestAnimationFrame(loop);
       this.renderer.render(this.scene, this.camera);
+      if (this.statsEl) {
+        frames++;
+        const now = performance.now();
+        if (now - since >= 500) {
+          this.updateStats((frames * 1000) / (now - since));
+          frames = 0;
+          since = now;
+        }
+      }
     };
     loop();
+  }
+
+  /** Shows FPS, draw calls, triangles and layer counters in `el` (`?stats`, docs/RENDER_3D.md). */
+  enableStats(el: HTMLElement): void {
+    this.statsEl = el;
+    el.hidden = false;
+  }
+
+  private updateStats(fps: number): void {
+    const { calls, triangles } = this.renderer.info.render;
+    const counters: Record<string, number> = {};
+    for (const l of this.layers) for (const [k, v] of Object.entries(l.stats ?? {})) counters[k] = (counters[k] ?? 0) + v;
+    const lines = [
+      `FPS ${fps.toFixed(0)}`,
+      `draw cally ${calls}`,
+      `trojúhelníky ${triangles.toLocaleString('cs-CZ')}`,
+      ...Object.entries(counters).map(([k, v]) => `${k} ${v}`),
+    ];
+    this.statsEl!.textContent = lines.join('\n');
   }
 
   private resize(): void {
@@ -118,67 +146,50 @@ export class PanoramaView {
   }
 
   private clear(): void {
-    for (const d of this.disposables) d.dispose();
-    this.disposables = [];
+    for (const l of this.layers) l.dispose();
+    for (const d of this.skyParts) d.dispose();
+    this.layers = [];
+    this.skyParts = [];
     this.scene.remove(this.root);
     this.root = new THREE.Group();
     this.scene.add(this.root);
   }
 
-  private texture(canvas: Sprite, pixelated: boolean): THREE.Texture {
-    const tex = new THREE.CanvasTexture(canvas as HTMLCanvasElement);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = pixelated ? THREE.NearestFilter : THREE.LinearFilter;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.disposables.push(tex);
-    return tex;
-  }
+  /** Builds the scene around `viewpoint` (a hero or any position) in the look given by `opts.look`. */
+  async show(world: World, viewpoint: Viewpoint, assets: AssetProvider, opts: ViewOptions): Promise<void> {
+    // build into a fresh group first, so a slower earlier call cannot mix its objects into this one
+    const ctx: LayerContext = {
+      world,
+      viewpoint,
+      assets,
+      opts,
+      cx: viewpoint.x + 0.5,
+      cz: viewpoint.y + 0.5,
+      anisotropy: this.renderer.capabilities.getMaxAnisotropy(),
+    };
+    const token = ++this.showToken;
+    const built: BuiltLayer[] = [];
+    for (const layer of LOOKS[opts.look]) built.push(await layer(ctx));
+    if (token !== this.showToken) {
+      for (const l of built) l.dispose(); // a newer show() started meanwhile
+      return;
+    }
 
-  /** Builds the scene around `hero` (a hero or any position). */
-  async show(world: World, hero: Pick<Hero, 'x' | 'y' | 'z'>, assets: AssetProvider, opts: ViewOptions): Promise<void> {
     this.clear();
     const R = Math.round(opts.radius);
-    const cx = hero.x + 0.5;
-    const cz = hero.y + 0.5;
-    const underground = hero.z === 1;
-    this.camera.position.set(cx, opts.eyeHeight, cz);
+    const underground = viewpoint.z === 1;
+    // eye above the ground; terrain height (heightAt, T31) joins here
+    this.camera.position.set(ctx.cx, opts.eyeHeight, ctx.cz);
 
     // --- sky & fog
     const horizon = underground ? new THREE.Color('#1a140e') : new THREE.Color('#b9cde0');
     const zenith = underground ? new THREE.Color('#050403') : new THREE.Color('#3d6fb0');
     this.scene.background = horizon;
     this.scene.fog = new THREE.Fog(horizon, R * 0.45, R * 0.97);
-    this.root.add(this.sky(horizon, zenith, cx, cz));
+    this.root.add(this.sky(horizon, zenith, ctx.cx, ctx.cz));
 
-    // --- ground
-    const ground = await paintGround(world, { x0: hero.x - R, y0: hero.y - R, w: 2 * R + 1, h: 2 * R + 1, z: hero.z }, assets);
-    const size = 2 * R + 1;
-    const geo = new THREE.PlaneGeometry(size, size);
-    geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ map: this.texture(ground, opts.pixelated) });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(hero.x + 0.5, 0, hero.y + 0.5);
-    this.root.add(mesh);
-    this.disposables.push(geo, mat);
-
-    // --- objects as billboards
-    const objs = world.objects.filter(
-      (o) =>
-        o.z === hero.z &&
-        !isFlatClass(o.template.objClass) &&
-        !isHiddenClass(o.template.objClass) &&
-        Math.abs(o.x - hero.x) <= R + 4 &&
-        Math.abs(o.y - hero.y) <= R + 4,
-    );
-    await Promise.all(objs.map((o) => this.addObject(o, assets, opts, cx, cz)));
-
-    // --- other heroes
-    for (const h of world.heroes) {
-      if (h.z !== hero.z || (h.x === hero.x && h.y === hero.y)) continue;
-      if (Math.abs(h.x - hero.x) > R || Math.abs(h.y - hero.y) > R) continue;
-      await this.addHero(h, assets, opts, cx, cz);
-    }
+    this.layers = built;
+    for (const l of built) this.root.add(l.object);
     this.applyRotation();
   }
 
@@ -197,55 +208,8 @@ export class PanoramaView {
     });
     const m = new THREE.Mesh(geo, mat);
     m.position.set(cx, 0, cz);
-    this.disposables.push(geo, mat);
+    this.skyParts.push(geo, mat);
     return m;
-  }
-
-  private billboard(img: Sprite, opts: ViewOptions, baseX: number, baseZ: number, cx: number, cz: number): THREE.Mesh {
-    const w = (img as HTMLCanvasElement).width / TILE_PX;
-    const h = (img as HTMLCanvasElement).height / TILE_PX;
-    const geo = new THREE.PlaneGeometry(w, h);
-    geo.translate(0, h / 2, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      map: this.texture(img, opts.pixelated),
-      transparent: true,
-      alphaTest: 0.5,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(baseX, 0, baseZ);
-    mesh.lookAt(cx, 0, cz); // cylindrical billboard towards the (fixed) viewer
-    this.disposables.push(geo, mat);
-    return mesh;
-  }
-
-  private async addObject(o: MapObject, assets: AssetProvider, opts: ViewOptions, cx: number, cz: number): Promise<void> {
-    const img = await assets.object(o.template);
-    const wTiles = (img as HTMLCanvasElement).width / TILE_PX;
-    // sprite spans columns x-w+1..x, its foot is roughly in the bottom row
-    const baseX = o.x + 1 - wTiles / 2;
-    const baseZ = o.y + 0.75;
-    const dist = Math.hypot(baseX - cx, baseZ - cz);
-    if (dist < 0.6) return; // the viewer stands inside it (e.g. a town gate)
-    this.root.add(this.billboard(img, opts, baseX, baseZ, cx, cz));
-  }
-
-  private async addHero(h: Hero, assets: AssetProvider, opts: ViewOptions, cx: number, cz: number): Promise<void> {
-    let img = await assets.heroSprite(h.heroClass ?? heroClassOfType(h.heroType));
-    if (!img) {
-      img = makeCanvas(TILE_PX * 2, TILE_PX * 2);
-      const ctx = img.getContext('2d') as CanvasRenderingContext2D;
-      ctx.fillStyle = '#3a2a1a';
-      ctx.fillRect(30, 18, 4, 46);
-      ctx.fillStyle = PLAYER_COLORS[h.owner] ?? '#ccc';
-      ctx.fillRect(34, 18, 20, 14);
-      ctx.fillStyle = '#d8b080';
-      ctx.beginPath();
-      ctx.arc(24, 30, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(18, 38, 12, 22);
-    }
-    this.root.add(this.billboard(img, opts, h.x + 0.5, h.y + 0.6, cx, cz));
   }
 
   /** Renders a full equirectangular 360°×180° image (2:1) centred on the current heading. */

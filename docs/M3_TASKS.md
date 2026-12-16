@@ -65,8 +65,8 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
 | T25 ✅ | Návrh 3D architektury `docs/RENDER_3D.md`: měřítko, oko, světla, instancing, rozpočet výkonu | 🧪 + 👤 | — | S |
-| T26 | Refaktor rendereru na vrstvy, světla, přepínač 2D/3D, FPS overlay | 🧪 | T25 | M |
-| T27 | Rozhraní generátoru, deterministický RNG, cache geometrie, `docs/ASSETS.md` | 🧪 | T25 | S–M |
+| T26 ✅ | Refaktor rendereru na vrstvy, světla, přepínač 2D/3D, FPS overlay | 🧪 | T25 | M |
+| T27 ✅ | Rozhraní generátoru, deterministický RNG, cache geometrie, `docs/ASSETS.md` | 🧪 | T25 | S–M |
 | T28 | Katalog „třída/podtyp → generátor“, lazy načítání po kategoriích, `inspect coverage` | 🧪 + 🗺️ | T27 | M |
 | T29 | Rozmístění podle masky obsazení: jeden model, skupina, natočení, volné stanoviště | 🧪 + 🗺️ | T27 | M |
 | T30 | Záloha: neutrální placeholder podle stopy, billboard ze spritu při načteném LOD | 🧪 | T26, T29 | S |
@@ -119,7 +119,15 @@ Výstup `docs/RENDER_3D.md` (rozhodnutí + důvody, ne kód). Podklad: rozhodnut
 **Hotovo, když:** `RENDER_3D.md` existuje a přebírá rozhodnutí uživatele z 2026-12-16 (konec tohoto souboru),
 uživatel potvrdil rozpočet výkonu (zapsat datum).
 
-## T26 — Refaktor rendereru na vrstvy
+## ✅ T26 — Refaktor rendereru na vrstvy
+
+**Stav 2026-12-16:** hotovo. `src/render/panorama.ts` → `src/render/scene/`: `view.ts` (jádro, `show()` staví vrstvy
+do nové skupiny a starší nedokončené volání zahodí), `layer.ts` (rozhraní `Layer`, `ViewOptions.look`), `layers2d.ts`
+(dnešní zem a billboardy beze změny), `layers3d.ts` (světla, instancované placeholdery podle kategorie, hrdinové jako
+válce v barvě hráče). Přepínač „Vzhled“ v UI a `?look=3d`; **výchozí zůstává 2D**, dokud 3D nemá modely (přepne T45),
+a 2D je zatím dostupný i bez LOD. Výška oka se přepne podle vzhledu (2D 0,6, 3D 1,1). `?stats`: FPS, draw cally,
+trojúhelníky, objekty, placeholdery. Ověřeno v prohlížeči: demo 2D vypadá jako dřív, 3D na `save-1` (Ivor) 287 objektů,
+684 placeholderů, 12 draw callů, 9 tis. trojúhelníků, ~0,1 ms na snímek; export 4096 px ze 3D za 1,5 s.
 
 - Rozdělit `panorama.ts`: jádro (kamera, ovládání, resize, export, obloha, mlha) a vrstvy s jednotným rozhraním
   `build(world, viewpoint, ctx) → Object3D` + `dispose()`. Dnešní zem a billboardy se stanou `GroundPlaneLayer`
@@ -132,7 +140,13 @@ uživatel potvrdil rozpočet výkonu (zapsat datum).
 **Hotovo, když:** demo svět i referenční save vypadají v 2D vzhledu stejně jako před refaktorem, 3D vzhled
 zatím ukáže rovinu se světlem a placeholdery, `?stats` ukazuje FPS, testy a build projdou.
 
-## T27 — Rozhraní generátoru modelu
+## ✅ T27 — Rozhraní generátoru modelu
+
+**Stav 2026-12-16:** hotovo. `src/render/models/`: `types.ts` (`ModelGenerator`, `ModelParts`, `MaterialKey`,
+`TRIANGLE_BUDGET` podle rozpočtu), `rng.ts` (mulberry32, `fork`, `seedOf`), `cache.ts` (`ModelCache`, 8 variant),
+`materials.ts` (barevné `MeshStandardMaterial` podle klíče, do T34), ukázkový `rock.boulder` v `rocks.ts`.
+Testy `tests/models.test.ts` se společnou kontrolou generátoru (`checkGenerator`: determinismus, stopa, výška,
+trojúhelníky) pro další generátory. `docs/ASSETS.md` založený. Lokální prostor modelu: střed stopy na zemi.
 
 ```ts
 interface ModelGenerator<P> {

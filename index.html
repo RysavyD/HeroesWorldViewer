@@ -30,6 +30,12 @@
       <section>
         <h2>3. Hrdina</h2>
         <select id="heroSelect" disabled></select>
+        <label>Vzhled
+          <select id="look">
+            <option value="2d">klasický 2D (sprity)</option>
+            <option value="3d">3D (rozpracováno)</option>
+          </select>
+        </label>
         <label>Výška očí <input type="range" id="eyeHeight" min="0.2" max="3" step="0.05" value="0.6" /> <span id="eyeVal"></span></label>
         <label>Dohled (dlaždice) <input type="range" id="radius" min="8" max="40" step="1" value="24" /> <span id="radiusVal"></span></label>
         <label><input type="checkbox" id="pixelated" checked /> Pixelový vzhled</label>
@@ -80,6 +86,7 @@
     </aside>
     <main id="view">
       <div id="hud"></div>
+      <div id="stats" hidden></div>
       <div id="top" hidden></div>
       <div id="tooltip" hidden></div>
       <div id="empty">Načti savegame, mapu nebo demo svět.<br />Táhni myší pro rozhlížení, kolečko = zoom.</div>

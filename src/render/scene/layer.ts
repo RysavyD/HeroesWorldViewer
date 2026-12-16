@@ -1,0 +1,65 @@
+import type * as THREE from 'three';
+import type { AssetProvider } from '../assets.ts';
+import type { Hero, World } from '../../model/world.ts';
+
+/** `3d` = 3D models and lit terrain (M3), `2d` = the classic look with upright sprites (billboards). */
+export type Look = '2d' | '3d';
+
+export interface ViewOptions {
+  look: Look;
+  /** Eye height in tiles above the ground. */
+  eyeHeight: number;
+  /** How many tiles around the hero are built (and where the fog is complete). */
+  radius: number;
+  pixelated: boolean;
+}
+
+/** Default eye height per look: 2D sprites are drawn low, 3D follows docs/RENDER_3D.md (rider on a horse). */
+export const EYE_HEIGHT: Record<Look, number> = { '2d': 0.6, '3d': 1.1 };
+
+export const DEFAULT_VIEW: ViewOptions = { look: '2d', eyeHeight: EYE_HEIGHT['2d'], radius: 24, pixelated: true };
+
+export type Viewpoint = Pick<Hero, 'x' | 'y' | 'z'>;
+
+/** Everything a layer needs to build its part of the scene. */
+export interface LayerContext {
+  world: World;
+  viewpoint: Viewpoint;
+  assets: AssetProvider;
+  opts: ViewOptions;
+  /** Viewer position on the ground plane (centre of the viewpoint tile). */
+  cx: number;
+  cz: number;
+  /** Max texture anisotropy of the renderer. */
+  anisotropy: number;
+}
+
+export interface BuiltLayer {
+  object: THREE.Object3D;
+  dispose(): void;
+  /** Counters shown by `?stats` (e.g. objects, placeholders). */
+  stats?: Record<string, number>;
+}
+
+/** A part of the scene (terrain, water, objects, billboards…), rebuilt for every viewpoint. */
+export type Layer = (ctx: LayerContext) => Promise<BuiltLayer>;
+
+/** Collects GPU resources of a layer so they can be freed together. */
+export class Disposer {
+  private items: { dispose(): void }[] = [];
+
+  add<T extends { dispose(): void }>(item: T): T {
+    this.items.push(item);
+    return item;
+  }
+
+  dispose(): void {
+    for (const d of this.items) d.dispose();
+    this.items = [];
+  }
+}
+
+/** True for objects within `radius + margin` tiles of the viewpoint on its level. */
+export function nearViewpoint(o: { x: number; y: number; z: number }, vp: Viewpoint, radius: number, margin = 4): boolean {
+  return o.z === vp.z && Math.abs(o.x - vp.x) <= radius + margin && Math.abs(o.y - vp.y) <= radius + margin;
+}
