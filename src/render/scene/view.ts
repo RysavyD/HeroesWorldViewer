@@ -9,6 +9,9 @@ import { SKY, groundRect, type BuiltLayer, type Layer, type LayerContext, type L
 
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
+/** Frames `benchmark()` lets pass before measuring. */
+const WARMUP_FRAMES = 10;
+
 /** Looks with terrain relief (T31). */
 const RELIEF: Record<Look, boolean> = { '2d': false, '3d': true };
 
@@ -133,7 +136,17 @@ export class PanoramaView {
       triangles = Math.max(triangles, renderer.info.render.triangles);
     };
     return new Promise((resolve) => {
+      let warmup = WARMUP_FRAMES; // the first frames after a scene build can still carry its GPU work
       this.benchHook = (now) => {
+        if (warmup > 0) {
+          warmup--;
+          dts.length = 0;
+          cpu.length = 0;
+          calls = 0;
+          triangles = 0;
+          if (timer) timer.samples.length = 0;
+          return;
+        }
         if (start === undefined) start = now;
         if (last !== undefined) dts.push(now - last);
         last = now;
@@ -281,8 +294,18 @@ export class PanoramaView {
     this.layers = built;
     for (const l of built) this.root.add(l.object);
     this.applyRotation();
-    // compile every shader now, also those behind the viewer — otherwise turning around stalls on them (T43)
+    // compile every shader and upload every texture and buffer now, also those behind the viewer — otherwise the first
+    // turn stalls on them (T43 measured a 1.6 s hitch): compile, then draw once in each of four directions
     this.renderer.compile(this.scene, this.camera);
+    const yaw = this.yaw;
+    for (let i = 1; i <= 4; i++) {
+      this.camera.rotation.set(0, yaw + (i * Math.PI) / 2, 0, 'YXZ');
+      this.renderer.render(this.scene, this.camera);
+    }
+    // wait for the GPU to finish the warm-up (a 1-pixel read blocks until it is done), so it counts as build time
+    const gl = this.renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    this.applyRotation();
     this.lastBuildMs = performance.now() - t0;
     this.lastBench = undefined; // belonged to the previous scene
   }

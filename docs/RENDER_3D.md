@@ -150,9 +150,18 @@ Naměřeno 2026-12-16 v kontejneru bez GPU (SwiftShader, 960×720) — FPS tu ni
 V softwarovém vykreslování tvoří ~75 % času snímku objekty (PBR + triplanár), terén ~25 %, voda a obloha málo.
 Úvodní JS hlavní stránky 189 kB gzip (limit 1 MB), největší líný chunk GLTFLoader 13,5 kB.
 
-| Notebook (vyplní člověk) | GPU | Rozlišení | FPS ⌀ | 1% low | GPU ms | Datum |
+| Notebook (vyplní člověk) | GPU | Rozlišení | FPS ⌀ | p50 / p95 | GPU ms | Datum |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| LAPTOP-SCPOKV5J, Chrome, Ivor ve Vikingovi (save-2) | NVIDIA GTX 1660 Ti (D3D11) | 1520×868, ratio 1,25 | **119,7** | 6,9 / 7,8 ms | **2,38** (≈ 420 FPS) | 2026-12-17 |
+
+Na notebooku je **samostatná** grafika, ne integrovaná. GPU čas 2,4 ms ale nechává obří rezervu: i kdyby integrovaná
+(Iris Xe) byla 8× pomalejší, vyjde ~19 ms, tedy > 50 FPS. Cíl ≥ 30 FPS i rezerva 45+ FPS pro M4 platí. Draw cally max 48,
+△ max 261 k, CPU render 3,7 ms, stavba scény 2,5 s (limit 3 s).
+
+Jeden zásek 1,6 s během otočky (max; „1% low 6,9 FPS“ je jen on) — první vykreslení něčeho za zády (nahrání textur
+a bufferů na GPU, `renderer.compile` je nenahrává). Oprava 2026-12-17: po stavbě scény se kreslí jednou do čtyř směrů
+a počká se na GPU (zahřátí, započítá se do stavby); `benchmark()` navíc prvních 10 snímků nepočítá. V SwiftShaderu
+max snímek 1 388 → 231 ms; na notebooku ověřit novým měřením.
 
 ## Struktura kódu
 
