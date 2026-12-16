@@ -12,8 +12,10 @@ import { MaterialLibrary } from '../models/materials.ts';
 import { placeObject, type Piece } from '../models/placement.ts';
 import { loadGenerators } from '../models/registry.ts';
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
-import { Disposer, type Layer, type LayerContext } from './layer.ts';
-import { otherHeroes, uprightObjects } from './layers2d.ts';
+import { SKY, Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
+import { groundPlaneLayer, otherHeroes, uprightObjects } from './layers2d.ts';
+import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/material.ts';
+import { waterGeometry, waterMaterial } from '../terrain/water.ts';
 
 /** Sun and sky light (docs/RENDER_3D.md, "Světlo"): no shadows in M3; underground only a dim warm fill. */
 export const lightsLayer: Layer = async (ctx) => {
@@ -24,11 +26,65 @@ export const lightsLayer: Layer = async (ctx) => {
     group.add(new THREE.HemisphereLight('#d8e8ff', '#6a5a3a', 1.5));
     const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
     // from the south-west, ~45° high (shadows in the game fall to the bottom right)
-    sun.position.set(ctx.cx - 10, 14, ctx.cz + 10);
+    const [sx, sy, sz] = sunOffset(false)!;
+    sun.position.set(ctx.cx + sx, sy, ctx.cz + sz);
     sun.target.position.set(ctx.cx, 0, ctx.cz);
     group.add(sun, sun.target);
   }
   return { object: group, dispose: () => {} };
+};
+
+/**
+ * Relief with the procedural terrain material (T32): smooth transitions between terrains, roads, wet river banks.
+ * With game LOD and `gameTexture` on, the game's ground texture is draped over the relief instead.
+ */
+export const terrainLayer: Layer = async (ctx) => {
+  if (ctx.opts.gameTexture && ctx.assets.hasGameAssets) return groundPlaneLayer(true)(ctx);
+  const hf = ctx.heightfield;
+  if (!hf) return groundPlaneLayer(true)(ctx);
+  const d = new Disposer();
+  const rect = groundRect(ctx.viewpoint, ctx.opts.radius);
+  const size = rect.w;
+  const geo = d.add(new THREE.PlaneGeometry(size, size, hf.n - 1, hf.n - 1));
+  geo.rotateX(-Math.PI / 2); // rows north → south, columns west → east, as in the heightfield
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) pos.setY(i, hf.heights[i]);
+  geo.computeVertexNormals();
+  const tiles = tileMapTexture(ctx.world, rect);
+  d.add(tiles.texture);
+  const mask = d.add(networkMaskTexture(ctx.world, rect));
+  const mat = d.add(terrainMaterial({ tiles, mask, rect }));
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(rect.x0 + size / 2, 0, rect.y0 + size / 2);
+  return { object: mesh, dispose: () => d.dispose() };
+};
+
+/** Water surface over the sea, lakes in the terrain and rivers (T33), with animated ripples. */
+export const waterLayer: Layer = async (ctx) => {
+  const hf = ctx.heightfield;
+  const rect = groundRect(ctx.viewpoint, ctx.opts.radius);
+  const geo = hf ? waterGeometry(ctx.world, rect, hf) : undefined;
+  if (!geo) return { object: new THREE.Group(), dispose: () => {} };
+  const underground = ctx.viewpoint.z === 1;
+  const sky = underground ? SKY.underground : SKY.surface;
+  const sun = sunOffset(underground);
+  const mat = waterMaterial({
+    horizon: new THREE.Color(sky.horizon),
+    zenith: new THREE.Color(sky.zenith),
+    sun: sun ? new THREE.Vector3(...sun).normalize() : null,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 1; // after the opaque terrain
+  return {
+    object: mesh,
+    dispose: () => {
+      geo.dispose();
+      mat.dispose();
+    },
+    update: (t) => {
+      mat.uniforms.time.value = t;
+    },
+  };
 };
 
 /** Detail level by distance from the viewer (docs/RENDER_3D.md). */

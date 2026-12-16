@@ -71,8 +71,8 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T29 ✅ | Rozmístění podle masky obsazení: jeden model, skupina, natočení, volné stanoviště | 🧪 + 🗺️ | T27 | M |
 | T30 | Záloha: neutrální placeholder podle stopy, billboard ze spritu při načteném LOD | 🧪 | T26, T29 | S |
 | T31 ✅ | 3D terén: výšková mapa, mesh, `heightAt()`, reliéf hor a kopců | 🧪 + 🗺️ | T26 | L |
-| T32 | Materiál terénu a plynulé přechody mezi typy | 🧪 | T31 | M |
-| T33 | Voda (hladina níž, vlnky, odraz), řeky a cesty v terénu | 🧪 + 🗺️ | T31 | M–L |
+| T32 ✅ | Materiál terénu a plynulé přechody mezi typy | 🧪 | T31 | M |
+| T33 ✅ | Voda (hladina níž, vlnky, odraz), řeky a cesty v terénu | 🧪 + 🗺️ | T31 | M–L |
 | T34 | Knihovna procedurálních materiálů: kůra, listí, kámen, dřevo, omítka, tašky, kov | 🧪 | T27 | M |
 | T35 | Galerie modelů `/gallery.html`: otáčení, seedy, srovnání se spritem, statistiky | 🧪 + 🖼️ | T27 | M |
 | T36 | Modely: hory, skály, kopce (134, 147, 136, 210, 206–209) | 🧪 + 👤 | T31, T34, T35 | L |
@@ -236,7 +236,15 @@ reliéf přidal ~78 tis. trojúhelníků a 1 draw call, export 4096 px ze 3D 2,7
 
 **Hotovo, když:** na referenční mapě je vidět reliéf (hory, kopce), voda leží níž a hrdina stojí na zemi.
 
-## T32 — Materiál terénu a přechody
+## ✅ T32 — Materiál terénu a přechody
+
+**Stav 2026-12-16:** hotovo. `src/render/terrain/material.ts`: `MeshStandardMaterial` s `onBeforeCompile` — albedo počítá
+shader z mapy dlaždic (`DataTexture`, 1 texel na dlaždici: terén, typ cesty) jako plynulý mix 4 nejbližších dlaždic
+s mírně zvlněnou hranicí (přechody nesledují mřížku), každý terén má vlastní procedurální vzor (šum, písečné vlnky,
+kamínky na pustině, louže v bažině, žhnoucí praskliny lávy jako emisní složka). Cesty a mokré břehy řek z masky
+(canvas 16 px na dlaždici). Světlo a mlha zůstávají z three.js. Volba „Herní textura terénu (3D, s LOD)“ v UI natáhne
+na reliéf herní texturu (`groundPlaneLayer(true)`) — v prohlížeči neověřeno (LOD 52 MB nejde do panelu nahrát), kód je
+stejný jako ověřený reliéf z T31.
 
 - Barvy / textury podle typu terénu (procedurální, M4 je zpřesní na PBR) a **plynulé přechody**: váhy terénů
   ve vrcholech (splat map) místo ostrých hran dlaždic.
@@ -245,7 +253,16 @@ reliéf přidal ~78 tis. trojúhelníků a 1 draw call, export 4096 px ze 3D 2,7
 
 **Hotovo, když:** přechody tráva/hlína/písek/sníh vypadají plynule a terény jsou rozeznatelné i bez LOD.
 
-## T33 — Voda, řeky a cesty
+## ✅ T33 — Voda, řeky a cesty
+
+**Stav 2026-12-16:** hotovo. `src/render/terrain/network.ts` (`networkSegments`): průběh cest a řek spojnicemi středů
+sousedních dlaždic (diagonála jen tam, kde roh nespojují dvě pravoúhlé spojnice), cesty posunuté o půl dlaždice dolů
+jako ve hře. Výšková mapa: koryto řeky vyhloubené na −0,32 (plné dno 0,16, břeh do 0,42 od osy), šum terénu jen nahoru
+(souš nikde pod hladinou → žádné louže), dlaždice pod cestou vyrovnaná. `water.ts`: hladina na −0,15 nad mořem, řekami
+a sousedními dlaždicemi (síť 2×2 na dlaždici), `ShaderMaterial` s vlnkami ze šumu (animované, `BuiltLayer.update`),
+fresnel s barvou oblohy, odlesk slunce, barva a průhlednost podle hloubky, lávová řeka svítí a je neprůhledná.
+Testy `tests/terrain-network.test.ts`. Ověřeno v prohlížeči: Viking (moře, mělčiny u břehu, ostrov), Zakopaný poklad
+(cesta jako pás, řeka v korytě). Export 4096 px ze 3D 7,5 s (PNG 4,7 MB — víc detailu; limit 8 s, hlídat v T43/T44).
 
 - Voda jako samostatná plocha s vlnkami (normal mapa ze šumu, animovaná) a jednoduchým odrazem oblohy (fresnel);
   hloubka podle vzdálenosti od břehu (barva).

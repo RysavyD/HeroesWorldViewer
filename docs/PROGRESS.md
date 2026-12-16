@@ -88,6 +88,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T31 hotový:** výšková mapa terénu (`src/render/terrain/heightmap.ts`): hory a kopce zvednou zem, voda níž
   (hladina na hraně dlaždice), šum, vyrovnané stanoviště, cesty a budovy. Ve 3D je textura země natažená na reliéf, kamera,
   objekty i hrdinové stojí na `heightAt`. Ověřeno na Zakopaném pokladu a Vikingovi.
+- 2026-12-16 — **T32 a T33 hotové:** procedurální shader terénu s plynulými přechody mezi typy (`terrain/material.ts`), cesty
+  jako pásy a mokré břehy, vodní hladina s vlnkami, odrazem oblohy a barvou podle hloubky (`terrain/water.ts`), řeky ve vyhloubeném
+  korytě (`terrain/network.ts`), volba „Herní textura terénu“ s LOD. Export 4096 px ze 3D trvá 7,5 s (limit 8 s).
 
 ## Další kroky
 
@@ -98,8 +101,8 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. Další tasky M3: **T32** (materiál terénu a přechody), **T33** (voda, řeky, cesty), **T30** (záloha), **T34** (materiály),
-   **T35** (galerie `/gallery`). Pokrytí modely měří `npm run inspect -- coverage`.
+1. Další tasky M3: **T34** (procedurální materiály modelů), **T35** (galerie `/gallery`), **T30** (záloha), pak modely
+   (T37 stromy, T36 hory). Terén a voda jsou hotové (T31–T33). Pokrytí modely měří `npm run inspect -- coverage`.
    3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats` (T26, T27 ✅ 2026-12-16).
    Pak paralelně T26 (refaktor rendereru na vrstvy) a T27 (rozhraní generátoru).
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,

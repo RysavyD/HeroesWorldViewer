@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import type { AssetProvider } from '../assets.ts';
 import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
-import { lightsLayer, objectLayer } from './layers3d.ts';
+import { lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
-import { groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
+import { SKY, groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
@@ -14,7 +14,7 @@ const RELIEF: Record<Look, boolean> = { '2d': false, '3d': true };
 /** Layers per look, in build order. */
 const LOOKS: Record<Look, Layer[]> = {
   '2d': [groundPlaneLayer(false), billboardLayer],
-  '3d': [lightsLayer, groundPlaneLayer(true), objectLayer],
+  '3d': [lightsLayer, terrainLayer, waterLayer, objectLayer],
 };
 
 /**
@@ -55,6 +55,8 @@ export class PanoramaView {
     let since = performance.now();
     const loop = () => {
       this.raf = requestAnimationFrame(loop);
+      const t = performance.now() / 1000;
+      for (const l of this.layers) l.update?.(t);
       this.renderer.render(this.scene, this.camera);
       if (this.statsEl) {
         frames++;
@@ -189,8 +191,9 @@ export class PanoramaView {
     this.camera.position.set(ctx.cx, ctx.heightAt(ctx.cx, ctx.cz) + opts.eyeHeight, ctx.cz);
 
     // --- sky & fog
-    const horizon = underground ? new THREE.Color('#1a140e') : new THREE.Color('#b9cde0');
-    const zenith = underground ? new THREE.Color('#050403') : new THREE.Color('#3d6fb0');
+    const sky = underground ? SKY.underground : SKY.surface;
+    const horizon = new THREE.Color(sky.horizon);
+    const zenith = new THREE.Color(sky.zenith);
     this.scene.background = horizon;
     this.scene.fog = new THREE.Fog(horizon, R * 0.45, R * 0.97);
     this.root.add(this.sky(horizon, zenith, ctx.cx, ctx.cz));

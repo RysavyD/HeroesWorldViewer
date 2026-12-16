@@ -20,6 +20,7 @@ const eyeHeight = $<HTMLInputElement>('eyeHeight');
 const radius = $<HTMLInputElement>('radius');
 const pixelated = $<HTMLInputElement>('pixelated');
 const lookSelect = $<HTMLSelectElement>('look');
+const gameTexture = $<HTMLInputElement>('gameTexture');
 const exportBtn = $<HTMLButtonElement>('exportBtn');
 const exportSize = $<HTMLSelectElement>('exportSize');
 const notesEl = $<HTMLUListElement>('notes');
@@ -73,7 +74,7 @@ async function readFile(f: File): Promise<Uint8Array> {
 }
 
 function options(): ViewOptions {
-  return { ...DEFAULT_VIEW, look, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked };
+  return { ...DEFAULT_VIEW, look, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked, gameTexture: gameTexture.checked };
 }
 
 function selectedHero(): Pick<Hero, 'x' | 'y' | 'z'> | undefined {
@@ -290,6 +291,7 @@ function updateLodStatus(): void {
       warn = true;
     }
   }
+  gameTexture.disabled = !lod.size;
   const status = $('lodStatus');
   status.textContent = lines.join('\n');
   status.style.color = warn ? '#f0b070' : '';
@@ -355,6 +357,7 @@ for (const el of [eyeHeight, radius]) {
   el.addEventListener('change', () => void render());
 }
 pixelated.addEventListener('change', () => void render());
+gameTexture.addEventListener('change', () => void render());
 lookSelect.addEventListener('change', () => {
   look = lookSelect.value === '3d' ? '3d' : '2d';
   eyeHeight.value = String(EYE_HEIGHT[look]);

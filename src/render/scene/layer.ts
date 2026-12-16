@@ -13,6 +13,8 @@ export interface ViewOptions {
   /** How many tiles around the hero are built (and where the fog is complete). */
   radius: number;
   pixelated: boolean;
+  /** 3D look with game LOD loaded: drape the game's ground texture over the relief instead of procedural terrain (T32). */
+  gameTexture?: boolean;
 }
 
 /** Default eye height per look: 2D sprites are drawn low, 3D follows docs/RENDER_3D.md (rider on a horse). */
@@ -44,6 +46,8 @@ export interface BuiltLayer {
   dispose(): void;
   /** Counters shown by `?stats` (e.g. objects, placeholders). */
   stats?: Record<string, number>;
+  /** Called every frame with the time in seconds (water ripples). */
+  update?(time: number): void;
 }
 
 /** A part of the scene (terrain, water, objects, billboards…), rebuilt for every viewpoint. */
@@ -62,6 +66,17 @@ export class Disposer {
     for (const d of this.items) d.dispose();
     this.items = [];
   }
+}
+
+/** Sky colours (sRGB) above ground and underground; shared by the sky dome, fog and water reflections. */
+export const SKY = {
+  surface: { horizon: '#b9cde0', zenith: '#3d6fb0' },
+  underground: { horizon: '#1a140e', zenith: '#050403' },
+} as const;
+
+/** Offset of the sun from the viewer (south-west, ~45° high); null underground. */
+export function sunOffset(underground: boolean): [number, number, number] | null {
+  return underground ? null : [-10, 14, 10];
 }
 
 /** Square of tiles built around the viewpoint (ground texture and relief share it). */

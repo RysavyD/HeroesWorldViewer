@@ -124,8 +124,8 @@ Cíl: místo plochých kulis stojí hrdina v 3D krajině s 3D objekty. Ještě n
 Rozpad na tasky T25–T45: [M3_TASKS.md](M3_TASKS.md) (2026-12-16).
 
 - [ ] Návrh 3D architektury (`docs/RENDER_3D.md`): měřítko (1 dlaždice = ? m), výška oka, LOD/instancing, rozpočet výkonu — T25
-- [ ] 3D terén: výšková mapa odvozená z typu terénu a objektů (hory/kopce → reliéf, voda → hladina níž), plynulé přechody mezi terény — T31, T32
-- [ ] Voda jako samostatný povrch (odraz, vlnky), řeky a cesty jako zahloubené/vydlážděné pásy v terénu — T33
+- [x] 3D terén: výšková mapa odvozená z typu terénu a objektů (hory/kopce → reliéf, voda → hladina níž), plynulé přechody mezi terény — T31, T32, 2026-12-16
+- [x] Voda jako samostatný povrch (odraz, vlnky), řeky a cesty jako zahloubené/vydlážděné pásy v terénu — T33, 2026-12-16
 - [x] Rozhraní generátoru modelu: `(params, seed) → Object3D` + metadata (stopa v dlaždicích, výška, kategorie) — T27, 2026-12-16
 - [x] Katalog „typ/podtyp objektu → generátor + parametry + měřítko + natočení“, lazy načítání po kategoriích — T28, 2026-12-16
 - [ ] Galerie modelů (dev stránka `/gallery.html`): všechny modely vedle sebe, otáčení, přepínání seedu,

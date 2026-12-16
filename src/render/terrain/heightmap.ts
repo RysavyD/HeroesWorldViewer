@@ -11,6 +11,7 @@
 import { Terrain, templateTiles, tileAt, type World } from '../../model/world.ts';
 import { objectCategory } from '../../model/h3objects.ts';
 import { mixSeed } from '../models/rng.ts';
+import { networkSegments, segmentDistance, type Segment } from './network.ts';
 
 /** Water surface height (T33 puts the water plane here). */
 export const WATER_LEVEL = -0.15;
@@ -28,6 +29,8 @@ export const TERRAIN = {
   offMap: -0.8,
   /** Lift of the ground under blocked tiles of mountains and hills (the model stands on top). */
   lift: { 134: 0.8, 123: 0.4, 206: 0.4, 207: 0.4, 208: 0.4, 209: 0.4, 158: 1.0 } as Readonly<Record<number, number>>,
+  /** River channel (T33): bed height, flat bottom half-width and outer bank half-width in tiles. */
+  river: { bed: -0.32, core: 0.16, bank: 0.42 },
 };
 
 /** Objects whose footprint is levelled (buildings would look broken on a slope). */
@@ -90,7 +93,11 @@ function tileField(world: World, rect: TileRect, viewpoint: { x: number; y: numb
         height[i] = TERRAIN.offMap;
         continue;
       }
-      if (t.road) flat[i] = 1;
+      // roads run half a tile lower than their tile (network.ts), so the tile below is levelled too
+      if (t.road) {
+        flat[i] = 1;
+        if (inside(x, y + 1)) flat[idx(x, y + 1)] = 1;
+      }
       if (t.terrain === Terrain.Water) {
         let shore = false;
         for (let dy = -1; dy <= 1 && !shore; dy++) {
@@ -144,10 +151,36 @@ export function valueNoise(x: number, z: number, salt = 0): number {
   return top * (1 - b) + bottom * b;
 }
 
-/** Two octaves: bumps about half a tile and a quarter of a tile wide. */
+/**
+ * Two octaves (bumps about half and a quarter of a tile wide), mapped to 0..1: the ground only bulges up, so
+ * land never dips under the water level and the water plane does not show up as puddles.
+ */
 function terrainNoise(px: number, pz: number): number {
-  return 0.65 * valueNoise(px * 2, pz * 2, 1) + 0.35 * valueNoise(px * 4, pz * 4, 2);
+  return 0.5 + 0.5 * (0.65 * valueNoise(px * 2, pz * 2, 1) + 0.35 * valueNoise(px * 4, pz * 4, 2));
 }
+
+/** River segments bucketed by tile, so each vertex only checks the few nearby ones. */
+function riverBuckets(world: World, rect: TileRect): Map<number, Segment[]> {
+  const buckets = new Map<number, Segment[]>();
+  const reach = TERRAIN.river.bank;
+  for (const s of networkSegments(world, rect, 'river')) {
+    const x0 = Math.floor(Math.min(s.ax, s.bx) - reach);
+    const x1 = Math.floor(Math.max(s.ax, s.bx) + reach);
+    const z0 = Math.floor(Math.min(s.az, s.bz) - reach);
+    const z1 = Math.floor(Math.max(s.az, s.bz) + reach);
+    for (let z = z0; z <= z1; z++) {
+      for (let x = x0; x <= x1; x++) {
+        const key = z * 65536 + x;
+        let b = buckets.get(key);
+        if (!b) buckets.set(key, (b = []));
+        b.push(s);
+      }
+    }
+  }
+  return buckets;
+}
+
+const smoothstep = (e0: number, e1: number, x: number) => smooth(Math.min(1, Math.max(0, (x - e0) / (e1 - e0))));
 
 export interface Heightfield {
   /** World position of vertex (0, 0) (north-west corner of the rectangle). */
@@ -168,6 +201,8 @@ export interface Heightfield {
  */
 export function buildHeightfield(world: World, rect: TileRect, viewpoint: { x: number; y: number }, segments = 4): Heightfield {
   const f = tileField(world, rect, viewpoint);
+  const rivers = riverBuckets(world, rect);
+  const { bed, core, bank } = TERRAIN.river;
   const n = rect.w * segments + 1;
   const step = 1 / segments;
   const heights = new Float32Array(n * n);
@@ -175,7 +210,15 @@ export function buildHeightfield(world: World, rect: TileRect, viewpoint: { x: n
     const pz = rect.y0 + j * step;
     for (let i = 0; i < n; i++) {
       const px = rect.x0 + i * step;
-      heights[j * n + i] = sampleTiles(f, f.height, px, pz) + sampleTiles(f, f.amp, px, pz) * terrainNoise(px, pz);
+      let h = sampleTiles(f, f.height, px, pz) + sampleTiles(f, f.amp, px, pz) * terrainNoise(px, pz);
+      const near = rivers.get(Math.floor(pz) * 65536 + Math.floor(px));
+      if (near) {
+        let d = Infinity;
+        for (const s of near) d = Math.min(d, segmentDistance(s, px, pz));
+        const k = 1 - smoothstep(core, bank, d);
+        if (k > 0) h = Math.min(h, h + (bed - h) * k); // carve the channel, never raise
+      }
+      heights[j * n + i] = h;
     }
   }
   const x0 = rect.x0;
