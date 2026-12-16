@@ -54,6 +54,13 @@ h3 {
   font-size: 13px;
 }
 
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
 .sub,
 .current,
 footer {
