@@ -99,7 +99,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   jehličnan, bažinný strom), skály (`rocks.ts`: štít hory, shluk skal, balvan), varianty podle terénu (sníh, poušť, láva, podzemí),
   nové materiály `stone-rust`, `moss`, `snow`, `leaves-autumn`, `needles-snow`. Pokrytí modely: Ivor 58,6 %, 207 map 49,4 %;
   Ivor 169 draw callů a 299 k trojúhelníků. Textury: 19 druhů, ≤ 20 ms na druh (test s `HWV_PERF=1`).
-- 2026-12-16 — **T38 a T39: modely hotové, čekají na schválení v galerii.** Drobná vegetace (`vegetation.ts`: keř, odumřelý strom,
+- 2026-12-16 — **T38 a T39 hotové:** modely schválené uživatelem v galerii (2026-12-16). Drobná vegetace (`vegetation.ts`: keř, odumřelý strom,
   pařez, květiny, houby, mandragora, hrbolek, kmen), zdroje (`resources.ts`: 7 typů hromad podle podtřídy, náhodný zdroj ze seedu,
   truhla, trosky na hladině, táborák). **Pokrytí: Ivor 82,4 %, 207 map 77,1 % — cíl M3 ≥ 70 % splněn.** Ivor 220 draw callů, 302 k trojúhelníků.
 
@@ -112,7 +112,7 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. **Schválit v galerii** `/gallery` modely T38/T39 (👀 v `docs/ASSETS.md`), pak T38/T39 ✅. Další: **T41** (hrdina na koni, příšera —
+1. Další: **T41** (hrdina na koni, příšera —
    nejčastější objekt bez modelu), **T40** (doly, města), **T42** (krajinné prvky), **T43** (výkon, skutečné FPS); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
    `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,

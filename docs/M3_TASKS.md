@@ -77,8 +77,8 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T35 ✅ | Galerie modelů `/gallery.html`: otáčení, seedy, srovnání se spritem, statistiky | 🧪 + 🖼️ | T27 | M |
 | T36 ✅ | Modely: hory, skály, kopce (134, 147, 136, 210, 206–209) | 🧪 + 👤 | T31, T34, T35 | L |
 | T37 ✅ | Modely: listnaté stromy a jehličnany (135, 155, 199, 137) | 🧪 + 👤 | T34, T35 | L |
-| T38 | Modely: keře, odumřelá vegetace, pařezy, květiny, houby (150, 211, 119, 153, 120, 129, 131, 133) | 🧪 + 👤 | T34, T35 | M |
-| T39 | Modely: zdroje a truhly (76, 79, 101, 29, 12) | 🧪 + 👤 | T34, T35 | M |
+| T38 ✅ | Modely: keře, odumřelá vegetace, pařezy, květiny, houby (150, 211, 119, 153, 120, 129, 131, 133) | 🧪 + 👤 | T34, T35 | M |
+| T39 ✅ | Modely: zdroje a truhly (76, 79, 101, 29, 12) | 🧪 + 👤 | T34, T35 | M |
 | T40 | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
 | T41 | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
 | T42 | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
@@ -338,9 +338,9 @@ Výkon na referenčních pohledech (3D, R = 24): Ivor/Zakopaný poklad 169 draw 
 
 **Hotovo, když:** modely jsou schválené v galerii a les na referenční mapě drží rozpočet výkonu z T25.
 
-## T38 — Drobná vegetace
+## ✅ T38 — Drobná vegetace
 
-**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii** (👀 v `ASSETS.md`). `vegetation.ts`: keř (chomáče listí,
+**Stav 2026-12-16:** hotovo, modely **schválené uživatelem v galerii** (2026-12-16, ✅ v `ASSETS.md`). `vegetation.ts`: keř (chomáče listí,
 na sněhu zasněžený), odumřelý strom (rekurzivní holé větvení), pařez (šikmý řez, kořeny), květiny (jeden materiál `petals` s pestrými
 květy), houby (tečkované klobouky), mandragora (růžice listů), hrbolek hlíny (polokoule s eliptickým okrajem), ležící kmen (třída 130).
 Rozpočet `vegetation` 600 / 120 trojúhelníků drží test kontraktu. Třída 211 (bažinný porost) je `tree.swamp` z T37.
@@ -351,9 +351,9 @@ Rozpočet `vegetation` 600 / 120 trojúhelníků drží test kontraktu. Třída 
 
 **Hotovo, když:** modely jsou schválené v galerii.
 
-## T39 — Zdroje a truhly
+## ✅ T39 — Zdroje a truhly
 
-**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii**. `resources.ts`: `resource.pile` s parametrem `kind` — dřevo
+**Stav 2026-12-16:** hotovo, modely **schválené uživatelem v galerii** (2026-12-16). `resources.ts`: `resource.pile` s parametrem `kind` — dřevo
 (pyramida polen), rtuť (kovová nádoba), ruda (tmavé hroudy s kovovým leskem), síra (žlutá hromada), krystal (červené krystaly na kameni),
 drahokamy (hromádka ve 4 barvách), zlato; každý typ má jinou siluetu i sadu materiálů (test). Třída 79 bere typ z podtřídy
 (`CatalogEntry.subclassParam`), náhodný zdroj 76 vybere typ ze seedu objektu (`kind` −1; skutečný typ ze savu zatím nečteme).

@@ -16,18 +16,18 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `tree.broadleaf` | tree | 135, 155, 199 | `trees.ts` | ✅ 2026-12-16 | kmen + 3–6 hrudovitých chomáčů koruny, 40 % podzimních; na sněhu zasněžená koruna |
 | `tree.conifer` | tree | 137 | `trees.ts` | ✅ 2026-12-16 | 3–5 pater kuželů s nepravidelným okrajem; na sněhu jehličí se sněhem |
 | `tree.swamp` | tree | 211 | `trees.ts` | ✅ 2026-12-16 | nízký strom se širokou plochou korunou |
-| `vegetation.shrub` | vegetation | 150 | `vegetation.ts` | 👀 | 2–4 chomáče listí u země; na sněhu zasněžené, v suchu občas suché |
-| `vegetation.dead` | vegetation | 119 | `vegetation.ts` | 👀 | holý odumřelý strom, rekurzivní větvení (3 úrovně) |
-| `vegetation.stump` | vegetation | 153 | `vegetation.ts` | 👀 | pařez se šikmým řezem a kořeny |
-| `vegetation.flowers` | vegetation | 120 | `vegetation.ts` | 👀 | trsy s pestrými květy (jeden materiál `petals`) |
-| `vegetation.mushrooms` | vegetation | 129 | `vegetation.ts` | 👀 | shluk hub, hnědé tečkované klobouky |
-| `vegetation.mandrake` | vegetation | 131 | `vegetation.ts` | 👀 | růžice dlouhých listů s pupenem |
-| `vegetation.mound` | vegetation | 133 | `vegetation.ts` | 👀 | hrbolek hlíny, na sněhu sníh |
-| `vegetation.log` | vegetation | 130 | `vegetation.ts` | 👀 | ležící kmen s řezy a pahýly větví |
-| `resource.pile` | resource | 79 (typ = podtřída), 76 (typ ze seedu) | `resources.ts` | 👀 | dřevo (polena), rtuť (kovová nádoba), ruda (tmavé hroudy), síra (žlutá hromada), krystal (červené krystaly), drahokamy (4 barvy), zlato |
-| `resource.chest` | resource | 101 | `resources.ts` | 👀 | dřevěná truhla s klenutým víkem a zlatým kováním |
-| `resource.flotsam` | resource | 29 | `resources.ts` | 👀 | prkna a sud na hladině (`float`) |
-| `resource.campfire` | resource | 12 | `resources.ts` | 👀 | kruh kamenů, polena, svítící plamen |
+| `vegetation.shrub` | vegetation | 150 | `vegetation.ts` | ✅ 2026-12-16 | 2–4 chomáče listí u země; na sněhu zasněžené, v suchu občas suché |
+| `vegetation.dead` | vegetation | 119 | `vegetation.ts` | ✅ 2026-12-16 | holý odumřelý strom, rekurzivní větvení (3 úrovně) |
+| `vegetation.stump` | vegetation | 153 | `vegetation.ts` | ✅ 2026-12-16 | pařez se šikmým řezem a kořeny |
+| `vegetation.flowers` | vegetation | 120 | `vegetation.ts` | ✅ 2026-12-16 | trsy s pestrými květy (jeden materiál `petals`) |
+| `vegetation.mushrooms` | vegetation | 129 | `vegetation.ts` | ✅ 2026-12-16 | shluk hub, hnědé tečkované klobouky |
+| `vegetation.mandrake` | vegetation | 131 | `vegetation.ts` | ✅ 2026-12-16 | růžice dlouhých listů s pupenem |
+| `vegetation.mound` | vegetation | 133 | `vegetation.ts` | ✅ 2026-12-16 | hrbolek hlíny, na sněhu sníh |
+| `vegetation.log` | vegetation | 130 | `vegetation.ts` | ✅ 2026-12-16 | ležící kmen s řezy a pahýly větví |
+| `resource.pile` | resource | 79 (typ = podtřída), 76 (typ ze seedu) | `resources.ts` | ✅ 2026-12-16 | dřevo (polena), rtuť (kovová nádoba), ruda (tmavé hroudy), síra (žlutá hromada), krystal (červené krystaly), drahokamy (4 barvy), zlato |
+| `resource.chest` | resource | 101 | `resources.ts` | ✅ 2026-12-16 | dřevěná truhla s klenutým víkem a zlatým kováním |
+| `resource.flotsam` | resource | 29 | `resources.ts` | ✅ 2026-12-16 | prkna a sud na hladině (`float`) |
+| `resource.campfire` | resource | 12 | `resources.ts` | ✅ 2026-12-16 | kruh kamenů, polena, svítící plamen |
 
 ## Materiály
 
