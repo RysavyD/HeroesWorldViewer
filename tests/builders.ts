@@ -299,3 +299,30 @@ export function savePlayerRecords(game: 'SoD' | 'HotA', players: Partial<Record<
 export function saveDateBlock(month: number, week: number, day: number): Uint8Array {
   return new BinWriter().u8(0).u8(8).bytes([0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 0, 2, 0]).u16(day).u16(week).u16(month).zeros(8).build();
 }
+
+/** Mine array record: owner, type, then (HotA) guards, position x, y, z at the end. SoD 8 B, HotA 0x3E B. */
+export function saveMineRecords(game: 'SoD' | 'HotA', mines: { x: number; y: number; z: number; owner?: number; type?: number }[]): Uint8Array {
+  const size = game === 'HotA' ? 0x3e : 8;
+  const w = new BinWriter().u8(mines.length);
+  for (const m of mines) {
+    w.u8(m.owner ?? 0xff).u8(m.type ?? 0).u8(0).u8(0xff);
+    w.zeros(size - 7);
+    w.u8(m.x).u8(m.y).u8(m.z);
+  }
+  return w.build();
+}
+
+/** Town array record: index, owner, 2 B, faction, x, y, z (entrance), then the rest; HotA adds a u16-prefixed name. */
+export function saveTownRecords(game: 'SoD' | 'HotA', towns: { x: number; y: number; z: number; owner?: number; faction?: number; name?: string }[]): Uint8Array {
+  const w = new BinWriter().u8(towns.length);
+  towns.forEach((t, i) => {
+    const start = w.pos;
+    w.u8(i).u8(t.owner ?? 0xff).u8(0).u8(0).u8(t.faction ?? 0).u8(t.x).u8(t.y).u8(t.z);
+    w.bytes(new Array(32).fill(0xff));
+    if (game === 'HotA') {
+      const name = encode1250(t.name ?? 'Town');
+      w.zeros(20).u16(name.length).bytes(name).zeros(0x140);
+    } else w.zeros(0x1a1 - (w.pos - start));
+  });
+  return w.build();
+}

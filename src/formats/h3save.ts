@@ -1,7 +1,7 @@
 import { BinReader, decodeText } from './binreader.ts';
 import type { GameDate, Hero, MapObject, ObjectTemplate, PlayerInfo, Tile, World } from '../model/world.ts';
 import { OBJ } from '../model/h3objects.ts';
-import { PLAYER_NAMES } from '../model/world.ts';
+import { PLAYER_NAMES, templateTiles } from '../model/world.ts';
 
 /**
  * Heroes III savegame (.GM1, .GM2-8, .CGM) reader — EXPERIMENTAL / HEURISTIC.
@@ -69,6 +69,8 @@ export interface SaveScanResult {
   /** Start of the 8 player records. */
   playersOffset?: number;
   playerRecordSize?: number;
+  /** Start of the arrays of flaggable objects (mines, dwellings, towns). */
+  owned?: Partial<Record<OwnedArraySpec['kind'], number>>;
   /** Offset of the u16 day (week and month follow). */
   dateOffset?: number;
 }
@@ -212,6 +214,27 @@ export interface SaveMapData {
   objects: MapObject[];
   /** Objects in the save's list that no tile refers to any more (picked up, defeated…), left out. */
   removed: number;
+  /** Monsters whose anchor was moved one tile left (HotA, see `shiftedMonster`). */
+  monstersShifted: number;
+}
+
+/**
+ * HotA saves store determined random monsters one tile right of the .h3m position, with a template whose
+ * only tile is at dx = −1 (verified on `h3a`: the monster stands on the left tile, as in the game). The SoD
+ * DEF we draw expects the monster on the anchor, so such a template is moved back: anchor x − 1, masks + 1.
+ */
+export function shiftedMonster(t: ObjectTemplate, cache = new Map<ObjectTemplate, ObjectTemplate | null>()): ObjectTemplate | undefined {
+  if (t.objClass !== OBJ.MONSTER) return undefined;
+  let hit = cache.get(t);
+  if (hit === undefined) {
+    const tiles = templateTiles(t).filter((k) => k.blocked || k.visitable);
+    hit =
+      tiles.length && tiles.every((k) => k.dx <= -1)
+        ? { ...t, passable: t.passable.map((b) => ((b << 1) | 1) & 0xff), visitable: t.visitable.map((b) => (b << 1) & 0xff) }
+        : null;
+    cache.set(t, hit);
+  }
+  return hit ?? undefined;
 }
 
 /**
@@ -274,6 +297,8 @@ function readSaveMap(data: Uint8Array, tilesOffset: number, templatesOffset: num
   const objectsOffset = r.pos;
   const nObjects = r.u32();
   let removed = 0;
+  let monstersShifted = 0;
+  const shiftedCache = new Map<ObjectTemplate, ObjectTemplate | null>();
   for (let i = 0; i < nObjects; i++) {
     const x = r.u8();
     const y = r.u8();
@@ -285,7 +310,11 @@ function readSaveMap(data: Uint8Array, tilesOffset: number, templatesOffset: num
       removed++;
       continue;
     }
-    objects.push({ x, y, z, template });
+    const shifted = shiftedMonster(template, shiftedCache);
+    if (shifted) {
+      monstersShifted++;
+      objects.push({ x: x - 1, y, z, template: shifted });
+    } else objects.push({ x, y, z, template });
   }
   return {
     tilesOffset,
@@ -297,7 +326,109 @@ function readSaveMap(data: Uint8Array, tilesOffset: number, templatesOffset: num
     tiles,
     objects,
     removed,
+    monstersShifted,
   };
+}
+
+/**
+ * Arrays of flaggable objects (verified 2026-12-16 on HD Edition, HotA and campaign saves,
+ * docs/SAVEGAME_FORMAT.md): one record per object of the classes below, in the order of the object list,
+ * with the owner (0..7, 0xFF = none) and the position (anchor or an entrance tile). Record sizes differ
+ * between SoD and HotA (HotA towns even vary, they carry a u16-prefixed name), so the arrays are found by
+ * matching positions against the objects read from the save.
+ */
+export interface OwnedArraySpec {
+  kind: 'mine' | 'dwelling' | 'town';
+  classes: number[];
+  ownerAt: number;
+  /** Position x, y, z inside the record; 'end' = the last 3 bytes. */
+  posAt: number | 'end';
+  /** Variable-length records that start with their own index (towns): walk from record to record. */
+  indexAt?: number;
+}
+export const OWNED_ARRAYS: OwnedArraySpec[] = [
+  // lighthouses share the mine array (seen on the Viking map in HotA saves)
+  { kind: 'mine', classes: [OBJ.MINE, OBJ.ABANDONED_MINE, OBJ.LIGHTHOUSE], ownerAt: 0, posAt: 'end' },
+  { kind: 'dwelling', classes: [OBJ.CREATURE_GENERATOR1, OBJ.CREATURE_GENERATOR4], ownerAt: 0, posAt: 15 },
+  { kind: 'town', classes: [OBJ.TOWN], ownerAt: 1, posAt: 5, indexAt: 0 },
+];
+
+const OWNED_LABELS: Record<OwnedArraySpec['kind'], string> = { mine: 'doly a majáky', dwelling: 'obydlí', town: 'města' };
+
+export interface OwnedArray {
+  kind: OwnedArraySpec['kind'];
+  offset: number;
+  /** Record size, 0 = variable. */
+  recordSize: number;
+  /** Indexes into the objects passed in, in record order. */
+  objects: number[];
+  owners: number[];
+}
+
+/** Anchor and entrance tiles of an object (where an owned-array record may point). */
+function objectTiles(o: MapObject): Set<string> {
+  const tiles = new Set([`${o.x},${o.y},${o.z}`]);
+  for (const t of templateTiles(o.template)) if (t.visitable) tiles.add(`${o.x + t.dx},${o.y + t.dy},${o.z}`);
+  return tiles;
+}
+
+const MAX_RECORD = 0x800;
+
+/** Finds the record array of one spec between `from` and `to`. */
+export function findOwnedArray(data: Uint8Array, objects: MapObject[], spec: OwnedArraySpec, from = 0, to = data.length): OwnedArray | undefined {
+  const idx = objects.flatMap((o, i) => (spec.classes.includes(o.template.objClass) ? [i] : []));
+  if (!idx.length) return undefined;
+  const tiles = idx.map((i) => objectTiles(objects[i]));
+  const posOk = (p: number, k: number) => p >= from && p + 3 <= to && tiles[k].has(`${data[p]},${data[p + 1]},${data[p + 2]}`);
+  const ownerOk = (p: number) => p >= from && p < to && (data[p] < 8 || data[p] === 0xff);
+  const result = (offset: number, recordSize: number, starts: number[]): OwnedArray => ({
+    kind: spec.kind,
+    offset,
+    recordSize,
+    objects: idx,
+    owners: starts.map((s) => data[s + spec.ownerAt]),
+  });
+
+  if (spec.indexAt !== undefined) {
+    const posAt = spec.posAt as number;
+    const headerOk = (s: number, k: number) => data[s + spec.indexAt!] === (k & 0xff) && ownerOk(s + spec.ownerAt) && posOk(s + posAt, k);
+    for (let s = from; s + posAt + 3 <= to; s++) {
+      if (!headerOk(s, 0)) continue;
+      const starts = [s];
+      for (let k = 1; k < idx.length; k++) {
+        const prev = starts[k - 1];
+        let next = -1;
+        for (let q = prev + 8; q < prev + MAX_RECORD && q + posAt + 3 <= to; q++) {
+          if (headerOk(q, k)) {
+            next = q;
+            break;
+          }
+        }
+        if (next < 0) break;
+        starts.push(next);
+      }
+      if (starts.length === idx.length) {
+        const sizes = new Set(starts.slice(1).map((q, k) => q - starts[k]));
+        return result(s, sizes.size === 1 ? [...sizes][0] : 0, starts);
+      }
+    }
+    return undefined;
+  }
+
+  for (let p = from; p + 3 <= to; p++) {
+    if (!posOk(p, 0)) continue;
+    for (let size = 8; size <= MAX_RECORD; size++) {
+      const posAt = spec.posAt === 'end' ? size - 3 : spec.posAt;
+      if (posAt + 3 > size) continue;
+      const start = p - posAt;
+      if (start + size * idx.length > to) break;
+      if (!ownerOk(start + spec.ownerAt)) continue;
+      let ok = true;
+      for (let k = 1; k < idx.length && ok; k++) ok = posOk(p + k * size, k) && ownerOk(start + k * size + spec.ownerAt);
+      if (ok) return result(start, size, idx.map((_, k) => start + k * size));
+    }
+  }
+  return undefined;
 }
 
 /** Player record size: SoD / HD Edition 0x8F B, HotA 0x95 B (verified 2026-12-16, docs/SAVEGAME_FORMAT.md). */
@@ -497,6 +628,7 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
       `Dlaždice nalezeny na 0x${map.tilesOffset.toString(16)}, objekty ze savu: ${map.objects.length}` +
         (map.removed ? ` (${map.removed} sebraných/poražených vynecháno).` : '.'),
     );
+    if (map.monstersShifted) notes.push(`Příšer posunutých o dlaždici vlevo (šablona HotA): ${map.monstersShifted}.`);
     break;
   }
   if (!tiles) notes.push('Dlaždice a objekty v savu nenalezeny — terén a objekty se vezmou z původní .h3m mapy, pokud ji načteš.');
@@ -532,6 +664,27 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
     );
   } else {
     notes.push('Záznamy hráčů nenalezeny.');
+  }
+
+  if (mapEnd !== undefined) {
+    const found: string[] = [];
+    const missing: string[] = [];
+    scan.owned = {};
+    for (const spec of OWNED_ARRAYS) {
+      const count = objects.filter((o) => spec.classes.includes(o.template.objClass)).length;
+      if (!count) continue;
+      const label = OWNED_LABELS[spec.kind];
+      const arr = findOwnedArray(data, objects, spec, mapEnd, heroArr?.offset ?? data.length);
+      if (!arr) {
+        missing.push(label);
+        continue;
+      }
+      scan.owned[spec.kind] = arr.offset;
+      arr.objects.forEach((oi, k) => (objects[oi].owner = arr.owners[k]));
+      found.push(`${label} ${count} (s vlastníkem ${arr.owners.filter((o) => o !== 0xff).length})`);
+    }
+    if (found.length) notes.push(`Vlastníci objektů ze savu: ${found.join(', ')}.`);
+    if (missing.length) notes.push(`Vlastníky nenalezeny: ${missing.join(', ')}.`);
   }
 
   const dateFrom = heroArr ? heroArr.offset + heroArr.records * heroArr.layout.size : (players?.offset ?? 0);

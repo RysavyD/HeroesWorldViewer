@@ -52,6 +52,8 @@ export interface MapObject {
   y: number;
   z: number;
   template: ObjectTemplate;
+  /** Savegame: owner of a mine, lighthouse, dwelling or town (0..7, 255 = nobody). */
+  owner?: number;
 }
 
 export interface Hero {

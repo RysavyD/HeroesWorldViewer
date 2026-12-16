@@ -48,7 +48,36 @@ export function isGzip(data: Uint8Array): boolean {
   return data.length > 2 && data[0] === 0x1f && data[1] === 0x8b;
 }
 
-/** Returns data gunzipped if it carries a gzip header, otherwise unchanged. */
+/** Offset of the deflate stream inside a gzip member (after the header and its optional fields, RFC 1952). */
+export function gzipBodyOffset(data: Uint8Array): number | undefined {
+  if (!isGzip(data) || data.length < 18 || data[2] !== 8) return undefined;
+  const flags = data[3];
+  let o = 10;
+  if (flags & 4) o += 2 + (data[o] | (data[o + 1] << 8)); // FEXTRA
+  if (flags & 8) while (o < data.length && data[o++] !== 0); // FNAME
+  if (flags & 16) while (o < data.length && data[o++] !== 0); // FCOMMENT
+  if (flags & 2) o += 2; // FHCRC
+  return o < data.length ? o : undefined;
+}
+
+/**
+ * Returns data gunzipped if it carries a gzip header, otherwise unchanged. When the gzip check fails
+ * (HotA saves `h1a`–`h5` have a wrong CRC; Chrome then delivers only the first 128 kB), the deflate
+ * stream is decoded again as raw deflate without the trailer, which has no checksum.
+ */
 export async function maybeGunzip(data: Uint8Array): Promise<DecompressResult> {
-  return isGzip(data) ? decompress(data, 'gzip') : { data };
+  if (!isGzip(data)) return { data };
+  const gz = await decompress(data, 'gzip');
+  if (!gz.warning) return gz;
+  const body = gzipBodyOffset(data);
+  if (body === undefined) return gz;
+  try {
+    const raw = await decompress(data.subarray(body, data.length - 8), 'deflate-raw');
+    if (raw.data.length > gz.data.length) {
+      return { data: raw.data, warning: raw.warning ?? 'Gzip: chybný kontrolní součet, data rozbalena bez kontroly.' };
+    }
+  } catch {
+    // keep the gzip result
+  }
+  return gz;
 }

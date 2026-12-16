@@ -88,9 +88,9 @@ Rozpad na tasky T14–T24: [M2_TASKS.md](M2_TASKS.md).
 
 - [ ] Potvrdit gzip + magii `H3SVG` a strukturu hlavičky na savu z Complete — **na savu z HD Edition (SoD) ověřeno 2026-12-14**
 - [x] Najít pole hrdinů a ověřit layout (souřadnice, vlastník, jméno) — 2026-12-14 na savu z HD Edition: pozice, vlastník, třída, armáda, jméno (porovnáno se screenshotem); `h3save.ts` je čte
-- [ ] Najít pole dlaždic a jeho krok; ověřit terén/řeky/cesty proti mapě — 2026-12-14: jednoduché hledání (krok 1–64 B) nic nenašlo, viz `SAVEGAME_FORMAT.md`
-- [ ] Najít seznam objektů: sebrané artefakty/zdroje, poražené příšery, vlastníci dolů a měst
-- [ ] **Stačí jen save (bez `.h3m`)** — rozhodnuto 2026-12-14, priorita: ze savu číst terén/řeky/cesty
+- [x] Najít pole dlaždic a jeho krok; ověřit terén/řeky/cesty proti mapě — 2026-12-16 (T17): záznamy proměnné délky, 100 % shoda s mapou
+- [x] Najít seznam objektů: sebrané artefakty/zdroje, poražené příšery, vlastníci dolů a měst — 2026-12-16 (T18, T19)
+- [x] **Stačí jen save (bez `.h3m`)** (2026-12-16, T20) — rozhodnuto 2026-12-14, priorita: ze savu číst terén/řeky/cesty
       (pole dlaždic) a seznam objektů se šablonami, aby uživatel nemusel hledat původní mapu.
       Krok 1 terén (pohled bez objektů), krok 2 objekty. Do té doby, když mapa chybí: terén + hrdinové
       nebo srozumitelná hláška. Potřebuje referenční save → jen PC s hrou.

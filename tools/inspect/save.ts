@@ -150,6 +150,10 @@ export function saveSections(data: Uint8Array): SaveSection[] {
         info: `8 záznamů po 0x${recSize.toString(16)} B, ve hře ${alive.join(' ')} (* člověk), na tahu ${world.currentPlayer ?? '?'}`,
       });
     }
+    const ownedNames = { mine: 'doly a majáky', dwelling: 'obydlí', town: 'města' } as const;
+    for (const [kind, offset] of Object.entries(scan.owned ?? {}) as [keyof typeof ownedNames, number][]) {
+      sections.push({ name: ownedNames[kind], offset, info: 'záznamy s vlastníkem a pozicí, v pořadí objektů' });
+    }
     if (scan.dateOffset !== undefined && world.date) {
       const d = world.date;
       sections.push({ name: 'datum', offset: scan.dateOffset, end: scan.dateOffset + 6, info: `měsíc ${d.month}, týden ${d.week}, den ${d.day}` });

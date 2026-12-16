@@ -64,7 +64,8 @@ export function describeTile(index: TileIndex, x: number, y: number): string[] {
     const flags = [h.anchor && 'kotva', h.visitable && 'vstup', h.blocked && 'blok'].filter(Boolean).join(', ');
     const where = h.anchor ? '' : ` @${h.object.x},${h.object.y}`;
     const hidden = isHiddenClass(tpl.objClass) ? ' (skrytý)' : '';
-    lines.push(`${describeObject(tpl.objClass, tpl.objSubclass)}${hidden} — ${tpl.defName}, třída ${tpl.objClass}/${tpl.objSubclass}${where} [${flags}]`);
+    const owner = h.object.owner === undefined ? '' : ` — vlastník: ${PLAYER_NAMES[h.object.owner] ?? 'nikdo'}`;
+    lines.push(`${describeObject(tpl.objClass, tpl.objSubclass)}${hidden}${owner} — ${tpl.defName}, třída ${tpl.objClass}/${tpl.objSubclass}${where} [${flags}]`);
   }
   for (const h of world.heroes) {
     if (h.x === x && h.y === y && h.z === z) lines.push(`Hrdina ${h.name} (${PLAYER_NAMES[h.owner] ?? 'bez hráče'})`);

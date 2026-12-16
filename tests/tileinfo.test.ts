@@ -67,3 +67,14 @@ describe('describeTile', () => {
     expect(describeTile(index, 36, 0)).toEqual([]);
   });
 });
+
+describe('describeTile with owners (T19)', () => {
+  it('names the owner of a flaggable object from a save', () => {
+    const owned = { ...world, objects: world.objects.map((o, i) => (i === 0 ? { ...o, owner: 3 } : o)) };
+    const index = new TileIndex(owned, 0);
+    expect(describeTile(index, 10, 8)[1]).toContain('Ore Pit — vlastník: Zelený');
+    const free = new TileIndex({ ...world, objects: world.objects.map((o, i) => (i === 0 ? { ...o, owner: 255 } : o)) }, 0);
+    expect(describeTile(free, 10, 8)[1]).toContain('vlastník: nikdo');
+    expect(describeTile(new TileIndex(world, 0), 10, 8)[1]).not.toContain('vlastník'); // map: unknown
+  });
+});

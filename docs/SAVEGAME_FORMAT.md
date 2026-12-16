@@ -153,6 +153,27 @@ se nenašel; u savu jednoho hráče je to vždy člověk, u hotseatu zatím neov
 (SoD `00 08 2d 00 3a 00 00 7f 01 00 00`, HotA `00 08 ff ff ff ff ff 7f 00 02 00`, význam neznámý), podle kterého
 se datum hledá (`findSaveDate`). save-1 m1 t1 d3, save-2 m1 t4 d7, `p5`/`h5` m1 t1 d2 — vše sedí se screeny.
 
+## Ověřeno 2026-12-16 — vlastníci dolů, obydlí a měst (T19), příšery v HotA (T23)
+
+Tři pole objektů s vlajkou, záznamy **v pořadí seznamu objektů** (index k = k-tý objekt dané třídy). Hledají se podle
+pozic objektů ze savu (`findOwnedArray`), protože velikosti záznamů se mezi SoD a HotA liší.
+
+| Pole | Třídy | Kde | Záznam SoD | Záznam HotA | Obsah |
+|---|---|---|---|---|---|
+| doly | 53, 220, **42 maják** | za objekty (po textech událostí) | 8 B | 0x3E B | +0 vlastník, +1 druh suroviny, … poslední 3 B x, y, z (vstup, kotva − 1 u dolu) |
+| obydlí | 17, 20 | hned za doly, `u16` počet | 0x4B B | 0x4B B | +0 vlastník, +1 třída, +2 podtyp, +0x0F x, y, z (kotva) |
+| města | 98 | hned za hráči, `u8` počet | 0x1A1 B | proměnná (jméno s `u16` délkou) | +0 index, +1 vlastník, +4 frakce, +5 x, y, z (vstup, kotva − 2), SoD jméno na +0x49 |
+
+Ověření: `p4a → p4b` (obsazen Rudný důl 70,58) změní jen bajt vlastníka 0xFF → 0; `h4a → h4b` totéž v HotA.
+Počty měst podle vlastníka sedí s +0x18 záznamů hráčů ve všech 20 savech. Majáky jsou v poli dolů (mapa Viking: 57 dolů + 1 maják).
+Ostatní objekty s vlajkou (loděnice, posádky) zatím nehledáno.
+
+**Příšery v HotA savu (T23):** určená náhodná příšera má kotvu x + 1 proti `.h3m` a šablonu s jedinou dlaždicí na dx = −1,
+takže stojí na stejném místě (`h3a`: gnoll na 82,30, na screenu 1 vpravo a 2 nahoru od Tyraxora na 81,32). `h3save.ts`
+takovou šablonu posune zpět (`shiftedMonster`), aby seděl sprite ze SoD. 82 příšer v `h1a`–`h5`, 30 v save-2.
+
+**Gzip HotA savů `h1a`–`h5`:** chybný CRC32 v patičce (ISIZE sedí). Řeší `maybeGunzip` (raw deflate bez kontroly).
+
 ## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
 
 | Co | Hypotéza | Zdroj |
@@ -177,7 +198,7 @@ změní se souřadnice hrdiny → potvrdí offset a layout struktury.
 - [x] Potvrdit magii a hlavičku na skutečném savu — SoD (HD Edition) ověřeno; Complete a HotA zbývá
 - [x] Ověřit layout struktury hrdiny — viz výše; v savu je `x` dlaždice, na které hrdina stojí
 - [x] Najít pole dlaždic — záznamy proměnné délky (2026-12-16)
-- [x] Najít seznam objektů a sebrané/poražené (2026-12-16); vlajky dolů zbývají (T19)
+- [x] Najít seznam objektů a sebrané/poražené (2026-12-16); vlastníci dolů, obydlí a měst (T19, 2026-12-16)
 - [ ] Význam 11 B stavu dlaždice a dvou bajtů v odkazu na objekt
 - [ ] Kampaň `kampan1.cgm`: pole hrdinů nenalezeno
 - [x] HotA: hlavička a pole hrdinů — zmapované výše a `h3save.ts` je čte (2026-12-15)

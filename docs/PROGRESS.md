@@ -68,22 +68,23 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   U map se čte, které barvy může hrát člověk. Výběr hrdiny v UI je seskupený podle hráčů (`<optgroup>` v barvě hráče,
   hráč na tahu první) a ukazuje jméno, třídu a pozici. Výchozí je hrdina, kterého má hráč na tahu vybraný ve hře (save-2 → Ivor).
   Ověřeno na 21 savech (`npm run test:local`) a v prohlížeči; v tabulce `M2_TASKS.md` dopsané ✅ i u T14, T15, T17, T18, T20.
+- 2026-12-16 — **T19 a T23 hotové:** vlastníci dolů (i majáků), obydlí a měst ze savu → `MapObject.owner` (popis dlaždice
+  v pohledu shora), ověřeno rozdílovými páry p4/h4. Příšery v HotA savu posunuté o dlaždici vrácené na místo (sedí se screenem
+  `h3a`). Oprava: savy HotA s chybným CRC gzipu se v prohlížeči rozbalily jen z části, teď celé.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: T14, T15 (A, B), T16, T17, T18, T20, T21.
-Zbývá T19 (vlajky), T22, T23 (posun `x` u příšer v HotA savu), T24.
+Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: T14–T21, T23. Zbývá T22 (builder savu) a T24 (uzavření).
 
 Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. **T19** vlajky dolů a měst (páry `p4`/`h4`), **T23** posun `x` u příšer v HotA savu (ověřit vizuálně).
-2. **T22** builder savu v `tests/builders.ts` (dnes je syntetický save přímo v `formats.test.ts` a `h3save-hota.test.ts`;
-   záznamy hráčů a datum už builder umí: `savePlayerRecords`, `saveDateBlock`), pak **T24**.
+1. **T22** builder savu v `tests/builders.ts` (dnes je syntetický save přímo v `formats.test.ts` a `h3save-hota.test.ts`;
+   builder už umí hráče, datum, doly a města: `savePlayerRecords`, `saveDateBlock`, `saveMineRecords`, `saveTownRecords`), pak **T24**.
    Otevřené: pole hrdinů v `kampan1.cgm`, bajt +0x0E hráče (3 = člověk?) ověřit na hotseatu.
-3. Souběžně lze začít **M3** (návrh 3D architektury, `docs/RENDER_3D.md`); pořadí modelů je v ROADMAP u M3.
+2. Souběžně lze začít **M3** (návrh 3D architektury, `docs/RENDER_3D.md`); pořadí modelů je v ROADMAP u M3.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.
@@ -113,4 +114,3 @@ po mapě tlačítky po gridu (M5), pohled na hrad zvenku (M4), pohled uvnitř hr
 ## Známá omezení
 
 - Billboardy jsou svislé ploché sprity z pohledu shora → budovy působí jako kulisy.
-- Objekty sebrané během hry se zobrazují, dokud neumíme číst seznam objektů ze savu.

@@ -57,11 +57,11 @@ nad savy jdou kdekoli. Nové savy (rozdílové páry, další mapy) umí vyrobit
 | T16 ✅ | Mapa sekcí savu: hlavička, hráči, hráč na tahu, datum, hrdinové, objekty | 💾 | T14 | M |
 | T17 ✅ | Pole dlaždic v savu: terén, řeky, cesty → `World.tiles` | 💾 | T16 | M–L |
 | T18 ✅ | Seznam objektů v savu: šablony a pozice → `World.objects` | 💾 | T16 | M–L |
-| T19 | Stav objektů: sebrané/poražené, vlastníci dolů a měst, určený typ měst | 💾 + T15 | T18 | M |
+| T19 ✅ | Stav objektů: sebrané/poražené, vlastníci dolů a měst, určený typ měst | 💾 + T15 | T18 | M |
 | T20 ✅ | „Stačí jen save“: svět jen ze savu, mapa jako záloha, hlášky v UI | 🧪 | T17, T18 | S |
 | T21 ✅ | Výběr hrdiny v UI: skupiny podle hráče, popisky, výchozí hrdina hráče na tahu | 🧪 + 💾 ověření | (T16) | S |
 | T22 | Builder syntetického savu (SoD i HotA) a testy `h3save.ts` | 🧪 | T16–T18 | M |
-| T23 | HotA save: dlaždice a objekty ve variantě HotA | 💾 | T17, T18 | M |
+| T23 ✅ | HotA save: dlaždice a objekty ve variantě HotA | 💾 | T17, T18 | M |
 | T24 | Uzavření M2: `SAVEGAME_FORMAT.md`, ROADMAP, PROGRESS | — | vše | S |
 
 Hned paralelně: **T14, T15, T21**. Pak T16 → T17 a T18 (lze souběžně) → T19, T20, T23 → T22 → T24.
@@ -165,7 +165,12 @@ Dva savy kampaně už jsou: `kampan_start.cgm` a `kampan1.cgm` z HD Edition jsem
 **Hotovo, když:** objekty ze savu na obou referenčních savech odpovídají mapě (stejné šablony na stejných
 dlaždicích, rozdíly vysvětlené), náhodná města mají určený typ.
 
-## T19 — Stav objektů
+## ✅ T19 — Stav objektů
+
+**Stav 2026-12-16:** hotovo, `findOwnedArray` + `OWNED_ARRAYS` v `h3save.ts`: vlastníci dolů (s majáky), obydlí a měst
+→ `MapObject.owner`, v pohledu shora v popisu dlaždice. Ověřeno: `p4a→p4b` a `h4a→h4b` přibude jeden důl hráče na tahu,
+počty měst na hráče sedí se záznamy hráčů ve všech 20 savech, Stronghold v `h3a` červený jako na screenu.
+Vlajky se zatím nekreslí (barvy hráčů na objektech jsou odložený nápad).
 
 - Pomocí rozdílových savů z T15: co se změní, když objekt zmizí, když se změní vlastník dolu nebo města.
 - `MapObject` dostane volitelné `owner` (barva vlajky) a renderer vlajku zatím jen zapíše do popisu dlaždice
@@ -204,7 +209,13 @@ kterého má hráč na tahu vybraný ve hře; u mapy první hrdina barvy, kterou
 
 **Hotovo, když:** testy pokrývají hlavičku, hrdiny, dlaždice a objekty v obou layoutech.
 
-## T23 — HotA save
+## ✅ T23 — HotA save
+
+**Stav 2026-12-16:** hotovo. Posun `x` u příšer: HotA ukládá určenou příšeru s kotvou o dlaždici vpravo a šablonou, jejíž
+jediná dlaždice je na dx = −1, takže příšera stojí na stejném místě jako v `.h3m` (ověřeno na `h3a` proti screenu).
+`shiftedMonster` takovou šablonu vrátí na kotvu (x − 1, masky +1), aby seděl sprite ze SoD. Navíc oprava: savy `h1a`–`h5`
+mají chybný CRC gzipu a prohlížeč z nich rozbalil jen 128 kB — `maybeGunzip` je teď rozbalí jako raw deflate celé.
+Dlaždice a objekty HotA savu se čtou od T17/T18; nové terény a objekty HotA jen rozpoznáváme (grafika je v šifrovaném `HotA.lod`).
 
 - Projít T17 a T18 na `save-2` (HotA, posun +6 B v záznamu hrdiny už známe). Nové terény a objekty HotA
   jen rozpoznat a označit (grafika HotA je v zašifrovaném `HotA.lod`, mapy HotA jsou M6).
