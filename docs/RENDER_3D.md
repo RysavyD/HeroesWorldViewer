@@ -83,8 +83,10 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
   Geometrie se staví jen pro varianty, které jsou v dohledu, a kešuje se `(generátor, parametry, varianta)`.
   Natočení a drobné měřítko (±10 %) se odvodí ze seedu zvlášť, takže 8 variant × náhodné natočení vypadá jako les,
   ne kopie.
-- **Instancing:** všechny kusy stejné `(generátor, varianta, část)` → jeden `InstancedMesh`. Typický pohled tak má
-  desítky draw callů místo stovek. `BatchedMesh` jen pokud by počet různých kombinací přerostl rozpočet.
+- **Instancing:** všechny kusy stejné `(generátor, varianta, část)` → jedna dávka instancí. Kombinací je ale stovky
+  (Ivor ve Vikingovi: 828, z toho 459 s jedinou instancí), proto od T43 jdou dávky se **stejným materiálem** do jednoho
+  `BatchedMesh` (`scene/batching.ts`, multi-draw, ořez po instancích); samotná geometrie zůstává `InstancedMesh`,
+  GLB s prokládanými daty taky. Výsledek: draw cally 551 → 48 na stejném pohledu.
 - **Detail podle vzdálenosti:** generátor dostane `ctx.detail` (`high` do 10 dlaždic, `low` dál). V M3 stačí dvě úrovně
   stavěné předem (ne dynamické přepínání), protože kamera se nehýbe — o úrovni rozhoduje vzdálenost od stanoviště.
 - **Rozmístění** (`placement.ts`): jeden model přes stopu (důl, město, obydlí), nebo skupina kusů po blokovaných
@@ -121,6 +123,36 @@ vešly do 30 FPS. Když to nevyjde, nejdřív se zmenší `low` detail a dohled 
 
 Měří se přes `?stats` (FPS, `renderer.info`: draw cally, trojúhelníky) od T26; build hlídá velikost JS (T43).
 Výsledek měření na notebooku zapíše člověk sem.
+
+### Měření (T43)
+
+- **Jak měřit:** `?look=3d&stats` → po načtení savu tlačítko **Změřit výkon (10 s)** v Diagnostice, nebo z konzole
+  `await hwv.view.benchmark(10)`. Kamera se za 10 s otočí o 360° a měří každý snímek: FPS ⌀, 1% low, čas snímku
+  p50/p95/max, CPU čas `render()`, **GPU čas** (`EXT_disjoint_timer_query_webgl2`, když ho prohlížeč dá; ukáže rezervu i při
+  FPS zastropeném obnovovací frekvencí monitoru), max draw callů a trojúhelníků v kterémkoli směru, rozlišení, GPU a čas stavby
+  scény. Výsledek zůstane v panelu `?stats` a jde do konzole (`console.table`).
+- **Jedním odkazem** (dev server, soubory z `local/`):
+  `http://localhost:5173/?look=3d&bench&open=/local/reference/save-2.GM1` (Ivor ve Vikingovi),
+  `…&open=/local/reference/save-1.gm1` (Ivor v Zakopaném pokladu), `?open=demo` = demo svět, `&bench=20` = 20 s.
+  Okno prohlížeče na celou obrazovku 1080p, nic jiného nevykreslovat (skrytý panel/karta přiškrtí `requestAnimationFrame`).
+- **Build** vypíše úvodní JS každé stránky a líně načítané chunky (gzip) a varuje při překročení (`tools/budget.ts`,
+  plugin `tools/vite-budget.ts`; `HWV_BUDGET_STRICT=1` = chyba). Three.js je ve vlastním chunku `three`.
+- **Pixel ratio** omezené na 1,5 (dřív 2), jak předpokládá rozpočet. Shadery se kompilují hned při stavbě scény
+  (`renderer.compile`), ne až při otočení.
+
+Naměřeno 2026-12-16 v kontejneru bez GPU (SwiftShader, 960×720) — FPS tu nic neříká, počty ano:
+
+| Stanoviště | Objektů | Kusů | Dávek | Draw cally max (před → po) | △ max (před → po) | Stavba |
+|---|---|---|---|---|---|---|
+| Ivor, Viking (save-2) | 495 | 2 992 | 828 | 551 → **48** | 348 k → **247 k** | 0,79 → 0,69 s |
+| Ivor, Zakopaný poklad (save-1) | 287 | 1 573 | 492 | 385 → **49** | 318 k → **298 k** | 0,5 s |
+
+V softwarovém vykreslování tvoří ~75 % času snímku objekty (PBR + triplanár), terén ~25 %, voda a obloha málo.
+Úvodní JS hlavní stránky 189 kB gzip (limit 1 MB), největší líný chunk GLTFLoader 13,5 kB.
+
+| Notebook (vyplní člověk) | GPU | Rozlišení | FPS ⌀ | 1% low | GPU ms | Datum |
+|---|---|---|---|---|---|---|
+| | | | | | | |
 
 ## Struktura kódu
 

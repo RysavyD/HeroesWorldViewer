@@ -55,7 +55,13 @@ let mode: '360' | 'top' = params.get('view') === 'top' ? 'top' : '360';
 let look: Look = params.get('look') === '3d' ? '3d' : '2d';
 lookSelect.value = look;
 eyeHeight.value = String(EYE_HEIGHT[look]);
-if (params.has('stats')) view.enableStats($('stats'));
+const benchBtn = $<HTMLButtonElement>('benchBtn');
+if (params.has('stats') || params.has('bench')) {
+  view.enableStats($('stats'));
+  benchBtn.hidden = false;
+}
+/** `?bench` measures once after the first scene is built (T43). */
+let autoBench = params.has('bench');
 
 const COMPASS = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
 view.onViewChange = (yaw, pitch, fov) => {
@@ -92,8 +98,28 @@ async function render(): Promise<void> {
   empty.style.display = 'none';
   if (mode === 'top') return renderTop(token);
   await view.show(world, hero, assets, options());
-  if (token === renderToken) exportBtn.disabled = false;
+  if (token !== renderToken) return;
+  exportBtn.disabled = false;
+  benchBtn.disabled = false;
+  if (autoBench) {
+    autoBench = false;
+    void runBench();
+  }
 }
+
+/** Real FPS over a full turn (T43); the result stays in the stats panel and goes to the console. */
+async function runBench(): Promise<void> {
+  benchBtn.disabled = true;
+  try {
+    const r = await view.benchmark(+(params.get('bench') || 10));
+    console.table(r);
+  } catch (err) {
+    note(`Měření: ${(err as Error).message}`, true);
+  } finally {
+    benchBtn.disabled = false;
+  }
+}
+benchBtn.addEventListener('click', () => void runBench());
 
 // ---------------------------------------------------------------- top-down debug view (T10)
 
@@ -390,3 +416,30 @@ exportBtn.addEventListener('click', async () => {
 Object.assign(window, { hwv: { view, get world() { return world; }, lod } });
 
 setMode(mode);
+
+/**
+ * `?open=/local/reference/save-2.GM1` loads a save or map by URL (dev server serves `local/`), and `&map=` the map
+ * to pair with a save — one link for repeated measurements (T43), e.g. `?look=3d&bench&open=…`; `?open=demo` = demo world.
+ */
+async function openFromUrl(): Promise<void> {
+  const load = async (url: string) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    return loadWorldFile(decodeURIComponent(url.split('/').pop() ?? url), new Uint8Array(await res.arrayBuffer()));
+  };
+  try {
+    const open = params.get('open');
+    const map = params.get('map');
+    if (open === 'demo') return setWorld(demoWorld());
+    if (map) mapWorld = await load(map);
+    if (open) {
+      const w = await load(open);
+      if (w.source === 'h3m') mapWorld = w;
+      else saveWorld = w;
+    }
+    if (open || map) rebuildWorld();
+  } catch (err) {
+    note(`Načtení z URL: ${(err as Error).message}`, true);
+  }
+}
+void openFromUrl();

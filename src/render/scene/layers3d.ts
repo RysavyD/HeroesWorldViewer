@@ -1,7 +1,7 @@
 /**
  * Layers of the 3D look: lights and objects. Objects go through the catalogue (T28) and placement (T29):
  * pieces whose generator exists get a model, the rest a neutral placeholder of the same placement (T30 refines).
- * Equal parts are drawn as one InstancedMesh (docs/RENDER_3D.md, "Instancing").
+ * Equal parts are instanced, and parts of different models with one material share a BatchedMesh (T43, `batching.ts`).
  */
 import * as THREE from 'three';
 import { PLAYER_COLORS, tileAt, type MapObject } from '../../model/world.ts';
@@ -13,6 +13,7 @@ import { facing, placeObject, type Piece } from '../models/placement.ts';
 import { loadGenerators } from '../models/registry.ts';
 import { creatureKey, GlbLibrary, heroKey, modelsBase, ownerTint, type GlbModel } from '../models/glb.ts';
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
+import { buildBatchedMeshes, type InstanceBatch } from './batching.ts';
 import { SKY, Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
 import { groundPlaneLayer, otherHeroes, uprightObjects } from './layers2d.ts';
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/material.ts';
@@ -128,11 +129,7 @@ function unitGeometry(shape: Shape): THREE.BufferGeometry {
   return g;
 }
 
-interface Batch {
-  geometry: THREE.BufferGeometry;
-  material: THREE.Material;
-  matrices: THREE.Matrix4[];
-}
+type Batch = InstanceBatch;
 
 /** Instance matrix of a piece; placeholders stretch a unit shape to the piece's footprint and height. */
 function pieceMatrix(p: Piece, stretch: boolean): THREE.Matrix4 {
@@ -250,12 +247,8 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
       add(`${base}|${i}|${tint ?? ''}`, part.geometry, materials.get(part.material, tint), m);
     });
   }
-  for (const b of batches.values()) {
-    const mesh = d.add(new THREE.InstancedMesh(b.geometry, b.material, b.matrices.length));
-    b.matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
-    mesh.computeBoundingSphere();
-    group.add(mesh);
-  }
+  // one multi-draw per material instead of one draw per (model, part) — T43
+  for (const mesh of buildBatchedMeshes(batches.values())) group.add(d.add(mesh));
 
   return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders } };
 };

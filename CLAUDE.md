@@ -48,7 +48,8 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
   - `loader.ts` detekce typu souboru, spojení savu s původní mapou
 - `src/model/world.ts` — herně nezávislý model (`World`, `Tile`, `MapObject`, `Hero`); `demo.ts` demo svět
 - `src/render/assets.ts` — sprity z LOD nebo procedurální zástupná grafika
-- `src/render/scene/` — Three.js scéna: `view.ts` (`PanoramaView`: kamera, ovládání, obloha, export PNG, `?stats`),
+- `src/render/scene/` — Three.js scéna: `view.ts` (`PanoramaView`: kamera, ovládání, obloha, export PNG, `?stats`, měření `bench.ts`),
+  `batching.ts` (dávky instancí → `BatchedMesh` po materiálech),
   vrstvy `layers2d.ts` (klasický 2D vzhled: zem jako canvas textura, billboardy) a `layers3d.ts` (3D vzhled, `?look=3d`)
 - `src/render/terrain/` — 3D terén: `heightmap.ts` (výšky, `heightAt`, koryta řek; bez DOM), `network.ts` (průběh cest a řek),
   `material.ts` (procedurální shader terénu s přechody), `water.ts` (vodní hladina)
@@ -70,3 +71,5 @@ Yaw 0 = pohled na sever (−Z).
 
 UI ověřuj v prohlížeči (`.claude/launch.json` → konfigurace `dev`) tlačítkem „Načíst demo svět“.
 Export lze otestovat z konzole: `await hwv.view.exportEquirect(2048)`.
+Výkon: `?look=3d&bench&open=/local/reference/save-2.GM1` (dev server) nebo `await hwv.view.benchmark(10)` — viz `docs/RENDER_3D.md`, „Měření (T43)“.
+`npm run build` vypíše rozpočet JS (gzip) a varuje při překročení.
