@@ -10,12 +10,12 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 
 | Generátor | Kategorie | Třídy objektů | Soubor | Stav | Poznámka |
 |---|---|---|---|---|---|
-| `rock.boulder` | rock | kameny na kopcích 206–209, 123 | `rocks.ts` | 👀 | balvan z deformovaného ikosaedru, `high` 320 / `low` 80 trojúhelníků; sníh na sněhu |
-| `rock.outcrop` | rock | 147, 136, 210 | `rocks.ts` | 👀 | shluk 2–5 balvanů přes stopu, největší nejvyšší; mech/sníh na plochých stěnách |
-| `rock.mountain` | rock | 134 | `rocks.ts` | 👀 | štít jako výšková mapa (1–2 vrcholy, hřebeny), kusy 1,7 dlaždice se překrývají do hřebene podle masky; rezavá skála + mech, sníh, pískovec, láva |
-| `tree.broadleaf` | tree | 135, 155, 199 | `trees.ts` | 👀 | kmen + 3–6 hrudovitých chomáčů koruny, 40 % podzimních; na sněhu zasněžená koruna |
-| `tree.conifer` | tree | 137 | `trees.ts` | 👀 | 3–5 pater kuželů s nepravidelným okrajem; na sněhu jehličí se sněhem |
-| `tree.swamp` | tree | 211 | `trees.ts` | 👀 | nízký strom se širokou plochou korunou |
+| `rock.boulder` | rock | kameny na kopcích 206–209, 123 | `rocks.ts` | ✅ 2026-12-16 | balvan z deformovaného ikosaedru, `high` 320 / `low` 80 trojúhelníků; sníh na sněhu |
+| `rock.outcrop` | rock | 147, 136, 210 | `rocks.ts` | ✅ 2026-12-16 | shluk 2–5 balvanů přes stopu, největší nejvyšší; mech/sníh na plochých stěnách |
+| `rock.mountain` | rock | 134 | `rocks.ts` | ✅ 2026-12-16 | štít jako výšková mapa (1–2 vrcholy, hřebeny), kusy 1,7 dlaždice se překrývají do hřebene podle masky; rezavá skála + mech, sníh, pískovec, láva |
+| `tree.broadleaf` | tree | 135, 155, 199 | `trees.ts` | ✅ 2026-12-16 | kmen + 3–6 hrudovitých chomáčů koruny, 40 % podzimních; na sněhu zasněžená koruna |
+| `tree.conifer` | tree | 137 | `trees.ts` | ✅ 2026-12-16 | 3–5 pater kuželů s nepravidelným okrajem; na sněhu jehličí se sněhem |
+| `tree.swamp` | tree | 211 | `trees.ts` | ✅ 2026-12-16 | nízký strom se širokou plochou korunou |
 
 ## Materiály
 

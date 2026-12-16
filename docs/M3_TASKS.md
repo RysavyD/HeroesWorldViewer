@@ -75,8 +75,8 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T33 ✅ | Voda (hladina níž, vlnky, odraz), řeky a cesty v terénu | 🧪 + 🗺️ | T31 | M–L |
 | T34 ✅ | Knihovna procedurálních materiálů: kůra, listí, kámen, dřevo, omítka, tašky, kov | 🧪 | T27 | M |
 | T35 ✅ | Galerie modelů `/gallery.html`: otáčení, seedy, srovnání se spritem, statistiky | 🧪 + 🖼️ | T27 | M |
-| T36 | Modely: hory, skály, kopce (134, 147, 136, 210, 206–209) | 🧪 + 👤 | T31, T34, T35 | L |
-| T37 | Modely: listnaté stromy a jehličnany (135, 155, 199, 137) | 🧪 + 👤 | T34, T35 | L |
+| T36 ✅ | Modely: hory, skály, kopce (134, 147, 136, 210, 206–209) | 🧪 + 👤 | T31, T34, T35 | L |
+| T37 ✅ | Modely: listnaté stromy a jehličnany (135, 155, 199, 137) | 🧪 + 👤 | T34, T35 | L |
 | T38 | Modely: keře, odumřelá vegetace, pařezy, květiny, houby (150, 211, 119, 153, 120, 129, 131, 133) | 🧪 + 👤 | T34, T35 | M |
 | T39 | Modely: zdroje a truhly (76, 79, 101, 29, 12) | 🧪 + 👤 | T34, T35 | M |
 | T40 | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
@@ -306,9 +306,9 @@ se čte z tabulky v `ASSETS.md` (`src/gallery/status.ts`). Odkaz sdílí stav: `
 
 **Hotovo, když:** galerie ukáže ukázkový generátor z T27 i se spritem z `H3SPRITE_HD.LOD` a jde přepínat seed.
 
-## T36 — Hory, skály, kopce
+## ✅ T36 — Hory, skály, kopce
 
-**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii** (👀 v `ASSETS.md`). `rocks.ts`: `rock.mountain` (štít jako
+**Stav 2026-12-16:** hotovo, modely **schválené uživatelem v galerii** (2026-12-16, ✅ v `ASSETS.md`). `rocks.ts`: `rock.mountain` (štít jako
 výšková mapa: 1–2 vrcholy, domain warp, ostré hřebeny, římsy; rezavá skála `stone-rust` + mech na plošších stěnách, na sněhu sníh,
 v poušti pískovec, láva, podzemí), kusy 1,7 dlaždice na každé blokované dlaždici se překrývají do hřebene podle masky šablony
 (`PlacementRule.size`), terén pod nimi zvedá T31 o 0,8. `rock.outcrop` (shluk 2–5 balvanů) pro 147, 136, 210; kopce 206–209, 123 =
@@ -321,9 +321,9 @@ tedy nevisí ve vzduchu. Na Zakopaném pokladu: hřebeny hor u Ivora sledují st
 
 **Hotovo, když:** modely jsou schválené v galerii a horský hřbet na referenční mapě odpovídá tvarem stopě ve hře.
 
-## T37 — Stromy
+## ✅ T37 — Stromy
 
-**Stav 2026-12-16:** modely hotové, **čekají na schválení v galerii**. `trees.ts`: `tree.broadleaf` (kmen s ohybem, větve,
+**Stav 2026-12-16:** hotovo, modely **schválené uživatelem v galerii** (2026-12-16). `trees.ts`: `tree.broadleaf` (kmen s ohybem, větve,
 5–7 hrudovitých chomáčů koruny skládaných od spodu nahoru, normály napůl radiální a napůl plošné, 40 % podzimních korun jako
 AVLAUTR*; na sněhu zasněžená), `tree.conifer` (3–5 pater kuželů s nepravidelným okrajem, na sněhu `needles-snow` jako AVLSNTR*),
 `tree.swamp` (211, nízká široká koruna). Koruny jsou širší než rozestup kusů (`size` 0,9–1,1), les se zavře. Podzemní „houbové
