@@ -76,6 +76,8 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   rozbíjelo hledání), lokální test bere i `.cgm` (24 savů). `SAVEGAME_FORMAT.md` má tabulku ověřeno vs. hypotéza.
 - 2026-12-16 — **Rozpad M3 na tasky** T25–T45 v `docs/M3_TASKS.md` (analýza rendereru, architektonický návrh, pořadí modelů).
   Rozhodnutí k M3: herní proporce, hybridní hory, herní textura jen s LOD, galerie na Netlify.
+- 2026-12-16 — **T25:** `docs/RENDER_3D.md` — rozměry modelů změřené ze spritů, oko 1,1, terén, voda, instancing,
+  rozpočet výkonu (na referenčních stanovištích 253 a 406 objektů v okruhu 24).
 
 ## Další kroky
 
@@ -86,8 +88,8 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. **T25 — návrh 3D architektury** `docs/RENDER_3D.md`. Rozhodnuto 2026-12-16: herní proporce, hybridní hory,
-   herní textura terénu jen jako volba s LOD, galerie veřejně na Netlify (`M3_TASKS.md`, ROADMAP).
+1. **T25 — návrh 3D architektury** je v `docs/RENDER_3D.md` (2026-12-16); zbývá, aby uživatel potvrdil rozpočet výkonu
+   (≥ 30 FPS na integrované grafice, ≤ 300 draw callů, ≤ 1,5 M trojúhelníků, stavba ≤ 2 s). Pak T25 ✅.
    Pak paralelně T26 (refaktor rendereru na vrstvy) a T27 (rozhraní generátoru).
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,
    bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).

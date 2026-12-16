@@ -1,0 +1,145 @@
+# 3D renderer — architektura (M3)
+
+Návrh 2026-12-16 (T25). Tasky: [M3_TASKS.md](M3_TASKS.md). Rozhodnutí z ROADMAP platí, tady jsou
+rozepsaná do čísel a pravidel. Čísla označená *laditelné* se upřesní v galerii (T35) a podle měření (T43).
+
+## Rozhodnutí uživatele (2026-12-16)
+
+- **Měřítko = herní proporce.** Model se vejde do stopy šablony, výška ≈ výška spritu ve hře v px / 32.
+- **Hory = hybrid.** Blokované dlaždice hor a kopců zvednou terén, skalní model stojí navrch.
+- **Herní textura terénu na 3D reliéfu** jen jako volba s načtenými LOD, výchozí terén je procedurální.
+- **Galerie modelů veřejně na Netlify** (`/gallery`).
+- **Rozpočet výkonu** (níže): *čeká na potvrzení uživatele.*
+
+## Souřadnice a měřítko
+
+- 1 dlaždice = 1 jednotka; +X východ, +Z jih, +Y nahoru; yaw 0 = sever (−Z). Střed dlaždice (x, y) = (x + 0.5, y + 0.5).
+- Kotva objektu = pravá dolní dlaždice; stopa = `templateTiles()` (jediné API pro masky).
+- **Výška modelu** `H ≈ k × hSprite`, kde `hSprite` = výška neprůhledné části spritu (bez stínu) od horního okraje
+  po spodek kotevního řádku, v dlaždicích. Sprite je kreslený šikmo shora, takže obsahuje i hloubku stopy;
+  výchozí `k = 0.8` (*laditelné*, jedno číslo pro celý katalog, případně přepis u generátoru).
+
+Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `local/out/t25/`, ne v gitu):
+
+| Objekt | Třídy | Stopa (dlaždice) | hSprite | Cílová výška modelu (k = 0.8) |
+|---|---|---|---|---|
+| Hrdina na koni | 34 | 1×1 | 1,8 (58 px, s praporem) | jezdec ~1,3, prapor ~1,5 |
+| Příšera | 54, 71–75 | 1×1 | 1,2–1,8, obvykle 1,5 | 1,0–1,4 |
+| Listnatý strom / jehličnan | 135, 137 | 1×1 až 3×3 (skupiny) | průměr 2,4–2,5, max 3,5 | strom 1,6–2,8 |
+| Menší stromy | 155, 199 | 1×1–2×1 | 1,2 (155) | 0,9–1,3 |
+| Hora | 134 | 3×2 nebo 5×3 | průměr 2,8, max 4,0 | štíty 2,2–3,2 (z toho část reliéf) |
+| Skála, výchoz | 147, 136 | 1×1–2×1 | ~1,0 | 0,5–0,9 |
+| Keř, květiny, houby, pařez | 150, 120, 129, 153 | 1×1–3×1 | 0,9–1,0 | 0,3–0,8 |
+| Odumřelá vegetace | 119 | 1×1–3×3 | průměr 2,0 | 0,5–2,0 (suché stromy) |
+| Zdroj, truhla | 79, 76, 101 | 1×1 | 0,7–1,0 | 0,3–0,6 |
+| Důl | 53 | 3×1–4×2 | 1,8–2,9 | 1,2–2,0 |
+| Obydlí | 17 | 2×1–2×2 | 1,5–4,3 | 1,2–3,4 |
+| Město | 98, 77 | 5×3 | 3,9–6,0 | hradby ~1,5, věže 3–4,5 |
+| Sopka | 158 | 2×1–4×2 | až 4,9 | až 3,9 |
+
+## Kamera a dohled
+
+- **Výška oka 1,1** (jezdec na koni; dnes 0,6). S herními proporcemi stromy (~2,5) a hory (~3) převyšují oko,
+  pohled je „z koně v krajině“, ne „z vyhlídky“. *Laditelné* v UI (posuvník jako dnes).
+- Oko = `heightAt(stanoviště) + 1,1`. Výchozí FOV 75°, zoom 25–110° (beze změny).
+- **Dohled `radius` 24** dlaždic (beze změny), mlha od 0,45 R do 0,97 R. Terén se staví do R + 4, objekty do R + 4
+  (velké objekty s kotvou mimo dohled sahají dovnitř).
+- Near plane 0,05, far 2 000 (obloha je koule r = 1 000).
+
+## Světlo (M3)
+
+- `MeshStandardMaterial` pro vše 3D; `HemisphereLight` (obloha/zem) + jedno `DirectionalLight` slunce
+  (výška ~45°, z jihozápadu, aby stíny ve hře padaly doprava dolů). **Bez stínů** — stíny, AO a fyzikální obloha jsou M4.
+- Podzemí: slabé teplé hemisférické světlo, žádné slunce, tmavá mlha (dnešní barvy).
+- `toneMapping = ACESFilmic` až v M4; v M3 `NoToneMapping` a `outputColorSpace = SRGB` jako dnes.
+
+## Terén (T31–T33)
+
+- **Mesh:** pravidelná mřížka 4 segmenty na dlaždici v okolí stanoviště: (2R + 9) × 4 ≈ 228 segmentů na stranu
+  → ~52 k vrcholů, ~104 k trojúhelníků. Jeden mesh, jeden draw call (+ voda). *Laditelné* (3 segmenty na nízké kvalitě).
+- **Výška** ve vrcholu = součet (*laditelné*):
+  - základ podle terénu: tráva/hlína/sníh/bažina 0, pustina +0,05, skála (neprůchodná) +0,6, láva 0, podzemí 0;
+  - jemný šum (2 oktávy, amplituda 0,08; u pustiny a sněhu 0,15);
+  - **hory**: blokované dlaždice hor (134) zvednou terén o 0,6–1,0 se zaoblením k okraji stopy, kopce (206–209) o 0,3–0,5,
+    sopka a kráter podle T42; model skal/kopce pak stojí na tomto podstavci (hybrid);
+  - **voda**: dno −0,6, pobřeží (bit 6 `mirror` = pobřežní dlaždice) plynule klesá pod hladinu;
+  - vyrovnání: dlaždice stanoviště a jeho sousedé, cesty a vstupní (visitable) dlaždice objektů → výška okolí bez šumu.
+- `heightAt(x, z)` = bilineární interpolace mřížky; jediný zdroj výšky pro objekty, hrdiny i kameru. Čistá funkce
+  (`src/render/terrain/heightmap.ts`), testovatelná v Node.
+- **Materiál:** váhy terénů ve vrcholech (splat, rozmazané přes sousední dlaždice → plynulé přechody), procedurální
+  barvy/šum podle typu v shaderu. Volba „herní textura“ (jen s LOD): `paintGround` canvas jako `map` na stejném meshi.
+- **Voda:** samostatná rovina na **y = −0,15** přes všechny vodní a pobřežní dlaždice, normal mapa ze šumu (animovaná,
+  při exportu zastavená), fresnel s barvou oblohy, barva podle hloubky (rozdíl hladina − terén).
+- **Řeky:** koryto vyhloubené do výšky −0,3 podél středu říčních dlaždic (průběh z typu sousedů, ne z frameu spritu),
+  hladina řeky jako pás na −0,12. **Cesty:** vyrovnaný pás s materiálem podle typu, posun o půl dlaždice jako ve hře.
+
+## Objekty (T27–T30, T36–T42)
+
+- **Generátor** = čistá funkce `(params, rng, ctx) → ModelParts` (geometrie + klíč materiálu po částech) + `meta`
+  (stopa, výška). Žádný DOM, žádné textury uvnitř — materiály dodá knihovna (T34) podle klíče.
+- **Seed** objektu = hash(x, y, z, třída, podtyp) → `variant = seed % V`, kde **V = 8 variant na typ** (*laditelné*).
+  Geometrie se staví jen pro varianty, které jsou v dohledu, a kešuje se `(generátor, parametry, varianta)`.
+  Natočení a drobné měřítko (±10 %) se odvodí ze seedu zvlášť, takže 8 variant × náhodné natočení vypadá jako les,
+  ne kopie.
+- **Instancing:** všechny kusy stejné `(generátor, varianta, část)` → jeden `InstancedMesh`. Typický pohled tak má
+  desítky draw callů místo stovek. `BatchedMesh` jen pokud by počet různých kombinací přerostl rozpočet.
+- **Detail podle vzdálenosti:** generátor dostane `ctx.detail` (`high` do 10 dlaždic, `low` dál). V M3 stačí dvě úrovně
+  stavěné předem (ne dynamické přepínání), protože kamera se nehýbe — o úrovni rozhoduje vzdálenost od stanoviště.
+- **Rozmístění** (`placement.ts`): jeden model přes stopu (důl, město, obydlí), nebo skupina kusů po blokovaných
+  dlaždicích (les, skalní masiv, keře); vstupní dlaždice a okolí oka (< 0,6) zůstanou volné; `y = heightAt` pod každým kusem.
+- **Bez modelu:** neutrální placeholder podle stopy a kategorie, s LOD volitelně billboard ze spritu (T30).
+- **Lazy načítání:** generátory po kategoriích jako chunky (`import('./models/trees.ts')`), načtou se jen kategorie
+  v dohledu; katalog (mapování tříd) je malý a je v hlavním bundlu.
+
+## Rozpočet výkonu (návrh, čeká na potvrzení)
+
+Cíl: **≥ 30 FPS na integrované grafice** (běžný notebook, Intel Iris Xe / AMD Vega, 1080p, pixel ratio ≤ 1,5)
+na referenčních stanovištích: Ivor v Zakopaném pokladu [2, 67, 0] — **253 objektů** v okruhu 24; Ivor ve Vikingovi
+[57, 102, 0] — **406 objektů**. Lesy a skály jsou skupiny, takže kusů (instancí) bude ~3–5× víc: počítáme s ~2 000.
+
+| Položka | Limit | Poznámka |
+|---|---|---|
+| Draw cally | ≤ 300 | terén 1, voda 1–2, objekty instancované po (generátor, varianta, část) |
+| Trojúhelníky v dohledu | ≤ 1,5 M | terén ~0,1 M; strom `high` ≤ 1 500, `low` ≤ 300; skála ≤ 800; město ≤ 30 k |
+| Stavba scény | ≤ 2 s | od výběru hrdiny po první snímek, s kešovanou geometrií ≤ 0,5 s |
+| Paměť GPU | ≤ 300 MB | procedurální textury 256–512 px, sdílené |
+| Úvodní JS | ≤ 1 MB gzip | dnes 153 kB gzip (vč. Three.js); generátory v chuncích |
+| Chunk kategorie generátorů | ≤ 100 kB gzip | |
+| Export 4096 px | ≤ 5 s | cube kamera 1 024 px na stěnu |
+
+Měří se přes `?stats` (FPS, `renderer.info`: draw cally, trojúhelníky) od T26; build hlídá velikost JS (T43).
+Výsledek měření na notebooku zapíše člověk sem.
+
+## Struktura kódu
+
+```
+src/render/
+  scene/      PanoramaView (kamera, ovládání, export), vrstvy: TerrainLayer, WaterLayer, ObjectLayer,
+              BillboardLayer (klasický 2D vzhled), GroundPlaneLayer (2D zem), světla, obloha, stats
+  terrain/    heightmap.ts (výšky, heightAt), mesh.ts, splat.ts — bez DOM
+  models/     types.ts, rng.ts, catalog.ts, placement.ts, cache.ts
+              materials/   knihovna procedurálních materiálů (T34)
+              trees.ts, rocks.ts, vegetation.ts, resources.ts, buildings.ts, creatures.ts, …  (chunky)
+  gallery/    stránka /gallery (T35)
+```
+
+Vrstva = `build(world, viewpoint, ctx) → Object3D` + `dispose()`. `PanoramaView.show()` sestaví vrstvy podle
+zvoleného vzhledu (`3d` / `2d`), export bere celou scénu.
+
+## Testy
+
+- Node (vitest, bez WebGL): `heightAt` (determinismus, voda pod hladinou, rovné stanoviště, spojitost),
+  generátory (stejný seed → stejná geometrie, bounding box ve stopě a výšce z `meta`, trojúhelníky pod limitem
+  pro `high` i `low`), `placement` (nic mimo stopu, vstupy volné), katalog (každá třída první sady má generátor
+  nebo placeholder).
+- Prohlížeč: vizuální kontrola v galerii a na referenčních stanovištích, `?stats` proti rozpočtu.
+
+## Klasický 2D vzhled
+
+Zůstává jako `BillboardLayer` + `GroundPlaneLayer` (dnešní kód beze změny chování), přepínač v UI a `?look=2d`,
+jen s načtenými LOD. Export funguje v obou vzhledech.
+
+## Otevřené body
+
+- Bytosti (hrdina, příšery): stylizované procedurální postavy, nebo GLB z externího AI nástroje — rozhodne T41.
+- Hodnoty *laditelné* (k, výška oka, amplitudy terénu, počet variant) se doladí v galerii a na referenčních pohledech.

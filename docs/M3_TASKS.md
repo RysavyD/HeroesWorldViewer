@@ -44,7 +44,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 - **Souřadnice beze změny:** 1 dlaždice = 1 jednotka, +X východ, +Z jih, +Y nahoru, yaw 0 = sever.
   Středem dlaždice (x, y) je bod (x + 0.5, y + 0.5).
 - **Měřítko = herní proporce** (rozhodnuto 2026-12-16): model se vejde do stopy své šablony, výška podle spritu ve hře
-  (výška spritu v px / 32 ≈ výška v dlaždicích). Hrdina na koni ~1,2 dlaždice, oko ~0,7. Pohled tak sedí
+  (výška spritu v px / 32 ≈ výška v dlaždicích). Hrdina na koni ~1,3 dlaždice, oko 1,1 (změřeno v T25, `RENDER_3D.md`). Pohled tak sedí
   se hrou a s rozmístěním podle masek. „Fotografický“ dojem pak řeší materiály a světlo (M4), ne metry.
 - **Struktura kódu:**
   - `src/render/scene/` — jádro scény: `PanoramaView` (kamera, ovládání, export), vrstvy `TerrainLayer`,
@@ -96,6 +96,9 @@ Pro cíl „70 % objektů v dohledu“ stačí T36 + T37 + T38 + T39 (skupiny 1�
 ---
 
 ## T25 — Návrh 3D architektury
+
+**Stav 2026-12-16:** `docs/RENDER_3D.md` hotový — rozměry změřené ze spritů (`H3SPRITE_HD.LOD`, obě referenční mapy),
+výška oka 1,1, terén 4 segmenty na dlaždici, 8 variant na typ, instancing, rozpočet výkonu. Čeká se na potvrzení rozpočtu uživatelem.
 
 Výstup `docs/RENDER_3D.md` (rozhodnutí + důvody, ne kód). Podklad: rozhodnutí výše, ROADMAP (datový rozpočet).
 
