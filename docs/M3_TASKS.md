@@ -81,7 +81,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T39 ✅ | Modely: zdroje a truhly (76, 79, 101, 29, 12) | 🧪 + 👤 | T34, T35 | M |
 | T40 ✅ | Modely: doly a města — obecné, bez frakcí (53, 98, 77) | 🧪 + 👤 | T34, T35 | M–L |
 | T41 | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
-| T42 | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
+| T42 ✅ | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
 | T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
 | T44 | Export 4096 px ve 3D a funkční přepínač „klasický 2D vzhled“ | 🧪 + 🖼️ | T26 | S |
 | T45 | Uzavření M3: ověření „Hotovo, když“, `ASSETS.md`, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
@@ -410,7 +410,7 @@ vlastníka), napojení ve scéně (hrdinové, příšery 54) a v galerii (GLB ve
 „Bytosti z GLB“. Ověřeno syntetickým testovacím GLTF v `local/models/`. **Zbývá:** uživatel vygeneruje první GLB
 (aspoň hrdinu), zhodnotí v galerii a ve scéně; pak T41 uzavřít.
 
-## T42 — Krajinné zvláštnosti
+## ✅ T42 — Krajinné zvláštnosti
 
 - Kráter, lávový proud, sopka, útesy a řasy ve vodě, kaktusy, duny. Některé jsou spíš úprava terénu
   (kráter, duny → výšková mapa) než model — rozhodnout podle T31.
@@ -418,7 +418,7 @@ vlastníka), napojení ve scéně (hrdinové, příšery 54) a v galerii (GLB ve
 
 **Hotovo, když:** modely jsou schválené v galerii.
 
-**Stav 2026-12-16:** implementováno, **čeká na schválení v galerii**. `features.ts`: kráter (tmavá prohlubeň s okrajem z balvanů,
+**Stav 2026-12-16:** hotovo, modely **schválené uživatelem v galerii** (2026-12-16). `features.ts`: kráter (tmavá prohlubeň s okrajem z balvanů,
 nepravidelný obrys, kámen podle terénu), lávový proud (kůra lávového kamene se svítícími puklinami, rozervaný obrys), sopka
 (nízký rozeklaný kužel, láva v kráteru a stružky po svahu), útes (2–4 skaliska z moře, `float` −0,25), řasy (zvlněné pruhy na
 hladině, `float` +0,03), kaktus (agáve s občasným stvolem, někdy sloupovitý kaktus), duna (1–2 srpkovité hřebeny s čeřinami).
