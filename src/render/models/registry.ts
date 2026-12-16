@@ -12,6 +12,7 @@ const CHUNKS: Partial<Record<ModelCategory, () => Promise<{ generators: ModelGen
   resource: () => import('./resources.ts'),
   building: () => import('./buildings.ts'),
   creature: () => import('./creatures.ts'),
+  'terrain-feature': () => import('./features.ts'),
 };
 
 const loaded = new Map<ModelCategory, Promise<Map<string, ModelGenerator<any>>>>();

@@ -86,6 +86,11 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   cloth: { color: '#8a3a30', roughness: 0.95, texture: 'plaster', scale: 3, tinted: true },
   membrane: { color: '#6a3a34', roughness: 0.8, doubleSide: true },
   feathers: { color: '#ece6d6', roughness: 0.9, doubleSide: true },
+  // T42 landscape features: glowing lava, floating kelp, cacti, dune sand
+  lava: { color: '#ff7a1a', roughness: 0.6, texture: 'lava-rock', scale: 1.2, tinted: true, emissive: '#ff4a08', emissiveIntensity: 1.3 },
+  kelp: { color: '#3f7a2c', roughness: 0.8, texture: 'leaves', scale: 3, tinted: true, doubleSide: true },
+  cactus: { color: '#b4c8a2', roughness: 0.75, texture: 'plaster', scale: 3, tinted: true },
+  sand: { color: '#dcb67c', roughness: 1, texture: 'plaster', scale: 2.5, tinted: true },
 };
 
 export const MATERIAL_KEYS = Object.keys(MATERIALS) as MaterialKey[];

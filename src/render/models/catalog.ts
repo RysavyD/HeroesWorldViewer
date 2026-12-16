@@ -61,6 +61,13 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'building.town': 'building',
   'creature.hero': 'creature',
   'creature.monster': 'creature',
+  'feature.crater': 'terrain-feature',
+  'feature.lava-flow': 'terrain-feature',
+  'feature.volcano': 'terrain-feature',
+  'feature.reef': 'terrain-feature',
+  'feature.kelp': 'terrain-feature',
+  'feature.cactus': 'terrain-feature',
+  'feature.dune': 'terrain-feature',
 };
 
 export function isAvailable(generator: string): boolean {
@@ -135,13 +142,13 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   163: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
   164: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),
   // 10.–12. landscape features (T42)
-  118: e('feature.crater', 'single', 0.3, { rotation: 'random' }),
-  127: e('feature.lava-flow', 'single', 0.2, { rotation: 'fixed' }),
-  158: e('feature.volcano', 'single', 3.0, { rotation: 'fixed' }),
-  161: e('feature.reef', 'scatter', 0.5, { density: 1.2 }),
-  125: e('feature.kelp', 'scatter', 0.4, { density: 1.5 }),
-  116: e('feature.cactus', 'scatter', 1.0, { density: 1, scale: [0.6, 1.3] }),
-  148: e('feature.dune', 'single', 0.4, { rotation: 'fixed' }),
+  118: e('feature.crater', 'single', 0.35, { rotation: 'fixed', scale: [1, 1] }),
+  127: e('feature.lava-flow', 'single', 0.2, { rotation: 'fixed', scale: [1, 1] }),
+  158: e('feature.volcano', 'single', 1.0, { rotation: 'fixed', scale: [0.9, 1.1] }),
+  161: e('feature.reef', 'scatter', 0.55, { density: 1.2, size: 0.8, float: -0.25 }),
+  125: e('feature.kelp', 'scatter', 0.06, { density: 1.5, size: 0.9, float: 0.03 }),
+  116: e('feature.cactus', 'scatter', 0.9, { density: 1, size: 0.8, scale: [0.6, 1.3] }),
+  148: e('feature.dune', 'single', 0.4, { rotation: 'fixed', scale: [1, 1] }),
 };
 
 /** Classes without an entry: placeholder over the footprint. */

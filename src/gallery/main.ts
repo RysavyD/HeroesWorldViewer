@@ -69,6 +69,13 @@ const REFERENCE_DEFS: Record<string, string[]> = {
   'building.dwelling': ['AVGgobl0', 'AVGorcg0', 'AVGfire0'],
   'building.town': ['AVCdung0', 'AVCrand0'],
   'creature.hero': ['AH00_', 'AH01_'],
+  'feature.crater': ['AVLct1l0', 'avlc10l0', 'AVLctds0'],
+  'feature.lava-flow': ['AVLlav30', 'AVLlav20'],
+  'feature.volcano': ['AVLvol10', 'AVLvol20'],
+  'feature.reef': ['AVLref10', 'AVLref20'],
+  'feature.kelp': ['AVLklp10', 'AVLklp20'],
+  'feature.cactus': ['AVLca010', 'AVLca040', 'AVLca1r0'],
+  'feature.dune': ['AVLdun30', 'AVLdun10'],
   'creature.monster': ['AvWPike', 'AvWGrif', 'AVWdrag0', 'AVWcent0', 'AVWbkni0', 'AvWHydr', 'AVWelme0'],
 };
 

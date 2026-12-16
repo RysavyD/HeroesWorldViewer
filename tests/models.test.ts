@@ -8,6 +8,7 @@ import { deadTree, flowers, log, mandrake, mound, mushrooms, shrub, stump } from
 import { campfire, chest, flotsam, pile, RESOURCE_KINDS } from '../src/render/models/resources.ts';
 import { dwelling, mine, PASSAGE, town, type BuildingParams } from '../src/render/models/buildings.ts';
 import { creatureLook, hero, monster } from '../src/render/models/creatures.ts';
+import { cactus, crater, dune, kelp, lavaFlow, reef, volcano } from '../src/render/models/features.ts';
 import { TRIANGLE_BUDGET, triangleCount, type ModelGenerator, type ModelParts } from '../src/render/models/types.ts';
 
 function positions(m: ModelParts): number[] {
@@ -186,6 +187,31 @@ describe('buildings keep the entrance passable (hero standing on the visitable t
 checkGenerator(hero);
 checkGenerator(hero, { ...hero.defaults, magic: 1 });
 for (const creature of [-1, 0, 12, 4, 26, 110, 10, 14, 86, 74, 40, 28, 22]) checkGenerator(monster, { ...monster.defaults, creature });
+
+// T42: landscape features over the footprints found in the maps
+for (const f of [crater.defaults, { w: 4, h: 1, height: 0.35 }, { w: 2, h: 4, height: 0.35 }, { w: 1, h: 1, height: 0.35 }]) checkGenerator(crater, f);
+for (const f of [lavaFlow.defaults, { w: 6, h: 6, height: 0.2 }, { w: 2, h: 3, height: 0.2 }, { w: 3, h: 8, height: 0.2 }]) checkGenerator(lavaFlow, f);
+checkGenerator(volcano);
+checkGenerator(volcano, { w: 3, h: 2, height: 1.0 });
+checkGenerator(reef);
+checkGenerator(kelp);
+checkGenerator(cactus);
+checkGenerator(dune);
+checkGenerator(dune, { w: 3, h: 2, height: 0.4 });
+
+describe('features', () => {
+  it('lava flow and volcano glow, crater has a dark floor', () => {
+    const mats = (g: ModelGenerator<any>) => g.build(g.defaults, createRng(3), { detail: 'high' }).parts.map((p) => p.material);
+    expect(mats(lavaFlow)).toContain('lava');
+    expect(mats(volcano)).toContain('lava');
+    expect(mats(crater)).toContain('shadow');
+  });
+  it('crater rock follows the terrain (lava rock on lava, sandstone in the desert)', () => {
+    const rock = (terrain: number) => crater.build(crater.defaults, createRng(1), { detail: 'low', terrain }).parts.map((p) => p.material);
+    expect(rock(7)).toContain('lava-rock');
+    expect(rock(1)).toContain('sand-stone');
+  });
+});
 
 describe('creatures', () => {
   it('the look follows the creature id: shape per kind, wings on flyers', () => {

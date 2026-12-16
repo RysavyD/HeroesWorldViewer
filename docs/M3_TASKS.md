@@ -418,6 +418,14 @@ vlastníka), napojení ve scéně (hrdinové, příšery 54) a v galerii (GLB ve
 
 **Hotovo, když:** modely jsou schválené v galerii.
 
+**Stav 2026-12-16:** implementováno, **čeká na schválení v galerii**. `features.ts`: kráter (tmavá prohlubeň s okrajem z balvanů,
+nepravidelný obrys, kámen podle terénu), lávový proud (kůra lávového kamene se svítícími puklinami, rozervaný obrys), sopka
+(nízký rozeklaný kužel, láva v kráteru a stružky po svahu), útes (2–4 skaliska z moře, `float` −0,25), řasy (zvlněné pruhy na
+hladině, `float` +0,03), kaktus (agáve s občasným stvolem, někdy sloupovitý kaktus), duna (1–2 srpkovité hřebeny s čeřinami).
+Rozhodnutí podle T31: kráter, láva i duny jsou **nízké výškové mapy přes stopu**, ne úprava terénu (výšková mapa terénu je po
+dlaždicích, tyhle prvky jsou menší než její reliéf). Nové materiály `lava` (svítí), `kelp`, `cactus`, `sand`. Ověřeno ve scéně
+(save 2: útesy a řasy u Ivora). Pokrytí: Viking 92,6 %, 207 map 91,8 %.
+
 ## T43 — Výkon a rozpočet
 
 - Instancing / batching podle T25, frustum culling, sdílení materiálů; měření na referenčním pohledu přes `?stats`.
