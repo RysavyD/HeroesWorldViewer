@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { AssetProvider } from '../assets.ts';
 import type { Hero, World } from '../../model/world.ts';
+import type { Heightfield } from '../terrain/heightmap.ts';
 
 /** `3d` = 3D models and lit terrain (M3), `2d` = the classic look with upright sprites (billboards). */
 export type Look = '2d' | '3d';
@@ -32,6 +33,10 @@ export interface LayerContext {
   cz: number;
   /** Max texture anisotropy of the renderer. */
   anisotropy: number;
+  /** Terrain relief (3D look); undefined = flat ground. */
+  heightfield?: Heightfield;
+  /** Ground height at a world point (0 without relief). */
+  heightAt(x: number, z: number): number;
 }
 
 export interface BuiltLayer {
@@ -57,6 +62,12 @@ export class Disposer {
     for (const d of this.items) d.dispose();
     this.items = [];
   }
+}
+
+/** Square of tiles built around the viewpoint (ground texture and relief share it). */
+export function groundRect(vp: Viewpoint, radius: number): { x0: number; y0: number; w: number; h: number; z: number } {
+  const R = Math.round(radius);
+  return { x0: vp.x - R, y0: vp.y - R, w: 2 * R + 1, h: 2 * R + 1, z: vp.z };
 }
 
 /** True for objects within `radius + margin` tiles of the viewpoint on its level. */

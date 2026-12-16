@@ -62,8 +62,10 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
   - jemný šum (2 oktávy, amplituda 0,08; u pustiny a sněhu 0,15);
   - **hory**: blokované dlaždice hor (134) zvednou terén o 0,6–1,0 se zaoblením k okraji stopy, kopce (206–209) o 0,3–0,5,
     sopka a kráter podle T42; model skal/kopce pak stojí na tomto podstavci (hybrid);
-  - **voda**: dno −0,6, pobřeží (bit 6 `mirror` = pobřežní dlaždice) plynule klesá pod hladinu;
+  - **voda**: dno −0,6, vodní dlaždice u břehu −0,3 (průměr se souší 0 dává hladinu −0,15 přesně na hraně dlaždice);
   - vyrovnání: dlaždice stanoviště a jeho sousedé, cesty a vstupní (visitable) dlaždice objektů → výška okolí bez šumu.
+- Mezi středy dlaždic smoothstep interpolace, mimo mapu −0,8 (zem klesá do mlhy). Implementace T31: `src/render/terrain/heightmap.ts`,
+  laditelná čísla v `TERRAIN`.
 - `heightAt(x, z)` = bilineární interpolace mřížky; jediný zdroj výšky pro objekty, hrdiny i kameru. Čistá funkce
   (`src/render/terrain/heightmap.ts`), testovatelná v Node.
 - **Materiál:** váhy terénů ve vrcholech (splat, rozmazané přes sousední dlaždice → plynulé přechody), procedurální

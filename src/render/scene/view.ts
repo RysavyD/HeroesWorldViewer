@@ -3,9 +3,13 @@ import type { AssetProvider } from '../assets.ts';
 import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { lightsLayer, objectLayer } from './layers3d.ts';
-import type { BuiltLayer, Layer, LayerContext, Look, ViewOptions, Viewpoint } from './layer.ts';
+import { buildHeightfield } from '../terrain/heightmap.ts';
+import { groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
+
+/** Looks with terrain relief (T31). */
+const RELIEF: Record<Look, boolean> = { '2d': false, '3d': true };
 
 /** Layers per look, in build order. */
 const LOOKS: Record<Look, Layer[]> = {
@@ -158,6 +162,7 @@ export class PanoramaView {
   /** Builds the scene around `viewpoint` (a hero or any position) in the look given by `opts.look`. */
   async show(world: World, viewpoint: Viewpoint, assets: AssetProvider, opts: ViewOptions): Promise<void> {
     // build into a fresh group first, so a slower earlier call cannot mix its objects into this one
+    const heightfield = RELIEF[opts.look] ? buildHeightfield(world, groundRect(viewpoint, opts.radius), viewpoint) : undefined;
     const ctx: LayerContext = {
       world,
       viewpoint,
@@ -166,6 +171,8 @@ export class PanoramaView {
       cx: viewpoint.x + 0.5,
       cz: viewpoint.y + 0.5,
       anisotropy: this.renderer.capabilities.getMaxAnisotropy(),
+      heightfield,
+      heightAt: heightfield ? (x, z) => heightfield.heightAt(x, z) : () => 0,
     };
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];
@@ -178,8 +185,8 @@ export class PanoramaView {
     this.clear();
     const R = Math.round(opts.radius);
     const underground = viewpoint.z === 1;
-    // eye above the ground; terrain height (heightAt, T31) joins here
-    this.camera.position.set(ctx.cx, opts.eyeHeight, ctx.cz);
+    // eye above the ground (relief in the 3D look)
+    this.camera.position.set(ctx.cx, ctx.heightAt(ctx.cx, ctx.cz) + opts.eyeHeight, ctx.cz);
 
     // --- sky & fog
     const horizon = underground ? new THREE.Color('#1a140e') : new THREE.Color('#b9cde0');

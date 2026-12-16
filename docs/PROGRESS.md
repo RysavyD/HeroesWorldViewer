@@ -85,6 +85,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T28 a T29 hotové:** katalog třída → generátor pro celou první sadu (`catalog.ts`), lazy chunky generátorů
   (`registry.ts`), rozmístění podle masky (`placement.ts`: jeden model / skupina, natočení ke vstupu, volné vstupy a stanoviště),
   `npm run inspect -- coverage` (Ivor 8,4 %, 207 map 6,3 % — zatím jen balvany). 3D vrstva staví modely i placeholdery přes katalog.
+- 2026-12-16 — **T31 hotový:** výšková mapa terénu (`src/render/terrain/heightmap.ts`): hory a kopce zvednou zem, voda níž
+  (hladina na hraně dlaždice), šum, vyrovnané stanoviště, cesty a budovy. Ve 3D je textura země natažená na reliéf, kamera,
+  objekty i hrdinové stojí na `heightAt`. Ověřeno na Zakopaném pokladu a Vikingovi.
 
 ## Další kroky
 
@@ -95,8 +98,8 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. Další tasky M3, jdou souběžně: **T30** (záloha: placeholder / billboard ze spritu), **T31** (výšková mapa terénu),
-   **T34** (procedurální materiály), **T35** (galerie `/gallery`). Pokrytí modely měří `npm run inspect -- coverage`.
+1. Další tasky M3: **T32** (materiál terénu a přechody), **T33** (voda, řeky, cesty), **T30** (záloha), **T34** (materiály),
+   **T35** (galerie `/gallery`). Pokrytí modely měří `npm run inspect -- coverage`.
    3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats` (T26, T27 ✅ 2026-12-16).
    Pak paralelně T26 (refaktor rendereru na vrstvy) a T27 (rozhraní generátoru).
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,

@@ -8,7 +8,7 @@ import { paintGround } from '../ground.ts';
 import { PLAYER_COLORS, type Hero, type MapObject } from '../../model/world.ts';
 import { isFlatClass, isHiddenClass } from '../../model/h3objects.ts';
 import { heroClassOfType } from '../../model/heroes.ts';
-import { Disposer, nearViewpoint, type Layer, type LayerContext } from './layer.ts';
+import { Disposer, groundRect, nearViewpoint, type Layer, type LayerContext } from './layer.ts';
 
 export function spriteTexture(canvas: Sprite, ctx: LayerContext, d: Disposer): THREE.Texture {
   const tex = d.add(new THREE.CanvasTexture(canvas as HTMLCanvasElement));
@@ -20,18 +20,26 @@ export function spriteTexture(canvas: Sprite, ctx: LayerContext, d: Disposer): T
 }
 
 /**
- * Flat ground: terrain, rivers, roads and flat objects painted into one canvas texture.
- * `lit` uses a lit material (3D look before the real terrain of T31), otherwise unlit like the game.
+ * Ground: terrain, rivers, roads and flat objects painted into one canvas texture.
+ * Classic look: a flat unlit plane. 3D look: the same texture draped over the relief (`ctx.heightfield`, T31)
+ * with a lit material; T32 replaces the texture with procedural terrain materials.
  */
 export function groundPlaneLayer(lit: boolean): Layer {
   return async (ctx) => {
     const d = new Disposer();
     const { viewpoint: vp, world, assets } = ctx;
-    const R = Math.round(ctx.opts.radius);
-    const ground = await paintGround(world, { x0: vp.x - R, y0: vp.y - R, w: 2 * R + 1, h: 2 * R + 1, z: vp.z }, assets);
-    const size = 2 * R + 1;
-    const geo = d.add(new THREE.PlaneGeometry(size, size));
-    geo.rotateX(-Math.PI / 2);
+    const rect = groundRect(vp, ctx.opts.radius);
+    const ground = await paintGround(world, rect, assets);
+    const size = rect.w;
+    const hf = ctx.heightfield;
+    const segments = hf ? hf.n - 1 : 1;
+    const geo = d.add(new THREE.PlaneGeometry(size, size, segments, segments));
+    geo.rotateX(-Math.PI / 2); // rows run north → south, columns west → east, as in the heightfield
+    if (hf) {
+      const pos = geo.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) pos.setY(i, hf.heights[i]);
+      geo.computeVertexNormals();
+    }
     const map = spriteTexture(ground, ctx, d);
     const mat = d.add(lit ? new THREE.MeshLambertMaterial({ map }) : new THREE.MeshBasicMaterial({ map }));
     const mesh = new THREE.Mesh(geo, mat);

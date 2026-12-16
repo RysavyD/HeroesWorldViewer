@@ -70,7 +70,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T28 ✅ | Katalog „třída/podtyp → generátor“, lazy načítání po kategoriích, `inspect coverage` | 🧪 + 🗺️ | T27 | M |
 | T29 ✅ | Rozmístění podle masky obsazení: jeden model, skupina, natočení, volné stanoviště | 🧪 + 🗺️ | T27 | M |
 | T30 | Záloha: neutrální placeholder podle stopy, billboard ze spritu při načteném LOD | 🧪 | T26, T29 | S |
-| T31 | 3D terén: výšková mapa, mesh, `heightAt()`, reliéf hor a kopců | 🧪 + 🗺️ | T26 | L |
+| T31 ✅ | 3D terén: výšková mapa, mesh, `heightAt()`, reliéf hor a kopců | 🧪 + 🗺️ | T26 | L |
 | T32 | Materiál terénu a plynulé přechody mezi typy | 🧪 | T31 | M |
 | T33 | Voda (hladina níž, vlnky, odraz), řeky a cesty v terénu | 🧪 + 🗺️ | T31 | M–L |
 | T34 | Knihovna procedurálních materiálů: kůra, listí, kámen, dřevo, omítka, tašky, kov | 🧪 | T27 | M |
@@ -216,7 +216,16 @@ Testy `tests/placement.test.ts`. Ověřeno v prohlížeči na `save-1`: lesy roz
 
 **Hotovo, když:** objekt neznámé třídy se ve 3D zobrazí placeholderem nebo billboardem a nic nespadne.
 
-## T31 — 3D terén: výšková mapa
+## ✅ T31 — 3D terén: výšková mapa
+
+**Stav 2026-12-16:** hotovo. `src/render/terrain/heightmap.ts` (`buildHeightfield`, čistá funkce, testy `tests/heightmap.test.ts`):
+cílová výška každé dlaždice (základ podle terénu, skála +0,8; voda u břehu −0,3 a dál −0,6, takže hladina −0,15 vychází přesně
+na hranu dlaždice; mimo mapu −0,8; hory 134 zvednou blokované dlaždice o 0,8, kopce o 0,4, sopka o 1,0), mezi středy dlaždic
+smoothstep, k tomu dvouoktávový šum (amplituda podle terénu). Vyrovnané bez šumu: stanoviště a 8 sousedů, cesty, vstupy objektů
+a stopy budov/zdrojů. Výška je funkcí světových souřadnic (stejná z každého stanoviště). `heightAt` = bilineárně mezi vrcholy
+(4 na dlaždici). 3D vzhled: textura země natažená na reliéf (`groundPlaneLayer(true)`), kamera, objekty a hrdinové na `heightAt`;
+2D vzhled beze změny. Ověřeno v prohlížeči: Zakopaný poklad (podstavce hor, zvlnění), Viking (moře níž, svah pobřeží, ostrov),
+reliéf přidal ~78 tis. trojúhelníků a 1 draw call, export 4096 px ze 3D 2,7 s. Vody se zatím jen „propadají“ — hladina je T33.
 
 - `src/render/terrain/heightmap.ts`: výška ve vrcholech mřížky (rozlišení z T25) z typu terénu (voda níž, skála,
   podzemí), jemného šumu a objektů: blokované dlaždice hor a kopců zvednou terén (hybrid s T36), u vody pobřeží

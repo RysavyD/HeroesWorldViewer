@@ -97,7 +97,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   const objs = uprightObjects(ctx);
   const placed: Placed[] = objs.map((o) => {
     const entry = catalogEntry(o.template.objClass);
-    return { o, entry, pieces: placeObject(o, entry, { viewer, clearance: 0.6 }) };
+    return { o, entry, pieces: placeObject(o, entry, { viewer, clearance: 0.6, heightAt: ctx.heightAt }) };
   });
 
   const categories = placed.map((p) => generatorCategory(p.entry.generator)).filter((c): c is ModelCategory => !!c);
@@ -143,7 +143,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     const body = d.add(new THREE.CylinderGeometry(0.22, 0.3, 1.3, 10).translate(0, 0.65, 0));
     for (const h of heroes) {
       const mesh = new THREE.Mesh(body, materials.get('placeholder', PLAYER_COLORS[h.owner] ?? '#cccccc'));
-      mesh.position.set(h.x + 0.5, 0, h.y + 0.5);
+      mesh.position.set(h.x + 0.5, ctx.heightAt(h.x + 0.5, h.y + 0.5), h.y + 0.5);
       group.add(mesh);
     }
   }
