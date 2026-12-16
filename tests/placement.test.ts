@@ -63,6 +63,21 @@ describe('placeObject — float and subclass params', () => {
   });
 });
 
+describe('placeObject — buildings', () => {
+  it('pass the entrance as local x and stay even when the hero stands in the gate', () => {
+    // town 5×3 with the gate in the middle of the bottom row (anchor = bottom-right tile)
+    const t = tpl(5, 3, { dx: -2, dy: 0 }, 98);
+    const o = obj(t, 10, 20);
+    const rule = { layout: 'single' as const, rotation: 'fixed' as const, height: 3.4, scale: [1, 1] as [number, number] };
+    const [p] = placeObject(o, rule, { viewer: { x: 8.5, z: 20.5 }, clearance: 0.6 });
+    expect(p).toBeDefined();
+    expect(p.gate).toBeCloseTo(0);
+    expect(p.z + p.d / 2 - 0.5).toBeCloseTo(20.5); // the gate row is the front (south) row
+    const [q] = placeObject(obj(tpl(2, 1, { dx: 0, dy: 0 }, 17), 4, 4), rule);
+    expect(q.gate).toBeCloseTo(0.5); // V on the anchor (right) tile
+  });
+});
+
 describe('placeObject — single', () => {
   it('one piece over the footprint, centred', () => {
     const [p] = placeObject(obj(tpl(5, 3), 10, 20), { layout: 'single', rotation: 'fixed', height: 3 });

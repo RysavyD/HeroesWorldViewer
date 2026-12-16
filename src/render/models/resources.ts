@@ -155,6 +155,11 @@ const PILES: Record<(typeof RESOURCE_KINDS)[number], PileBuilder> = {
   },
 };
 
+/** Parts of one resource heap (half extent `s`, height `H`) — mines show their resource next to the entrance (T40). */
+export function resourceHeap(kind: number, s: number, H: number, rng: Rng, ctx: ModelContext): [BufferGeometry, MaterialKey][] {
+  return PILES[RESOURCE_KINDS[kind]](s, H, rng, ctx);
+}
+
 export const pile: ModelGenerator<PileParams> = {
   id: 'resource.pile',
   category: 'resource',

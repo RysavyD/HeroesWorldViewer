@@ -47,6 +47,11 @@ export interface Piece {
   scale: number;
   /** Shape variant (the model cache reduces it modulo its variant count). */
   variant: number;
+  /**
+   * single: x of the entrance (visitable tiles' centre) in the model's local space, in tiles from the footprint
+   * centre — buildings keep a passage (gate, door, mine portal) there. Undefined without an entrance.
+   */
+  gate?: number;
 }
 
 export interface PlacementOptions {
@@ -108,7 +113,9 @@ export function placeObject(o: MapObject, rule: PlacementRule, opts: PlacementOp
   const entrances = tiles.filter((q) => q.visitable);
   const pieces: Piece[] = [];
   const keep = (p: Piece) => {
-    if (opts.viewer && Math.hypot(p.x - opts.viewer.x, p.z - opts.viewer.z) < (opts.clearance ?? 0.6)) return;
+    // a building the hero stands in (town gate, mine entrance) stays: its model keeps the passage open
+    const passable = rule.layout === 'single' && entrances.length > 0;
+    if (!passable && opts.viewer && Math.hypot(p.x - opts.viewer.x, p.z - opts.viewer.z) < (opts.clearance ?? 0.6)) return;
     p.y = groundUnder(heightAt, p);
     if (rule.float !== undefined) p.y = Math.max(p.y, WATER_LEVEL + rule.float);
     pieces.push(p);
@@ -162,6 +169,14 @@ export function placeObject(o: MapObject, rule: PlacementRule, opts: PlacementOp
   } else if (rule.rotation === 'viewer' && opts.viewer) {
     rotation = facing(opts.viewer.x - x, opts.viewer.z - z);
   }
-  keep({ x, y: heightAt(x, z), z, w, d, height: rule.height, rotation, scale: rng.range(s0, s1), variant: rng.int(1 << 16) });
+  let gate: number | undefined;
+  if (entrances.length) {
+    const ex = entrances.reduce((s, q) => s + q.dx, 0) / entrances.length + o.x + 0.5 - x;
+    const ez = entrances.reduce((s, q) => s + q.dy, 0) / entrances.length + o.y + 0.5 - z;
+    // world offset → local (inverse rotation around +Y)
+    gate = ex * Math.cos(rotation) - ez * Math.sin(rotation);
+    if (Math.abs(gate) < 1e-9) gate = 0;
+  }
+  keep({ x, y: heightAt(x, z), z, w, d, height: rule.height, rotation, scale: rng.range(s0, s1), variant: rng.int(1 << 16), gate });
   return pieces;
 }

@@ -44,6 +44,9 @@ export type MaterialKey =
   | 'mushroom'
   | 'soil'
   | 'fire'
+  | 'shadow'
+  | 'water-still'
+  | 'flag'
   | 'placeholder';
 
 export type DetailLevel = 'high' | 'low';

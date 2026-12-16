@@ -28,6 +28,9 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `resource.chest` | resource | 101 | `resources.ts` | ✅ 2026-12-16 | dřevěná truhla s klenutým víkem a zlatým kováním |
 | `resource.flotsam` | resource | 29 | `resources.ts` | ✅ 2026-12-16 | prkna a sud na hladině (`float`) |
 | `resource.campfire` | resource | 12 | `resources.ts` | ✅ 2026-12-16 | kruh kamenů, polena, svítící plamen |
+| `building.mine` | building | 53 (typ = podtřída) | `buildings.ts` | 👀 | pila (dřevěný dům, kolo pily), alchymistova laboratoř (komín), rudný důl / sirný pahorek / krystalová jeskyně / zlatý důl (kopec s trámovým portálem, vozík nebo hromada), jezírko s drahokamy a chatrčí; vlajka vlastníka; průchod u vstupu (`gate`) |
+| `building.dwelling` | building | 17, 20, 216–218 | `buildings.ts` | 👀 | skupina domků s náhodnými zdmi a střechami, podloubí nad vstupem, vlajka vlastníka (frakční vzhled až v M4) |
+| `building.town` | building | 98, 77 | `buildings.ts` | 👀 | hradby s cimbuřím, 4 nárožní a 2 brankové věže, brána nad vstupem, donjon a domy na nádvoří; vlajka vlastníka na donjonu (frakce až v M4) |
 
 ## Materiály
 

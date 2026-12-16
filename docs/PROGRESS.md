@@ -102,6 +102,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **T38 a T39 hotové:** modely schválené uživatelem v galerii (2026-12-16). Drobná vegetace (`vegetation.ts`: keř, odumřelý strom,
   pařez, květiny, houby, mandragora, hrbolek, kmen), zdroje (`resources.ts`: 7 typů hromad podle podtřídy, náhodný zdroj ze seedu,
   truhla, trosky na hladině, táborák). **Pokrytí: Ivor 82,4 %, 207 map 77,1 % — cíl M3 ≥ 70 % splněn.** Ivor 220 draw callů, 302 k trojúhelníků.
+- 2026-12-16 — **T40 implementováno, čeká na schválení v galerii:** doly podle podtypu, obydlí bytostí a obecné město (`buildings.ts`),
+  průchod u vstupu (`gate` z placementu, test výhledu z oka hrdiny), vlajka v barvě vlastníka. Ivorovo město [8, 68] stojí na stopě
+  s bránou na vstupu. Pokrytí: Viking 78,9 %, 207 map 80,0 %.
 
 ## Další kroky
 
@@ -112,10 +115,10 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. Další: **T41** (hrdina na koni, příšera —
-   nejčastější objekt bez modelu), **T40** (doly, města), **T42** (krajinné prvky), **T43** (výkon, skutečné FPS); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
+1. Nejdřív schválit modely T40 v galerii (`building.mine`, `building.dwelling`, `building.town`). Další: **T41** (hrdina na koni, příšera —
+   nejčastější objekt bez modelu), **T42** (krajinné prvky), **T43** (výkon, skutečné FPS); **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
    `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
-2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,
+2. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek,
    bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),

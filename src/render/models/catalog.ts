@@ -24,12 +24,15 @@ export interface CatalogEntry extends PlacementRule {
   params?: Record<string, number | string>;
   /** Param filled from the object's subclass (e.g. the resource type of class 79). */
   subclassParam?: string;
+  /** Buildings: pass the entrance position as param `gate` (local x, tiles; the model keeps a passage there). */
+  gateParam?: boolean;
 }
 
 /** Generator params of one placed piece: its footprint and height, the entry's params, the subclass param. */
-export function pieceParams(entry: CatalogEntry, piece: { w: number; d: number; height: number }, subclass: number): FootprintParams {
+export function pieceParams(entry: CatalogEntry, piece: { w: number; d: number; height: number; gate?: number }, subclass: number): FootprintParams {
   const params: Record<string, number | string> = { w: piece.w, h: piece.d, height: piece.height, ...entry.params };
   if (entry.subclassParam) params[entry.subclassParam] = subclass;
+  if (entry.gateParam) params.gate = Math.round((piece.gate ?? 0) * 2) / 2; // half-tile steps keep the cache small
   return params as unknown as FootprintParams;
 }
 
@@ -53,6 +56,9 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'resource.chest': 'resource',
   'resource.flotsam': 'resource',
   'resource.campfire': 'resource',
+  'building.mine': 'building',
+  'building.dwelling': 'building',
+  'building.town': 'building',
 };
 
 export function isAvailable(generator: string): boolean {
@@ -107,14 +113,15 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   29: e('resource.flotsam', 'single', 0.25, { rotation: 'random', float: -0.05 }),
   12: e('resource.campfire', 'single', 0.45, { rotation: 'random' }),
   // 13., 16., 18. mines, dwellings, towns (T40)
-  53: e('building.mine', 'single', 1.6),
-  17: e('building.dwelling', 'single', 2.0),
-  20: e('building.dwelling', 'single', 2.0),
-  216: e('building.dwelling', 'single', 2.0),
-  217: e('building.dwelling', 'single', 2.0),
-  218: e('building.dwelling', 'single', 2.0),
-  98: e('building.town', 'single', 3.2),
-  77: e('building.town', 'single', 3.2),
+  // buildings face south like the sprites; the model keeps a passage at the entrance (`gate`), full scale
+  53: e('building.mine', 'single', 1.6, { rotation: 'fixed', scale: [1, 1], gateParam: true, subclassParam: 'kind' }),
+  17: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
+  20: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
+  216: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
+  217: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
+  218: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
+  98: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
+  77: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
   // 9. monsters (T41)
   54: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),
   71: e('creature.monster', 'single', 1.2, { rotation: 'viewer' }),

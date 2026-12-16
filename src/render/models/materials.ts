@@ -8,6 +8,8 @@
 import {
   Color,
   DataTexture,
+  DoubleSide,
+  FrontSide,
   LinearFilter,
   LinearMipmapLinearFilter,
   MeshStandardMaterial,
@@ -34,6 +36,7 @@ interface MaterialDef {
   emissiveIntensity?: number;
   /** Multiply the texture by `color` (neutral textures shared by several colours, e.g. gems). */
   tinted?: boolean;
+  doubleSide?: boolean;
 }
 
 export const MATERIALS: Record<MaterialKey, MaterialDef> = {
@@ -68,6 +71,10 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   mushroom: { color: '#a0602e', roughness: 0.8, texture: 'mushroom', scale: 2.5 },
   soil: { color: '#6e5234', roughness: 1, texture: 'soil', scale: 1.2 },
   fire: { color: '#ff9a30', roughness: 1, emissive: '#ff7a10', emissiveIntensity: 2.2 },
+  // T40 buildings: dark openings (mine portals, doors, windows), still water, owner flags (tinted per player)
+  shadow: { color: '#141210', roughness: 1 },
+  'water-still': { color: '#2a5a80', roughness: 0.08, metalness: 0.2 },
+  flag: { color: '#d8d8d8', roughness: 0.9, doubleSide: true },
   placeholder: { color: '#b0a890', roughness: 1 },
 };
 
@@ -150,6 +157,7 @@ export function createMaterial(key: MaterialKey, tint?: string): MeshStandardMat
     roughness: d.roughness,
     metalness: d.metalness ?? 0,
     flatShading: d.flatShading ?? false,
+    side: d.doubleSide ? DoubleSide : FrontSide,
   });
   if (d.emissive) {
     m.emissive = new Color(d.emissive);

@@ -107,6 +107,7 @@ const PLACEHOLDER: Partial<Record<ObjectCategory, { color: string; shape: Shape 
   visitable: { color: '#5080c0', shape: 'box' },
 };
 const OTHER = { color: '#999999', shape: 'box' as Shape };
+const NEUTRAL_FLAG = '#e8e8e8';
 
 // Shared across views: geometry and materials are reused when the viewpoint changes (bounded by variants).
 const models = new ModelCache();
@@ -179,7 +180,11 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
         const model = models.get(gen, params, v, mctx);
         const base = modelKey(gen, params, v, mctx); // same shape → same InstancedMesh
         const m = pieceMatrix(p, false);
-        model.parts.forEach((part, i) => add(`${base}|${i}`, part.geometry, materials.get(part.material), m));
+        model.parts.forEach((part, i) => {
+          // flags fly the owner's colour (T19 data); unowned ones stay white
+          const tint = part.material === 'flag' ? (PLAYER_COLORS[o.owner ?? 255] ?? NEUTRAL_FLAG) : undefined;
+          add(`${base}|${i}|${tint ?? ''}`, part.geometry, materials.get(part.material, tint), m);
+        });
         modelled++;
       } else {
         const cfg = PLACEHOLDER[objectCategory(o.template.objClass)] ?? OTHER;

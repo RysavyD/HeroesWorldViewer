@@ -376,6 +376,16 @@ Pokrytí modely po T36–T39: **Ivor 82,4 %, Viking 76,7 %, 207 map 77,1 %** —
 
 **Hotovo, když:** referenční město (Ivorovo, kotva [8, 68]) stojí na správné stopě s bránou u vstupu, modely schválené.
 
+**Stav 2026-12-16:** implementováno, **čeká na schválení v galerii**. `buildings.ts`: `building.mine` (podtřída → `kind`: pila s dvorem
+s poleny a kotoučem, alchymistova laboratoř s komínem a nádobou rtuti, rudný / sirný / krystalový / zlatý důl jako kopec s trámovým
+portálem do skály, vozíkem nebo hromadou, jezírko s drahokamy a chatrčí), `building.dwelling` (domky s náhodnými zdmi a střechami,
+stříška nad vstupem; třídy 17, 20, 216–218), `building.town` (hradby s cimbuřím, nárožní a brankové věže, oblouk brány, donjon, domy
+na nádvoří; třídy 98, 77). Budovy jsou natočené na jih, vstup je vždy v předním řádku. Placement počítá ze vstupních dlaždic šablony
+parametr `gate` (lokální x vstupu, `CatalogEntry.gateParam`) a budovy se vstupem nevyhazuje, ani když na vstupu stojí hrdina.
+Test `PASSAGE` hlídá, že z oka hrdiny na vstupu (výška 1,1) je výhled ven volný a v průchodu (šířka 0,72, výška 1,45) nic není.
+Vlajka (materiál `flag`) dostává barvu vlastníka (`PLAYER_COLORS`, neutrální bílá). Ivorovo město (AVCramx0, vstup [6, 68])
+ověřené v prohlížeči: stojí na stopě 5×3, brána na ose vstupu, červená vlajka. Pokrytí: Viking 78,9 %, 207 map 80,0 %.
+
 ## T41 — Bytosti (zkušební)
 
 - Hrdina na koni (34) a obecná příšera (54, 71–75, 162–164): 2–3 procedurální modely (stylizovaná postava,

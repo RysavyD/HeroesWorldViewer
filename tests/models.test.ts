@@ -6,6 +6,7 @@ import { boulder, mountain, outcrop } from '../src/render/models/rocks.ts';
 import { broadleaf, conifer, swamp } from '../src/render/models/trees.ts';
 import { deadTree, flowers, log, mandrake, mound, mushrooms, shrub, stump } from '../src/render/models/vegetation.ts';
 import { campfire, chest, flotsam, pile, RESOURCE_KINDS } from '../src/render/models/resources.ts';
+import { dwelling, mine, PASSAGE, town, type BuildingParams } from '../src/render/models/buildings.ts';
 import { TRIANGLE_BUDGET, triangleCount, type ModelGenerator, type ModelParts } from '../src/render/models/types.ts';
 
 function positions(m: ModelParts): number[] {
@@ -108,6 +109,76 @@ checkGenerator(deadTree, { w: 0.7, h: 0.7, height: 1.2 });
 checkGenerator(mound, { w: 1, h: 1, height: 0.3 });
 for (let kind = -1; kind < RESOURCE_KINDS.length; kind++) checkGenerator(pile, { ...pile.defaults, kind });
 for (const g of [chest, flotsam, campfire]) checkGenerator(g);
+
+// T40 buildings: footprints and entrances as in the reference templates
+const MINES: Omit<BuildingParams, 'height'>[] = [
+  { w: 3, h: 1, gate: 0 }, // #V#
+  { w: 3, h: 2, gate: 0 }, // ### / #V#
+  { w: 4, h: 2, gate: 0.5 }, // ..## / ##V#
+];
+for (let kind = 0; kind <= 6; kind++) for (const f of MINES) checkGenerator(mine, { ...f, height: 1.6, kind });
+for (const f of [{ w: 2, h: 1, gate: 0.5 }, { w: 2, h: 1, gate: -0.5 }, { w: 3, h: 1, gate: 0 }, { w: 2, h: 2, gate: 0.5 }, { w: 3, h: 2, gate: -1 }]) {
+  checkGenerator(dwelling, { ...f, height: 1.7 });
+}
+checkGenerator(town);
+checkGenerator(town, { w: 5, h: 3, height: 3.4, gate: 1 });
+
+/** Möller–Trumbore: does the ray (o, d) hit triangle (a, b, c) within distance tMax? */
+function rayHits(o: number[], d: number[], a: number[], b: number[], c: number[], tMax: number): boolean {
+  const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]];
+  const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+  if (Math.abs(det) < 1e-12) return false;
+  const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]];
+  const u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
+  if (u < 0 || u > 1) return false;
+  const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]];
+  const v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+  if (v < 0 || u + v > 1) return false;
+  const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+  return t > 1e-6 && t < tMax;
+}
+
+function triangles(m: ModelParts): number[][][] {
+  const out: number[][][] = [];
+  for (const { geometry } of m.parts) {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry;
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i += 3) out.push([0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]));
+  }
+  return out;
+}
+
+describe('buildings keep the entrance passable (hero standing on the visitable tile)', () => {
+  const cases: [string, ModelGenerator<any>, BuildingParams & { kind?: number }][] = [
+    ...[0, 1, 2, 3, 4, 5, 6].flatMap((kind) => MINES.map((f): [string, ModelGenerator<any>, BuildingParams & { kind?: number }] => [`mine ${kind} ${f.w}×${f.h}`, mine, { ...f, height: 1.6, kind }])),
+    ['dwelling 2×1 right', dwelling, { w: 2, h: 1, gate: 0.5, height: 1.7 }],
+    ['dwelling 2×1 left', dwelling, { w: 2, h: 1, gate: -0.5, height: 1.7 }],
+    ['dwelling 2×2', dwelling, { w: 2, h: 2, gate: 0.5, height: 1.7 }],
+    ['town 5×3', town, { w: 5, h: 3, gate: 0, height: 3.4 }],
+  ];
+  for (const [name, gen, params] of cases) {
+    it(name, () => {
+      for (const detail of ['high', 'low'] as const) {
+        for (let seed = 0; seed < 4; seed++) {
+          const tris = triangles(gen.build(params, createRng(seed), { detail }));
+          const eye = [params.gate, 1.1, params.h / 2 - 0.5];
+          // looking out of the entrance (south) and a little to both sides
+          for (const d of [[0, 0, 1], [0.25, 0, 1], [-0.25, 0, 1], [0, 0.3, 1]]) {
+            const l = Math.hypot(d[0], d[1], d[2]);
+            const dir = d.map((x) => x / l);
+            expect(tris.some(([a, b, c]) => rayHits(eye, dir, a, b, c, 3)), `${detail} seed ${seed} dir ${d}`).toBe(false);
+          }
+          // nothing above the ground inside the passage around the eye
+          for (const tri of tris) for (const [x, y, z] of tri) {
+            const inside = Math.abs(x - params.gate) < PASSAGE.half - 0.02 && y > 0.05 && y < PASSAGE.height - 0.05 && Math.abs(z - eye[2]) < 0.3;
+            expect(inside, `vertex ${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`).toBe(false);
+          }
+        }
+      }
+    });
+  }
+});
 
 describe('resource.pile', () => {
   it('each type has its own look (materials), the random one picks a type per seed', () => {
