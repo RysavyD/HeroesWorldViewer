@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { HERO_LAYOUTS, findHeroArray, findMapHeader, parseH3Save, type HeroLayout } from '../src/formats/h3save.ts';
+import { HERO_LAYOUTS, currentPlayerOf, findHeroArray, findMapHeader, findSaveDate, findSavePlayers, parseH3Save, type HeroLayout } from '../src/formats/h3save.ts';
 import { loadWorldFile } from '../src/formats/loader.ts';
 import { inspectBytes } from '../tools/inspect/lib.ts';
-import { BinWriter, gzip } from './builders.ts';
+import { BinWriter, gzip, saveDateBlock, savePlayerRecords, type TestSavePlayer } from './builders.ts';
 
 interface FakeHero {
   name: string;
@@ -47,12 +47,43 @@ function fakeHotaSave(): Uint8Array {
   w.u32(0x1c).zeros(0x50 - 0x44).u32(0xd7).u16(0);
   w.bytes([0x1f, 0, 0, 0x01]).u32(144).u8(0).u16(14).fixedStr('Vikingská mapa', 14).u16(0);
   for (let i = 0; i < 777; i++) w.u8((i * 53 + 11) & 0xff);
+  w.bytes(savePlayerRecords('HotA', PLAYERS)).zeros(40);
   HEROES.forEach((h, id) => w.bytes(heroRecord(HERO_LAYOUTS.HotA, id, h)));
-  w.zeros(128);
+  w.zeros(77).bytes(saveDateBlock(1, 4, 7)).zeros(128);
   return w.build();
 }
 
+/** As on save-2: green (3) is human and on turn with Ivor (hero type 5 here) selected. */
+const PLAYERS: Record<number, TestSavePlayer> = {
+  2: { heroes: [3], kind: 1, towns: [4] },
+  3: { heroes: [5], selected: 5, kind: 3, towns: [0, 2], resources: [38, 15, 34, 15, 15, 15, 24700] },
+  4: { heroes: [1], kind: 2 },
+  6: { towns: [1] },
+};
+
 describe('HotA savegame', () => {
+  it('reads the 8 player records (0x95 B) and the player on turn', () => {
+    const res = findSavePlayers(fakeHotaSave())!;
+    expect(res.recordSize).toBe(0x95);
+    expect(res.players.filter((p) => p.alive).map((p) => p.color)).toEqual([2, 3, 4, 6]);
+    expect(res.players[3]).toMatchObject({ human: true, heroTypes: [5], selectedHero: 5, towns: 2, resources: [38, 15, 34, 15, 15, 15, 24700] });
+    expect(res.players[2]).toMatchObject({ human: false, heroTypes: [3], towns: 1 });
+    expect(res.players[2].selectedHero).toBeUndefined();
+    expect(currentPlayerOf(res.players)).toBe(3);
+    expect(findSavePlayers(fakeHotaSave(), 0, undefined, ['SoD'])).toBeUndefined();
+  });
+
+  it('falls back to the only human when no hero is selected', () => {
+    const players = findSavePlayers(savePlayerRecords('SoD', { 0: { heroes: [9], kind: 0 }, 1: { heroes: [2], kind: 3 } }))!;
+    expect(players.recordSize).toBe(0x8f);
+    expect(currentPlayerOf(players.players)).toBe(1);
+  });
+
+  it('finds the date after the hero array', () => {
+    expect(findSaveDate(fakeHotaSave())?.date).toEqual({ month: 1, week: 4, day: 7 });
+    expect(findSaveDate(new BinWriter().zeros(64).build())).toBeUndefined();
+  });
+
   it('finds the map header without a version before the size', () => {
     expect(findMapHeader(fakeHotaSave())).toMatchObject({ offset: 0x5a, size: 144, levels: 1, name: 'Vikingská mapa' });
   });
@@ -91,6 +122,10 @@ describe('HotA savegame', () => {
     const world = await loadWorldFile('hota.GM1', raw);
     expect(world).toMatchObject({ source: 'h3save', name: 'Vikingská mapa', size: 144, levels: 1 });
     expect(world.heroes).toHaveLength(3);
+    expect(world).toMatchObject({ currentPlayer: 3, date: { month: 1, week: 4, day: 7 } });
+    expect(world.players).toHaveLength(8);
+    expect(world.notes.some((n) => n.includes('na tahu Zelený (vybraný hrdina Ivor)'))).toBe(true);
+    expect(world.notes).toContain('Datum: měsíc 1, týden 4, den 7.');
     expect(world.notes.some((n) => n.includes('HotA, záznam 0x488 B') && n.includes('bez vlastníka'))).toBe(true);
     const { report } = await inspectBytes('hota.GM1', raw);
     expect(report).toMatchObject({ status: 'OK', kind: 'save', version: 'HotA', heroes: 3 });

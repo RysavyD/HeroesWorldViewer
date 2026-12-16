@@ -1,6 +1,7 @@
 import { BinReader, decodeText } from './binreader.ts';
-import type { Hero, MapObject, ObjectTemplate, Tile, World } from '../model/world.ts';
+import type { GameDate, Hero, MapObject, ObjectTemplate, PlayerInfo, Tile, World } from '../model/world.ts';
 import { OBJ } from '../model/h3objects.ts';
+import { PLAYER_NAMES } from '../model/world.ts';
 
 /**
  * Heroes III savegame (.GM1, .GM2-8, .CGM) reader — EXPERIMENTAL / HEURISTIC.
@@ -65,6 +66,11 @@ export interface SaveScanResult {
   /** Number of hero records in the array (on and off the map). */
   heroRecords?: number;
   heroes: Hero[];
+  /** Start of the 8 player records. */
+  playersOffset?: number;
+  playerRecordSize?: number;
+  /** Offset of the u16 day (week and month follow). */
+  dateOffset?: number;
 }
 
 export function saveMagic(data: Uint8Array): string {
@@ -294,6 +300,117 @@ function readSaveMap(data: Uint8Array, tilesOffset: number, templatesOffset: num
   };
 }
 
+/** Player record size: SoD / HD Edition 0x8F B, HotA 0x95 B (verified 2026-12-16, docs/SAVEGAME_FORMAT.md). */
+export const PLAYER_RECORD_SIZES: Record<HeroLayout['game'], number> = { SoD: 0x8f, HotA: 0x95 };
+/** Offsets inside a player record (same in SoD and HotA; HotA adds its 6 B at the end). */
+export const PLAYER = {
+  color: 0x00,
+  heroCount: 0x01,
+  /** Hero type selected in the adventure map, 0xFF = none. Only the player on turn has one. */
+  selectedHero: 0x02,
+  /** 8 hero types, 0xFF = empty. */
+  heroes: 0x03,
+  /** 3 for the human player in all 21 reference saves, 0–2 for AI players (hypothesis: AI type). */
+  kind: 0x0e,
+  townCount: 0x18,
+  /** Up to 48 town indexes, 0xFF = empty. */
+  towns: 0x1a,
+  /** 7 × i32: wood, mercury, ore, sulfur, crystal, gems, gold. */
+  resources: 0x62,
+} as const;
+const PLAYER_KIND_HUMAN = 3;
+
+export interface SavePlayersResult {
+  offset: number;
+  recordSize: number;
+  players: PlayerInfo[];
+}
+
+function playerRecordOk(data: Uint8Array, o: number, color: number): boolean {
+  if (data[o + PLAYER.color] !== color) return false;
+  const n = data[o + PLAYER.heroCount];
+  if (n > 8) return false;
+  let filled = 0;
+  for (let k = 0; k < 8; k++) {
+    const h = data[o + PLAYER.heroes + k];
+    if (h !== 0xff) {
+      if (k >= n) return false;
+      filled++;
+    }
+  }
+  if (filled !== n) return false;
+  const sel = data[o + PLAYER.selectedHero];
+  if (sel !== 0xff && !data.subarray(o + PLAYER.heroes, o + PLAYER.heroes + n).includes(sel)) return false;
+  const towns = data[o + PLAYER.townCount];
+  if (towns > 48) return false;
+  for (let k = 0; k < 48; k++) if ((data[o + PLAYER.towns + k] === 0xff) !== k >= towns) return false;
+  return true;
+}
+
+/**
+ * The 8 player records (colors 0–7 in order, fixed size per game). Verified on HD Edition, HotA and
+ * campaign saves: lies between the object list and the hero array.
+ */
+export function findSavePlayers(data: Uint8Array, from = 0, to = data.length, games = Object.keys(PLAYER_RECORD_SIZES) as HeroLayout['game'][]): SavePlayersResult | undefined {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  for (const game of games) {
+    const size = PLAYER_RECORD_SIZES[game];
+    const limit = Math.min(to, data.length - size * 8 + 1);
+    for (let off = from; off < limit; off++) {
+      if (data[off] !== 0 || data[off + size] !== 1) continue;
+      let ok = true;
+      for (let c = 0; c < 8 && ok; c++) ok = playerRecordOk(data, off + c * size, c);
+      if (!ok) continue;
+      const players: PlayerInfo[] = [];
+      for (let c = 0; c < 8; c++) {
+        const o = off + c * size;
+        const heroTypes = [...data.subarray(o + PLAYER.heroes, o + PLAYER.heroes + data[o + PLAYER.heroCount])];
+        const sel = data[o + PLAYER.selectedHero];
+        const towns = data[o + PLAYER.townCount];
+        players.push({
+          color: c,
+          human: data[o + PLAYER.kind] === PLAYER_KIND_HUMAN,
+          alive: heroTypes.length > 0 || towns > 0,
+          heroTypes,
+          ...(sel !== 0xff ? { selectedHero: sel } : {}),
+          towns,
+          resources: Array.from({ length: 7 }, (_, k) => view.getInt32(o + PLAYER.resources + k * 4, true)),
+        });
+      }
+      return { offset: off, recordSize: size, players };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The player on turn: the one with a hero selected in the adventure map (verified: save-2 → green with
+ * Ivor selected, campaign saves → the human color); otherwise the only human player.
+ */
+export function currentPlayerOf(players: PlayerInfo[]): number | undefined {
+  const selected = players.filter((p) => p.selectedHero !== undefined);
+  if (selected.length === 1) return selected[0].color;
+  const humans = players.filter((p) => p.human && p.alive !== false);
+  if (humans.length === 1) return humans[0].color;
+  return selected[0]?.color ?? humans[0]?.color;
+}
+
+/**
+ * The current date: u16 day, week, month (1-based) right after the hero array, behind a block that
+ * starts `00 08` and has `7F` 4 B before the date (meaning unknown). Unique in all 21 reference saves.
+ */
+export function findSaveDate(data: Uint8Array, from = 0): { offset: number; date: GameDate } | undefined {
+  const u16 = (o: number) => data[o] | (data[o + 1] << 8);
+  for (let p = Math.max(from, 11); p + 6 <= data.length; p++) {
+    if (data[p - 4] !== 0x7f || data[p - 11] !== 0 || data[p - 10] !== 8) continue;
+    const day = u16(p);
+    const week = u16(p + 2);
+    const month = u16(p + 4);
+    if (day >= 1 && day <= 7 && week >= 1 && week <= 4 && month >= 1 && month <= 1000) return { offset: p, date: { month, week, day } };
+  }
+  return undefined;
+}
+
 /**
  * Reads the map size from the embedded map header: version u32 (0x0E/0x15/0x1C), u8, size u32,
  * u8 twoLevel, name. In a real SoD save (verified) the header is at 0x2C and the name has a **u16**
@@ -364,6 +481,7 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
 
   let tiles: Tile[][] | undefined;
   let objects: MapObject[] = [];
+  let mapEnd: number | undefined;
   for (const c of candidates) {
     const map = findSaveMap(data, c.size, c.levels, header?.offset ?? 0);
     if (!map) continue;
@@ -374,6 +492,7 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
     scan.objects = map.objects.length;
     tiles = map.tiles;
     objects = map.objects;
+    mapEnd = map.endOffset;
     notes.push(
       `Dlaždice nalezeny na 0x${map.tilesOffset.toString(16)}, objekty ze savu: ${map.objects.length}` +
         (map.removed ? ` (${map.removed} sebraných/poražených vynecháno).` : '.'),
@@ -397,6 +516,34 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
     notes.push('Pole hrdinů nenalezeno.');
   }
 
+  const games = heroArr ? [heroArr.layout.game] : undefined;
+  const players = findSavePlayers(data, mapEnd ?? header?.offset ?? 0, heroArr?.offset ?? data.length, games);
+  let currentPlayer: number | undefined;
+  if (players) {
+    scan.playersOffset = players.offset;
+    scan.playerRecordSize = players.recordSize;
+    currentPlayer = currentPlayerOf(players.players);
+    const alive = players.players.filter((p) => p.alive);
+    const turn = currentPlayer !== undefined ? players.players[currentPlayer] : undefined;
+    const selected = turn?.selectedHero !== undefined ? heroArr?.heroes.find((h) => h.heroType === turn.selectedHero)?.name : undefined;
+    notes.push(
+      `Hráči (záznam 0x${players.recordSize.toString(16)} B) na 0x${players.offset.toString(16)}: ve hře ${alive.map((p) => PLAYER_NAMES[p.color]).join(', ')}` +
+        (turn ? `; na tahu ${PLAYER_NAMES[turn.color]}${selected ? ` (vybraný hrdina ${selected})` : ''}.` : '.'),
+    );
+  } else {
+    notes.push('Záznamy hráčů nenalezeny.');
+  }
+
+  const dateFrom = heroArr ? heroArr.offset + heroArr.records * heroArr.layout.size : (players?.offset ?? 0);
+  const dateFound = findSaveDate(data, dateFrom);
+  if (dateFound) {
+    scan.dateOffset = dateFound.offset;
+    const d = dateFound.date;
+    notes.push(`Datum: měsíc ${d.month}, týden ${d.week}, den ${d.day}.`);
+  } else {
+    notes.push('Datum nenalezeno.');
+  }
+
   const size = scan.size ?? header?.size ?? 36;
   const levels = scan.levels ?? header?.levels ?? 1;
   const world: World = {
@@ -407,6 +554,9 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
     tiles: tiles ?? emptyTiles(size, levels),
     objects,
     heroes: scan.heroes,
+    ...(players ? { players: players.players } : {}),
+    ...(currentPlayer !== undefined ? { currentPlayer } : {}),
+    ...(dateFound ? { date: dateFound.date } : {}),
     notes,
   };
   return { world, scan };

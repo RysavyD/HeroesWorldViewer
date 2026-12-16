@@ -140,6 +140,20 @@ export function saveSections(data: Uint8Array): SaveSection[] {
         info: `${scan.heroRecords} záznamů po 0x${recSize.toString(16)} B (${scan.heroLayout}), na mapě ${world.heroes.length}`,
       });
     }
+    if (scan.playersOffset !== undefined && scan.playerRecordSize && world.players) {
+      const recSize = scan.playerRecordSize;
+      const alive = world.players.filter((p) => p.alive).map((p) => p.color + (p.human ? '*' : ''));
+      sections.push({
+        name: 'hráči',
+        offset: scan.playersOffset,
+        end: scan.playersOffset + 8 * recSize,
+        info: `8 záznamů po 0x${recSize.toString(16)} B, ve hře ${alive.join(' ')} (* člověk), na tahu ${world.currentPlayer ?? '?'}`,
+      });
+    }
+    if (scan.dateOffset !== undefined && world.date) {
+      const d = world.date;
+      sections.push({ name: 'datum', offset: scan.dateOffset, end: scan.dateOffset + 6, info: `měsíc ${d.month}, týden ${d.week}, den ${d.day}` });
+    }
   } catch (err) {
     sections.push({ name: 'chyba', offset: 0, info: (err as Error).message });
   }

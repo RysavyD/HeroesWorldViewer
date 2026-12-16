@@ -63,21 +63,26 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-16 — **M2: stačí jen save.** T14 (nástroje `inspect save`), T15 (rozdílové savy HD i HotA od uživatele),
   T17 (dlaždice ze savu), T18 (objekty ze savu, náhodné už určené, sebrané/poražené zmizí), T20 (svět jen ze savu,
   i kampaň `.cgm`). Ověřeno na 21 skutečných savech a v prohlížeči. Formát v `SAVEGAME_FORMAT.md`.
+- 2026-12-16 — **T16 a T21 hotové** (PC `C:\Dusan`): ze savu se čtou hráči (8 záznamů, SoD 0x8F / HotA 0x95 B:
+  hrdinové, vybraný hrdina, města, suroviny, člověk/AI), hráč na tahu a datum → `World.players`, `currentPlayer`, `date`.
+  U map se čte, které barvy může hrát člověk. Výběr hrdiny v UI je seskupený podle hráčů (`<optgroup>` v barvě hráče,
+  hráč na tahu první) a ukazuje jméno, třídu a pozici. Výchozí je hrdina, kterého má hráč na tahu vybraný ve hře (save-2 → Ivor).
+  Ověřeno na 21 savech (`npm run test:local`) a v prohlížeči; v tabulce `M2_TASKS.md` dopsané ✅ i u T14, T15, T17, T18, T20.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: hrdinové, dlaždice a objekty ze savu
-(SoD, HotA, kampaň), T14, T15 (A, B), T17, T18, T20. Zbývá T16 (hráči, datum, hráč na tahu), T19 (vlajky),
-T21, T22, T23 (posun `x` u příšer v HotA savu), T24.
+Aktuálně **M2** (savegamy). M1 je uzavřený (T1–T13). Z M2 hotové: T14, T15 (A, B), T16, T17, T18, T20, T21.
+Zbývá T19 (vlajky), T22, T23 (posun `x` u příšer v HotA savu), T24.
 
 Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-0. **T16** (hráči, datum, hráč na tahu) a **T21** (výběr hrdiny v UI, výchozí hrdina hráče na tahu).
 1. **T19** vlajky dolů a měst (páry `p4`/`h4`), **T23** posun `x` u příšer v HotA savu (ověřit vizuálně).
-2. **T22** builder savu v `tests/builders.ts` (dnes je syntetický save přímo v `formats.test.ts`), pak **T24**.
+2. **T22** builder savu v `tests/builders.ts` (dnes je syntetický save přímo v `formats.test.ts` a `h3save-hota.test.ts`;
+   záznamy hráčů a datum už builder umí: `savePlayerRecords`, `saveDateBlock`), pak **T24**.
+   Otevřené: pole hrdinů v `kampan1.cgm`, bajt +0x0E hráče (3 = člověk?) ověřit na hotseatu.
 3. Souběžně lze začít **M3** (návrh 3D architektury, `docs/RENDER_3D.md`); pořadí modelů je v ROADMAP u M3.
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
@@ -92,8 +97,8 @@ po mapě tlačítky po gridu (M5), pohled na hrad zvenku (M4), pohled uvnitř hr
   `C:\Prace\HeroesWorldViewer\local\reference\` — mapa `Buried Treasure.h3m`, `save-1.gm1`, `screen-1.png`
   a `README.txt` / `notes.txt`. Do gitu nepatří. Na druhém PC jdou jen tasky 🧪 (syntetická data),
   pokud tam sadu nezkopíruješ ručně (USB / vlastní cloud) do stejné složky `local/reference/`.
-- PC `C:\Dusan\HeroesWorldViewer` má **kopii** `local/reference/` (obě sady), ale **hru ani LOD nemá** — jdou tam tasky
-  nad mapami a savy (inspect, pohled shora, save heuristiky), ne tasky nad grafikou (T5 check, T6, T11 sprity).
+- PC `C:\Dusan\HeroesWorldViewer` má **kopii** `local/reference/` (obě sady i `t15/`), 276 map v `local/maps` a od 2026-12-16
+  i `local/gogdata/H3SPRITE_HD.LOD` (jen tento LOD, hra nainstalovaná není) — jdou tam tasky nad mapami, savy i grafikou spritů.
 - Referenční situace: Ivor (červený, Ranger) na [2, 67, 0], 20 kentaurů, 12 lesních elfů, 14 kentaurů,
   1. měsíc 1. týden 3. den. Kotva jeho města [8, 68].
 - PC s hrou je `C:\Prace\HeroesWorldViewer` (Node 26): HD Edition ze Steamu

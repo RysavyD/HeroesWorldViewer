@@ -68,6 +68,30 @@ export interface Hero {
   army?: { slot: number; creature: number; count: number }[];
 }
 
+/** One player slot (color 0..7). Map: who may play it; savegame: state of the game. */
+export interface PlayerInfo {
+  color: number;
+  /** Map: a human may play this color. Save: the player is human (hypothesis, docs/SAVEGAME_FORMAT.md). */
+  human: boolean;
+  /** Save only: still in the game (has heroes or towns). */
+  alive?: boolean;
+  /** Save only: hero types (ids) the player owns, in the game's order. */
+  heroTypes?: number[];
+  /** Save only: hero type selected in the adventure map UI (only the player on turn has one). */
+  selectedHero?: number;
+  /** Save only: number of towns. */
+  towns?: number;
+  /** Save only: wood, mercury, ore, sulfur, crystal, gems, gold. */
+  resources?: number[];
+}
+
+/** In-game date, all 1-based (as shown in the game: "Měsíc: 1, Týden: 4, Den: 7"). */
+export interface GameDate {
+  month: number;
+  week: number;
+  day: number;
+}
+
 export interface World {
   source: 'h3m' | 'h3save' | 'demo';
   name: string;
@@ -77,6 +101,12 @@ export interface World {
   tiles: Tile[][];
   objects: MapObject[];
   heroes: Hero[];
+  /** Player slots that take part (map: playable colors; save: all 8). */
+  players?: PlayerInfo[];
+  /** Savegame: color of the player on turn. */
+  currentPlayer?: number;
+  /** Savegame: current date. */
+  date?: GameDate;
   /** Diagnostic messages from the parser (shown in the UI). */
   notes: string[];
 }

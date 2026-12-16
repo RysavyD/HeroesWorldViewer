@@ -52,14 +52,14 @@ nad savy jdou kdekoli. Nové savy (rozdílové páry, další mapy) umí vyrobit
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T14 | Nástroje na průzkum savu: mapa sekcí, `diff` dvou savů, hledání vzorů | 🧪 | — | S |
-| T15 | Sada referenčních savů: rozdílové páry a další mapy (s podzemím) | 🎮 člověk | — | S |
-| T16 | Mapa sekcí savu: hlavička, hráči, hráč na tahu, datum, hrdinové, objekty | 💾 | T14 | M |
-| T17 | Pole dlaždic v savu: terén, řeky, cesty → `World.tiles` | 💾 | T16 | M–L |
-| T18 | Seznam objektů v savu: šablony a pozice → `World.objects` | 💾 | T16 | M–L |
+| T14 ✅ | Nástroje na průzkum savu: mapa sekcí, `diff` dvou savů, hledání vzorů | 🧪 | — | S |
+| T15 ✅ | Sada referenčních savů: rozdílové páry a další mapy (s podzemím) | 🎮 člověk | — | S |
+| T16 ✅ | Mapa sekcí savu: hlavička, hráči, hráč na tahu, datum, hrdinové, objekty | 💾 | T14 | M |
+| T17 ✅ | Pole dlaždic v savu: terén, řeky, cesty → `World.tiles` | 💾 | T16 | M–L |
+| T18 ✅ | Seznam objektů v savu: šablony a pozice → `World.objects` | 💾 | T16 | M–L |
 | T19 | Stav objektů: sebrané/poražené, vlastníci dolů a měst, určený typ měst | 💾 + T15 | T18 | M |
-| T20 | „Stačí jen save“: svět jen ze savu, mapa jako záloha, hlášky v UI | 🧪 | T17, T18 | S |
-| T21 | Výběr hrdiny v UI: skupiny podle hráče, popisky, výchozí hrdina hráče na tahu | 🧪 + 💾 ověření | (T16) | S |
+| T20 ✅ | „Stačí jen save“: svět jen ze savu, mapa jako záloha, hlášky v UI | 🧪 | T17, T18 | S |
+| T21 ✅ | Výběr hrdiny v UI: skupiny podle hráče, popisky, výchozí hrdina hráče na tahu | 🧪 + 💾 ověření | (T16) | S |
 | T22 | Builder syntetického savu (SoD i HotA) a testy `h3save.ts` | 🧪 | T16–T18 | M |
 | T23 | HotA save: dlaždice a objekty ve variantě HotA | 💾 | T17, T18 | M |
 | T24 | Uzavření M2: `SAVEGAME_FORMAT.md`, ROADMAP, PROGRESS | — | vše | S |
@@ -128,7 +128,11 @@ Dva savy kampaně už jsou: `kampan_start.cgm` a `kampan1.cgm` z HD Edition jsem
 
 **Hotovo, když:** v `local/reference/t15/` je část A a B (aspoň páry 1–4), ideálně i C, zkopírované i na `C:\Dusan`.
 
-## T16 — Mapa sekcí savu
+## ✅ T16 — Mapa sekcí savu
+
+**Stav 2026-12-16:** hotovo, hráči (`findSavePlayers`), hráč na tahu (`currentPlayerOf`) a datum (`findSaveDate`) v `h3save.ts`,
+`World.players/currentPlayer/date`, `inspect save map` vypíše i hráče a datum. Ověřeno na 21 savech proti screenům
+(datum, suroviny). Pole hrdinů v `kampan1.cgm` zůstává nenalezené (otevřená otázka).
 
 - Pro save jednorázové hry (`H3SVG`) i kampaně (`H3SVC`, `.cgm`) — co mají společné a co kampaň přidává.
 - Od hlavičky po konec: hlavička mapy, hráči (barvy, kdo je člověk, **hráč na tahu**), datum (den/týden/měsíc,
@@ -181,7 +185,10 @@ dlaždicích, rozdíly vysvětlené), náhodná města mají určený typ.
 
 **Hotovo, když:** `save-1` i `save-2` se zobrazí bez `.h3m` a pohled je stejný jako s mapou.
 
-## T21 — Výběr hrdiny v UI
+## ✅ T21 — Výběr hrdiny v UI
+
+**Stav 2026-12-16:** hotovo, `heroGroups`, `heroLabel`, `defaultHeroIndex` v `src/model/heroes.ts`. Výchozí je hrdina,
+kterého má hráč na tahu vybraný ve hře; u mapy první hrdina barvy, kterou může hrát člověk. Ověřeno v prohlížeči na save-2.
 
 - `<select>` se skupinami (`<optgroup>`) podle hráče v barvě hráče; popisek: jméno, třída, pozice, podzemí.
 - Výchozí = hrdina hráče na tahu (z T16); dokud to nevíme, první hrdina lidského hráče, jinak první.

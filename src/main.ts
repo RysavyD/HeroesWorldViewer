@@ -1,7 +1,8 @@
 import { LodArchive, LodLibrary, lodTableEnd } from './formats/lod.ts';
 import { loadWorldFile, mergeSaveWithMap } from './formats/loader.ts';
 import { demoWorld } from './model/demo.ts';
-import { PLAYER_NAMES, type Hero, type World } from './model/world.ts';
+import { PLAYER_COLORS, PLAYER_NAMES, type Hero, type World } from './model/world.ts';
+import { defaultHeroIndex, heroGroups, heroLabel } from './model/heroes.ts';
 import { AssetProvider } from './render/assets.ts';
 import { DEFAULT_VIEW, PanoramaView, type ViewOptions } from './render/panorama.ts';
 import { TileIndex, describeTile } from './model/tileinfo.ts';
@@ -196,13 +197,24 @@ function setWorld(w: World): void {
   note(`${w.name} — ${w.size}×${w.size}${w.levels > 1 ? ', 2 úrovně' : ''}, objektů ${w.objects.length}, hrdinů ${w.heroes.length}`);
   for (const n of w.notes) note(n);
   heroSelect.innerHTML = '';
-  w.heroes.forEach((h, i) => {
-    const o = document.createElement('option');
-    o.value = String(i);
-    o.textContent = `${h.name} (${PLAYER_NAMES[h.owner] ?? 'bez hráče'}) [${h.x}, ${h.y}${h.z ? ', podzemí' : ''}]`;
-    heroSelect.appendChild(o);
-  });
-  if (!w.heroes.length) {
+  const turn = w.players?.find((p) => p.color === w.currentPlayer);
+  for (const g of heroGroups(w)) {
+    const group = document.createElement('optgroup');
+    const tags = [g.current ? 'na tahu' : '', g.human && !g.current ? 'člověk' : ''].filter(Boolean);
+    group.label = `${PLAYER_NAMES[g.owner] ?? 'Bez hráče'}${tags.length ? ` (${tags.join(', ')})` : ''}`;
+    group.style.color = PLAYER_COLORS[g.owner] ?? '';
+    for (const i of g.heroes) {
+      const h = w.heroes[i];
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = heroLabel(h, g.current && turn?.selectedHero === h.heroType);
+      o.style.color = 'initial';
+      group.appendChild(o);
+    }
+    heroSelect.appendChild(group);
+  }
+  if (w.heroes.length) heroSelect.value = String(defaultHeroIndex(w));
+  else {
     const o = document.createElement('option');
     o.value = '-1';
     o.textContent = 'Střed mapy (žádný hrdina nenalezen)';

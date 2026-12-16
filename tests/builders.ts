@@ -259,3 +259,43 @@ export function buildLod(entries: { name: string; data: Uint8Array; packed?: Uin
   for (const e of entries) w.bytes(e.packed ?? e.data);
   return w.build();
 }
+
+export interface TestSavePlayer {
+  heroes?: number[];
+  selected?: number;
+  /** 3 = human (PLAYER.kind), AI 0–2. */
+  kind?: number;
+  towns?: number[];
+  resources?: number[];
+}
+
+/**
+ * The 8 player records of a savegame (docs/SAVEGAME_FORMAT.md): SoD 0x8F B, HotA 0x95 B per record.
+ * Missing players are written as out of the game (no heroes, no towns).
+ */
+export function savePlayerRecords(game: 'SoD' | 'HotA', players: Partial<Record<number, TestSavePlayer>>): Uint8Array {
+  const size = game === 'HotA' ? 0x95 : 0x8f;
+  const w = new BinWriter();
+  for (let c = 0; c < 8; c++) {
+    const p = players[c] ?? {};
+    const start = w.pos;
+    const heroes = p.heroes ?? [];
+    w.u8(c).u8(heroes.length).u8(p.selected ?? 0xff);
+    for (let k = 0; k < 8; k++) w.u8(heroes[k] ?? 0xff);
+    w.u8(0x10).u8(0x61); // two more hero ids (tavern?), not read
+    w.u8(0).u8(p.kind ?? 0).zeros(4);
+    w.bytes([0xff, 0x03, 0xff, 0x3f, 0xff]);
+    const towns = p.towns ?? [];
+    w.u8(towns.length).u8(0xff);
+    for (let k = 0; k < 48; k++) w.u8(towns[k] ?? 0xff);
+    w.zeros(0x62 - (w.pos - start));
+    for (let k = 0; k < 7; k++) w.u32(p.resources?.[k] ?? 0);
+    w.zeros(size - (w.pos - start));
+  }
+  return w.build();
+}
+
+/** Block with the current date as found right after the hero array: `00 08`, 5 B, `7F`, 3 B, u16 day, week, month. */
+export function saveDateBlock(month: number, week: number, day: number): Uint8Array {
+  return new BinWriter().u8(0).u8(8).bytes([0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 0, 2, 0]).u16(day).u16(week).u16(month).zeros(8).build();
+}

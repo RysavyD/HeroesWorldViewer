@@ -94,9 +94,9 @@ Rozpad na tasky T14–T24: [M2_TASKS.md](M2_TASKS.md).
       (pole dlaždic) a seznam objektů se šablonami, aby uživatel nemusel hledat původní mapu.
       Krok 1 terén (pohled bez objektů), krok 2 objekty. Do té doby, když mapa chybí: terén + hrdinové
       nebo srozumitelná hláška. Potřebuje referenční save → jen PC s hrou.
-- [ ] **Výběr hrdiny ze savu na webu** (přidáno 2026-12-15) — seznam všech hrdinů ze savu (jméno, třída,
+- [x] **Výběr hrdiny ze savu na webu** (přidáno 2026-12-15) — seznam všech hrdinů ze savu (jméno, třída,
       barva hráče, pozice), seskupený podle hráče, výchozí = hrdina hráče na tahu; po výběru se přegeneruje
-      360° pohled. Základní `<select>` už existuje, chybí ověření na reálném savu a čitelné popisky.
+      360° pohled. Hotovo 2026-12-16 (T16, T21): výchozí je hrdina vybraný ve hře, ověřeno na save-2 (Ivor).
 - [ ] Builder syntetického savu v `tests/builders.ts` podle zjištěného formátu
 - [ ] Aktualizovat `docs/SAVEGAME_FORMAT.md` (ověřeno vs. hypotéza)
 

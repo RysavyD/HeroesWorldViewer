@@ -1,5 +1,5 @@
 import { BinReader } from './binreader.ts';
-import type { Hero, MapObject, ObjectTemplate, Tile, World } from '../model/world.ts';
+import type { Hero, MapObject, ObjectTemplate, PlayerInfo, Tile, World } from '../model/world.ts';
 import { OBJ } from '../model/h3objects.ts';
 
 /**
@@ -53,6 +53,7 @@ class H3mParser {
   private r: BinReader;
   private v = 0;
   readonly notes: string[] = [];
+  private readonly playerInfo: PlayerInfo[] = [];
   private opts: H3mParseOptions;
 
   constructor(data: Uint8Array, opts: H3mParseOptions = {}) {
@@ -89,6 +90,7 @@ class H3mParser {
       tiles,
       objects,
       heroes,
+      players: this.playerInfo,
       notes: this.notes,
     };
     return { world, header, endOffset: this.r.pos, length: this.r.length };
@@ -115,6 +117,7 @@ class H3mParser {
     for (let p = 0; p < 8; p++) {
       const human = r.bool();
       const ai = r.bool();
+      if (human || ai) this.playerInfo.push({ color: p, human });
       if (!human && !ai) {
         r.skip(this.isSoD ? 13 : this.isAB ? 12 : 6);
         continue;

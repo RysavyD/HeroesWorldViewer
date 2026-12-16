@@ -120,6 +120,39 @@ a berou se vždy.
 Ve HotA savu mají náhodné příšery z mapy Viking (82 z nich) `x` o 1 větší než v `.h3m` (u SoD savu žádný rozdíl).
 Zřejmě jiná šířka spritu konkrétní příšery proti `AVWmon*`; ověřit vizuálně.
 
+## Ověřeno 2026-12-16 — hráči, hráč na tahu, datum (T16)
+
+Ověřeno na stejných 21 savech; suroviny a datum porovnány se screeny `p5` (HD) a `h5` (HotA).
+
+| Sekce | SoD (`p1a`) | HotA (`h1a`) | Kampaň (`kampan1.cgm`) |
+|---|---|---|---|
+| hráči | 0x4DE7C (8 × 0x8F B) | 0x96F12 (8 × 0x95 B) | 0xA1AF6 (8 × 0x8F B) |
+| datum | 0x70852 | 0xD921E | 0xC432B |
+
+Pořadí v souboru: … objekty → (nerozluštěno) → **hráči** → (nerozluštěno) → hrdinové → **datum** hned za polem hrdinů.
+
+**Hráči:** 8 záznamů za sebou (barvy 0–7), SoD 0x8F B, HotA 0x95 B (HotA má 6 B navíc až na konci).
+Hledá se podle barev 0–7 a kontroly seznamů hrdinů a měst (`findSavePlayers`).
+
+| Offset | Typ | Význam | Ověření |
+|---|---|---|---|
+| +0x00 | u8 | barva (= index) | |
+| +0x01 | u8 | počet hrdinů | |
+| +0x02 | u8 | **vybraný hrdina** (typ, 0xFF = žádný) | má ho jen hráč na tahu: save-2 zelený → Ivor (sedí se screenem), `p*` Clancy, `h*` Tyraxor (sedí s `h5`) |
+| +0x03 | u8 × 8 | typy hrdin hráče, 0xFF = prázdné | sedí s vlastníky v poli hrdinů |
+| +0x0B | u8 × 2 | dva další typy hrdinů (nabídka v hospodě?) | hypotéza |
+| +0x0E | u8 | 3 = člověk, 0–2 = počítač (typ AI?) | v každém z 21 savů přesně jeden hráč se 3, vždy ten na tahu; **hypotéza** |
+| +0x18 | u8 | počet měst | |
+| +0x1A | u8 × 48 | indexy měst, 0xFF = prázdné | |
+| +0x62 | i32 × 7 | suroviny: dřevo, rtuť, ruda, síra, krystaly, drahokamy, zlato | `p5`: 15, 13, 22, 10, 10, 10, 17 940; `h5`: 38, 15, 34, 15, 15, 15, 24 700 (sedí se screeny) |
+
+**Hráč na tahu** (`currentPlayerOf`): hráč s vybraným hrdinou, jinak jediný člověk. Samostatný bajt „hráč na tahu“
+se nenašel; u savu jednoho hráče je to vždy člověk, u hotseatu zatím neověřeno.
+
+**Datum:** `u16 den, u16 týden, u16 měsíc` (od 1) kousek za polem hrdinů. Před ním je blok `00 08 ?? ?? ?? ?? ?? 7F ?? ?? ??`
+(SoD `00 08 2d 00 3a 00 00 7f 01 00 00`, HotA `00 08 ff ff ff ff ff 7f 00 02 00`, význam neznámý), podle kterého
+se datum hledá (`findSaveDate`). save-1 m1 t1 d3, save-2 m1 t4 d7, `p5`/`h5` m1 t1 d2 — vše sedí se screeny.
+
 ## Hypotézy, na kterých stojí `src/formats/h3save.ts` (NEOVĚŘENO na skutečném savu)
 
 | Co | Hypotéza | Zdroj |
@@ -149,4 +182,6 @@ změní se souřadnice hrdiny → potvrdí offset a layout struktury.
 - [ ] Kampaň `kampan1.cgm`: pole hrdinů nenalezeno
 - [x] HotA: hlavička a pole hrdinů — zmapované výše a `h3save.ts` je čte (2026-12-15)
 - [ ] HotA: nové terény a objekty v savu, pole dlaždic, HotA mapy (`.h3m` verze 0x20)
+- [x] Hráči, hráč na tahu, datum (2026-12-16, T16)
+- [ ] Bajt +0x0E záznamu hráče (3 = člověk?) ověřit na hotseatu nebo savu se dvěma lidmi
 - [ ] Význam `1f 00 00 01` před velikostí mapy v HotA savu a `0xD7` na 0x50

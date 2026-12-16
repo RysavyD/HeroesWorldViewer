@@ -58,6 +58,7 @@ describe('h3m', () => {
     expect(w.objects[2]).toMatchObject({ x: 20, y: 20, z: 0 });
     expect(w.heroes).toEqual([{ name: 'Gelu', x: 9, y: 11, z: 1, owner: 3, heroType: 7 }]);
     expect(w.notes).toEqual([]);
+    expect(w.players).toEqual([]); // the builder writes no playable colors
   });
 
   it('loads gzipped maps through the generic loader', async () => {
