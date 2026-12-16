@@ -39,11 +39,11 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 4. **Hory jako model vs. reliéf.** Hory a skály jsou 19 % objektů a velké (až 4×3 dlaždice). Čistě model
    na rovné zemi bude vypadat jako kulisa, čistě reliéf ztratí tvar ze hry. Návrh: hybrid (T31 + T36).
 
-**Architektonická rozhodnutí pro M3 (návrh, potvrdí T25):**
+**Architektonická rozhodnutí pro M3** (měřítko, hory, textura a galerie potvrdil uživatel 2026-12-16, viz konec souboru; zbytek potvrdí T25):
 
 - **Souřadnice beze změny:** 1 dlaždice = 1 jednotka, +X východ, +Z jih, +Y nahoru, yaw 0 = sever.
   Středem dlaždice (x, y) je bod (x + 0.5, y + 0.5).
-- **Měřítko = herní proporce** (doporučení): model se vejde do stopy své šablony, výška podle spritu ve hře
+- **Měřítko = herní proporce** (rozhodnuto 2026-12-16): model se vejde do stopy své šablony, výška podle spritu ve hře
   (výška spritu v px / 32 ≈ výška v dlaždicích). Hrdina na koni ~1,2 dlaždice, oko ~0,7. Pohled tak sedí
   se hrou a s rozmístěním podle masek. „Fotografický“ dojem pak řeší materiály a světlo (M4), ne metry.
 - **Struktura kódu:**
@@ -99,20 +99,20 @@ Pro cíl „70 % objektů v dohledu“ stačí T36 + T37 + T38 + T39 (skupiny 1�
 
 Výstup `docs/RENDER_3D.md` (rozhodnutí + důvody, ne kód). Podklad: rozhodnutí výše, ROADMAP (datový rozpočet).
 
-- **Měřítko a proporce:** potvrdit „herní proporce“ (výška modelu ≈ výška spritu / 32) nebo zvolit jiné;
+- **Měřítko a proporce:** herní proporce (rozhodnuto 2026-12-16, výška modelu ≈ výška spritu / 32);
   výška oka, zorné pole, dohled (dnes `radius` 24) a mlha. Tabulka cílových rozměrů pro první sadu
   (strom, hora, důl, hrad, hrdina) změřená ze spritů (`npm run lod -- def --png`).
 - **Světlo pro M3:** `MeshStandardMaterial` + `HemisphereLight` + jedno směrové slunce, zatím bez stínů
   (stíny jsou M4); podzemí s tlumeným teplým světlem.
 - **Terén:** rozlišení meshe (např. 4×4 vrcholů na dlaždici), jak se výška skládá (typ terénu + šum + objekty),
-  hybrid hor (blokované dlaždice hor zvednou terén, model skal sedí navrch).
+  hybrid hor (rozhodnuto 2026-12-16: blokované dlaždice hor zvednou terén, model skal sedí navrch).
 - **Instancing a varianty:** kolik variant na typ, kdy `InstancedMesh` / `BatchedMesh`, cache geometrie.
 - **Rozpočet výkonu** na referenčním pohledu: ≥ 30 FPS na integrované grafice; návrh limitů ≤ 300 draw callů,
   ≤ 1,5 M trojúhelníků v dohledu, stavba scény ≤ 2 s. Úvodní JS ≤ 1 MB gzip, generátory po kategoriích.
 - **Seed a determinismus**, struktura modulů, co se testuje v Node.
 
-**Hotovo, když:** `RENDER_3D.md` existuje, uživatel potvrdil měřítko a rozpočet (zapsat datum rozhodnutí),
-otevřené otázky z konce tohoto souboru jsou rozhodnuté nebo vědomě odložené.
+**Hotovo, když:** `RENDER_3D.md` existuje a přebírá rozhodnutí uživatele z 2026-12-16 (konec tohoto souboru),
+uživatel potvrdil rozpočet výkonu (zapsat datum).
 
 ## T26 — Refaktor rendereru na vrstvy
 
@@ -197,7 +197,8 @@ nad `local/maps` i nad referenčním stanovištěm (Ivor) vypíše procenta, chu
 
 - Barvy / textury podle typu terénu (procedurální, M4 je zpřesní na PBR) a **plynulé přechody**: váhy terénů
   ve vrcholech (splat map) místo ostrých hran dlaždic.
-- Volitelně (nízká priorita): klasická herní textura z `paintGround` natažená na 3D reliéf, když jsou načtené LOD.
+- Volba s načtenými LOD (rozhodnuto 2026-12-16, nízká priorita): klasická herní textura z `paintGround` natažená
+  na 3D reliéf. Výchozí je vždy procedurální terén.
 
 **Hotovo, když:** přechody tráva/hlína/písek/sníh vypadají plynule a terény jsou rozeznatelné i bez LOD.
 
@@ -311,10 +312,16 @@ nad `local/maps` i nad referenčním stanovištěm (Ivor) vypíše procenta, chu
   (`ASSETS.md`), terén má reliéf a vodu, ≥ 30 FPS (T43), export 4096 px (T44), úvodní JS ≤ 1 MB gzip.
 - Odškrtat M3 v `ROADMAP.md`, `PROGRESS.md` přepnout na M4, snímky referenčních pohledů do `local/out/` (ne do gitu).
 
-## Otevřené otázky (k rozhodnutí uživatele, nejpozději v T25)
+## Rozhodnutí uživatele (2026-12-16)
 
-- **Měřítko:** herní proporce (doporučeno) nebo realistické metry? Ovlivní všechny modely.
-- **Hory:** hybrid reliéf + skály (doporučeno), nebo jen modely na rovné zemi?
-- **Klasická herní textura na 3D reliéfu** (T32, s LOD) — chceme ji jako mezikrok, nebo rovnou jen procedurální terén?
-- **Galerie na Netlify:** veřejná stránka `/gallery` (doporučeno, schvalovat jde z obou PC), nebo jen `npm run dev`?
+- **Měřítko = herní proporce.** Model se vejde do stopy šablony, výška ≈ výška spritu v px / 32 (v dlaždicích).
+  Realistické metry se nepoužijí; realistický dojem dodají materiály a světlo (M4).
+- **Hory = hybrid.** Blokované dlaždice hor a kopců zvednou terén (T31), skalní model se štíty stojí navrch (T36).
+- **Herní textura terénu na 3D reliéfu jen jako volba s načtenými LOD** (T32, nízká priorita). Výchozí terén
+  je vždy procedurální; bez LOD se volba nezobrazí.
+- **Galerie veřejně na Netlify** jako `/gallery` (T35) — schvaluje se z obou PC i z mobilu; neobsahuje herní data,
+  srovnání se spritem jen s LOD, který si uživatel načte sám.
+
+## Otevřené otázky
+
 - **Bytosti:** rozhodne T41 po zkušebních modelech.

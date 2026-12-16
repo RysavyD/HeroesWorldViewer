@@ -75,6 +75,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   čtenými sekcemi, testy `tests/h3save.test.ts`. V savech kampaně se teď najdou i hrdinové (jméno „Gen. Kendal“ s tečkou
   rozbíjelo hledání), lokální test bere i `.cgm` (24 savů). `SAVEGAME_FORMAT.md` má tabulku ověřeno vs. hypotéza.
 - 2026-12-16 — **Rozpad M3 na tasky** T25–T45 v `docs/M3_TASKS.md` (analýza rendereru, architektonický návrh, pořadí modelů).
+  Rozhodnutí k M3: herní proporce, hybridní hory, herní textura jen s LOD, galerie na Netlify.
 
 ## Další kroky
 
@@ -85,8 +86,8 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 
 Pořadí pro příští session:
 
-1. **T25 — návrh 3D architektury** `docs/RENDER_3D.md`; nejdřív s uživatelem rozhodnout otevřené otázky na konci
-   `M3_TASKS.md` (měřítko: herní proporce vs. metry, hory jako hybrid reliéf + skály, galerie na Netlify).
+1. **T25 — návrh 3D architektury** `docs/RENDER_3D.md`. Rozhodnuto 2026-12-16: herní proporce, hybridní hory,
+   herní textura terénu jen jako volba s LOD, galerie veřejně na Netlify (`M3_TASKS.md`, ROADMAP).
    Pak paralelně T26 (refaktor rendereru na vrstvy) a T27 (rozhraní generátoru).
 2. Drobnosti z M2, kdykoli: barvy vlajek na objektech (data už jsou v `MapObject.owner`), vlastníci loděnic a posádek,
    bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).

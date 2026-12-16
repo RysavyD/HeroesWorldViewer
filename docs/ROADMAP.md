@@ -53,6 +53,17 @@ nad syntetickými daty v `tests/builders.ts`, zjištění o formátech jsou zaps
 
 ---
 
+## Rozhodnutí (2026-12-16) — 3D svět (M3)
+
+- **Měřítko = herní proporce:** modely ve stopě šablony, výška podle spritu (px / 32 = dlaždice), ne realistické metry.
+- **Hory = hybrid:** dlaždice hor zvednou terén, skalní model stojí navrch.
+- **Herní textura terénu na 3D reliéfu** jen jako volba s načtenými LOD; výchozí terén je procedurální.
+- **Galerie modelů veřejně na Netlify** (`/gallery`).
+
+Podrobnosti v [M3_TASKS.md](M3_TASKS.md#rozhodnutí-uživatele-2026-12-16).
+
+---
+
 ## M0 — Kostra aplikace ✅ (2026-12-07)
 
 LOD/DEF, parser h3m (RoE/AB/SoD), heuristický save, 360° scéna s billboardy, export PNG, demo svět.
