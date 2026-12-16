@@ -9,7 +9,7 @@ rozepsaná do čísel a pravidel. Čísla označená *laditelné* se upřesní v
 - **Hory = hybrid.** Blokované dlaždice hor a kopců zvednou terén, skalní model stojí navrch.
 - **Herní textura terénu na 3D reliéfu** jen jako volba s načtenými LOD, výchozí terén je procedurální.
 - **Galerie modelů veřejně na Netlify** (`/gallery`).
-- **Rozpočet výkonu** (níže): *čeká na potvrzení uživatele.*
+- **Rozpočet výkonu** (níže): uživatel nechal na návrhu, ať je klidně velkorysejší, kde to pomůže — upraveno a potvrzeno 2026-12-16.
 
 ## Souřadnice a měřítko
 
@@ -77,7 +77,7 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
 
 - **Generátor** = čistá funkce `(params, rng, ctx) → ModelParts` (geometrie + klíč materiálu po částech) + `meta`
   (stopa, výška). Žádný DOM, žádné textury uvnitř — materiály dodá knihovna (T34) podle klíče.
-- **Seed** objektu = hash(x, y, z, třída, podtyp) → `variant = seed % V`, kde **V = 8 variant na typ** (*laditelné*).
+- **Seed** objektu = hash(x, y, z, třída, podtyp) → `variant = seed % V`, kde **V = 8–12 variant na typ** (*laditelné*, viz rozpočet).
   Geometrie se staví jen pro varianty, které jsou v dohledu, a kešuje se `(generátor, parametry, varianta)`.
   Natočení a drobné měřítko (±10 %) se odvodí ze seedu zvlášť, takže 8 variant × náhodné natočení vypadá jako les,
   ne kopie.
@@ -91,21 +91,31 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
 - **Lazy načítání:** generátory po kategoriích jako chunky (`import('./models/trees.ts')`), načtou se jen kategorie
   v dohledu; katalog (mapování tříd) je malý a je v hlavním bundlu.
 
-## Rozpočet výkonu (návrh, čeká na potvrzení)
+## Rozpočet výkonu (potvrzeno 2026-12-16)
 
 Cíl: **≥ 30 FPS na integrované grafice** (běžný notebook, Intel Iris Xe / AMD Vega, 1080p, pixel ratio ≤ 1,5)
 na referenčních stanovištích: Ivor v Zakopaném pokladu [2, 67, 0] — **253 objektů** v okruhu 24; Ivor ve Vikingovi
 [57, 102, 0] — **406 objektů**. Lesy a skály jsou skupiny, takže kusů (instancí) bude ~3–5× víc: počítáme s ~2 000.
 
-| Položka | Limit | Poznámka |
+**Pevný je jen cíl ≥ 30 FPS** (a úvodní JS z ROADMAP). Ostatní limity jsou vodítka pro generátory; když pohled
+drží FPS, smí se překročit. Proti prvnímu návrhu jsou velkorysejší tam, kde to přímo zlepší vzhled
+(detail stromů a měst, víc variant, větší textury), a necháváme rezervu, kterou spotřebuje M4:
+stíny (kaskádové stínové mapy vykreslí geometrii znovu 2–3×), AO a post-processing. Mobil (M5) pojede
+na nízké kvalitě (`low` všude, 3 segmenty terénu), takže limity M3 ho nesvazují.
+
+| Položka | Limit M3 | Poznámka |
 |---|---|---|
-| Draw cally | ≤ 300 | terén 1, voda 1–2, objekty instancované po (generátor, varianta, část) |
-| Trojúhelníky v dohledu | ≤ 1,5 M | terén ~0,1 M; strom `high` ≤ 1 500, `low` ≤ 300; skála ≤ 800; město ≤ 30 k |
-| Stavba scény | ≤ 2 s | od výběru hrdiny po první snímek, s kešovanou geometrií ≤ 0,5 s |
-| Paměť GPU | ≤ 300 MB | procedurální textury 256–512 px, sdílené |
-| Úvodní JS | ≤ 1 MB gzip | dnes 153 kB gzip (vč. Three.js); generátory v chuncích |
-| Chunk kategorie generátorů | ≤ 100 kB gzip | |
-| Export 4096 px | ≤ 5 s | cube kamera 1 024 px na stěnu |
+| Draw cally | ≤ 500 | terén 1, voda 1–2, objekty instancované po (generátor, varianta, část); dovolí víc variant a částí |
+| Trojúhelníky v dohledu | ≤ 2,5 M | terén ~0,1 M; strom `high` ≤ 3 000, `low` ≤ 500; skála ≤ 1 500; důl ≤ 10 k; město ≤ 60 k |
+| Varianty na typ | 8–12 | víc u stromů a skal (nejčastější), méně u budov |
+| Stavba scény | ≤ 3 s poprvé | od výběru hrdiny po první snímek; s kešovanou geometrií ≤ 1 s |
+| Paměť GPU | ≤ 512 MB | procedurální textury až 1 024 px u terénu a skal, jinak 256–512 px, sdílené |
+| Úvodní JS | ≤ 1 MB gzip | pevné (ROADMAP); dnes 153 kB gzip vč. Three.js, generátory v chuncích |
+| Chunk kategorie generátorů | ≤ 200 kB gzip | |
+| Export 4096 px | ≤ 8 s | cube kamera 1 024 px na stěnu |
+
+Rezerva pro M4: na referenčním pohledu má M3 skončit kolem **45+ FPS** na notebooku, aby stíny a post-processing
+vešly do 30 FPS. Když to nevyjde, nejdřív se zmenší `low` detail a dohled pro `high` (10 → 7 dlaždic), ne počet objektů.
 
 Měří se přes `?stats` (FPS, `renderer.info`: draw cally, trojúhelníky) od T26; build hlídá velikost JS (T43).
 Výsledek měření na notebooku zapíše člověk sem.

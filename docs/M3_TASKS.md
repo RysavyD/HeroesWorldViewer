@@ -64,7 +64,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T25 | Návrh 3D architektury `docs/RENDER_3D.md`: měřítko, oko, světla, instancing, rozpočet výkonu | 🧪 + 👤 | — | S |
+| T25 ✅ | Návrh 3D architektury `docs/RENDER_3D.md`: měřítko, oko, světla, instancing, rozpočet výkonu | 🧪 + 👤 | — | S |
 | T26 | Refaktor rendereru na vrstvy, světla, přepínač 2D/3D, FPS overlay | 🧪 | T25 | M |
 | T27 | Rozhraní generátoru, deterministický RNG, cache geometrie, `docs/ASSETS.md` | 🧪 | T25 | S–M |
 | T28 | Katalog „třída/podtyp → generátor“, lazy načítání po kategoriích, `inspect coverage` | 🧪 + 🗺️ | T27 | M |
@@ -95,10 +95,12 @@ Pro cíl „70 % objektů v dohledu“ stačí T36 + T37 + T38 + T39 (skupiny 1�
 
 ---
 
-## T25 — Návrh 3D architektury
+## ✅ T25 — Návrh 3D architektury
 
-**Stav 2026-12-16:** `docs/RENDER_3D.md` hotový — rozměry změřené ze spritů (`H3SPRITE_HD.LOD`, obě referenční mapy),
-výška oka 1,1, terén 4 segmenty na dlaždici, 8 variant na typ, instancing, rozpočet výkonu. Čeká se na potvrzení rozpočtu uživatelem.
+**Stav 2026-12-16:** hotovo, `docs/RENDER_3D.md` — rozměry změřené ze spritů (`H3SPRITE_HD.LOD`, obě referenční mapy),
+výška oka 1,1, terén 4 segmenty na dlaždici, 8–12 variant na typ, instancing. Rozpočet výkonu potvrzený (uživatel ho nechal
+velkorysejší): pevné jen ≥ 30 FPS a úvodní JS ≤ 1 MB, ostatní limity jsou vodítka (≤ 500 draw callů, ≤ 2,5 M trojúhelníků),
+s rezervou ~45 FPS pro stíny v M4.
 
 Výstup `docs/RENDER_3D.md` (rozhodnutí + důvody, ne kód). Podklad: rozhodnutí výše, ROADMAP (datový rozpočet).
 
@@ -111,7 +113,7 @@ Výstup `docs/RENDER_3D.md` (rozhodnutí + důvody, ne kód). Podklad: rozhodnut
   hybrid hor (rozhodnuto 2026-12-16: blokované dlaždice hor zvednou terén, model skal sedí navrch).
 - **Instancing a varianty:** kolik variant na typ, kdy `InstancedMesh` / `BatchedMesh`, cache geometrie.
 - **Rozpočet výkonu** na referenčním pohledu: ≥ 30 FPS na integrované grafice; návrh limitů ≤ 300 draw callů,
-  ≤ 1,5 M trojúhelníků v dohledu, stavba scény ≤ 2 s. Úvodní JS ≤ 1 MB gzip, generátory po kategoriích.
+  ≤ 1,5 M trojúhelníků v dohledu, stavba scény ≤ 2 s (výsledek v `RENDER_3D.md`: 500 draw callů, 2,5 M, 3 s). Úvodní JS ≤ 1 MB gzip, generátory po kategoriích.
 - **Seed a determinismus**, struktura modulů, co se testuje v Node.
 
 **Hotovo, když:** `RENDER_3D.md` existuje a přebírá rozhodnutí uživatele z 2026-12-16 (konec tohoto souboru),
