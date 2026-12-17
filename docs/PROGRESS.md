@@ -172,14 +172,14 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M4 jsou uzavřené** (M4: T46–T66, 2026-12-17, ověření
 v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66)). Další je **M5 — UX, export a sdílení na mobil**
-([ROADMAP.md](ROADMAP.md#m5--ux-export-a-sdílení-na-mobil)); rozpad na tasky zatím není.
+([ROADMAP.md](ROADMAP.md#m5--ux-export-a-sdílení-na-mobil)); rozpad na tasky T67–T78 v [M5_TASKS.md](M5_TASKS.md).
 
 Pořadí pro příští session:
 
 1. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
    Na Intel UHD (tento PC) drží střední 29 FPS při 1 600 × 1 080 — pokud notebook taky ne, zlevnit střední (stíny 1 024, bez bloomu).
-2. **Rozpad M5 na tasky** (M5_TASKS.md): zapamatování složky hry, XMP GPano v PNG, volba stanoviště klikem na minimapu,
-   pohyb po mapě po gridu, snapshot `v1` a sdílení na mobil.
+2. **M5 podle [M5_TASKS.md](M5_TASKS.md):** začít T67 (stanoviště jako jeden stav, města jako stanoviště), pak paralelně
+   T68 (pohyb po gridu), T69 (minimapa), T72 (snapshot `v1`); T70 a T71 kdykoli.
 3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 99,1 %): chýše věštce 83, aréna 4, bóje 11, labutí jezírko 14,
    hraniční stráž 9, oko mágů 27, hradiště 35, stáje 94 — kdykoli do `visitables.ts` / `landmarks.ts`.
 4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).

@@ -213,6 +213,10 @@ artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 3
 
 ## M5 — UX, export a sdílení na mobil
 
+Rozpad na tasky T67–T78: [M5_TASKS.md](M5_TASKS.md) (2026-12-17).
+Rozhodnutí 2026-12-17 ([M5_TASKS.md](M5_TASKS.md#rozhodnutí-uživatele-2026-12-17)): nová minimapa v rohu pohledu,
+bez File System Access API se LOD ukládá do úložiště prohlížeče, neprůchodnou dlaždici pohyb nepustí a upozorní.
+
 - [ ] Zapamatovat složku hry (File System Access API + IndexedDB), fallback pro prohlížeče bez API
 - [ ] XMP metadata GPano v PNG (Facebook, Google Photos poznají 360°)
 - [ ] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště
