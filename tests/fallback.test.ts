@@ -5,6 +5,7 @@ import { TileIndex, describeTile } from '../src/model/tileinfo.ts';
 import { AssetProvider, type Sprite } from '../src/render/assets.ts';
 import { catalogEntry, hasModel, needsFallback, PLACEHOLDER_HEIGHT } from '../src/render/models/catalog.ts';
 import { DEFAULT_VIEW, type LayerContext } from '../src/render/scene/layer.ts';
+import { DEFAULT_LOOK } from '../src/render/scene/look.ts';
 import { objectLayer, PLACEHOLDER } from '../src/render/scene/layers3d.ts';
 
 // T30: objects without a model (unknown class 9999, artifact 5) next to one with a model (boulder 147)
@@ -34,6 +35,7 @@ function context(assets: AssetProvider, spriteFallback: boolean): LayerContext {
     cz: 10.5,
     anisotropy: 1,
     heightAt: () => 0.25,
+    rig: DEFAULT_LOOK.surface,
   };
 }
 

@@ -51,7 +51,7 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
 - `MeshStandardMaterial` pro vše 3D; `HemisphereLight` (obloha/zem) + jedno `DirectionalLight` slunce
   (výška ~45°, z jihozápadu, aby stíny ve hře padaly doprava dolů). **Bez stínů** — stíny, AO a fyzikální obloha jsou M4.
 - Podzemí: slabé teplé hemisférické světlo, žádné slunce, tmavá mlha (dnešní barvy).
-- Tone mapping až v M4 (viz „Pořadí efektů“); v M3 `NoToneMapping` a `outputColorSpace = SRGB` jako dnes.
+- Tone mapping od T47 (Neutral, viz „Barvy a tone mapping“); v M3 `NoToneMapping` a `outputColorSpace = SRGB` jako dnes.
 
 ## Terén (T31–T33)
 
@@ -251,11 +251,34 @@ scéna (PBR, IBL z oblohy, stíny, zapečené AO, mlha)
 - **Tone mapping je jeden krok na konci**, nastavený na rendereru (`renderer.toneMapping`, `toneMappingExposure` z `look.ts`).
   Three.js ho při kreslení do render targetu v materiálech přeskočí a udělá ho `OutputPass`. Bez composeru (nízká kvalita)
   ho udělají přímo materiály při kreslení na obrazovku. Stejné nastavení tedy platí pro obě cesty a nic se nepočítá dvakrát.
-- **Kandidáti:** `AgXToneMapping` a `NeutralToneMapping` (Khronos PBR Neutral, drží barvy materiálů skoro beze změny),
-  pro srovnání `ACESFilmicToneMapping` (táhne zelenou do žluta a přesytí). Vybere se v T47 na referenčních pohledech.
-- **Export** (`equirect.ts`) dnes převádí lineární barvy do sRGB ve shaderu, který skládá stěny. Přibude tam stejný tone mapping
-  přes `#include <tonemapping_pars_fragment>` a stejné uniformy. Bloom v exportu běží na stěně před složením (viz níže).
+- **Zvoleno v T47: `NeutralToneMapping`** (Khronos PBR Neutral), expozice 0,85. Viz „Barvy a tone mapping (T47)“.
+- **Export** (`equirect.ts`): stěny jsou v render targetu, takže v nich materiály tone mapping vynechají. Udělá ho shader,
+  který stěny skládá, stejnou funkcí z `tonemapping_pars_fragment` a stejnou expozicí, a pak převede do sRGB.
+  Bloom v exportu poběží na stěně před složením (viz níže).
 - Klasický 2D vzhled zůstává bez tone mappingu a bez composeru (sprity mají barvy ze hry).
+
+### Barvy a tone mapping (T47)
+
+Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `local/out/m4/t47/*-srovnani-360.png`):
+
+| | Tráva | Sníh | Podzemí |
+|---|---|---|---|
+| M3 (bez) | výchozí stav | sníh přepálený do čisté bílé | skoro černé |
+| AgX | vybledlé, šedivé, obloha šedomodrá | všechno zešedne | jako M3 |
+| **Neutral** | barvy materiálů zůstanou, měkčí světla | drží bílou, obloha přesycená (opraveno níže) | o něco tmavší (opraveno níže) |
+| ACES | tmavší a kontrastnější, posun odstínů | hezká obloha, sníh šedší | nejtmavší |
+
+- **Neutral, expozice 0,85.** Světla z M3 jsou silná (sníh s albedem ~0,85 dostane ~2,6), osvětlený i stinný sníh tak končí
+  v horní kompresi a splývá. 0,85 vrátí stínování na sníh, 0,7 už je mdlé (`snih-expozice.png`).
+- **Obloha a mlha jsou zadané jako barva na obrazovce.** Neutral v tmavých složkách odečítá posun (`x − 6,25x²` pro min. složku),
+  takže červená složka modré oblohy klesne skoro na nulu a obloha zmodrá. `rigFor()` proto barvy horizontu a zenitu přepočítá
+  inverzí křivky (`invertNeutral`, JS port v `look.ts`), aby obloha, mlha i odraz ve vodě vypadaly jako v M3. Test hlídá ±2 v sRGB.
+- **Podzemí:** hemisférické světlo 1,2 → 1,6 proti tmavší patě křivky. Skutečné osvětlení podzemí řeší T56.
+- **Materiály beze změny:** na referenčních pohledech nic nevybledlo ani nepřepálilo (kromě sněhu, vyřešeno expozicí), hory jsou
+  o něco tmavší. Úpravy modelů a materiálů dělá T52.
+- Obloha a voda (`ShaderMaterial`) mají `#include <tonemapping_fragment>`, jinak by je tone mapping minul. Klasický 2D vzhled
+  zůstává bez tone mappingu (`M3_LOOK`), galerie používá stejné nastavení jako scéna.
+- **Ladění:** `?tone=neutral|agx|aces|none&exposure=0.85` (scéna i galerie), z konzole `await hwv.tone('aces', 1)`.
 
 ### Knihovna: `three/examples` `EffectComposer`
 

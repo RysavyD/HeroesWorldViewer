@@ -142,6 +142,10 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   z `three/examples` (ne pmndrs: blokoval by upgrade three). Referenční pohledy tráva / sníh / podzemí a snímky „před“ v `local/out/m4/pred/`.
   Nové v UI: `?at=x,y,z&yaw=&pitch=` (stanoviště a směr odkazem), `?lod=` (LOD z URL), `hwv.snapshot(jméno, šířka?)` uloží snímek
   do `local/out/` (dev plugin `tools/vite-snapshot.ts`).
+- 2026-12-17 — **T47 hotové** (barvy schválil uživatel): tone mapping **Neutral**, expozice 0,85, nový modul `scene/look.ts` (světla a barvy oblohy
+  na jednom místě). Srovnání AgX / Neutral / ACES na referenčních pohledech v `RENDER_3D.md`. Obloha a mlha kompenzované inverzí
+  Neutral křivky (jinak zmodrají), podzemí světlejší výplň. Export i galerie mají stejný tone mapping, 2D vzhled bez. `?tone=`,
+  `?exposure=`, `hwv.tone()`. Snímky v `local/out/m4/t47/`.
 
 ## Další kroky
 
@@ -151,8 +155,7 @@ v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. **T47** (tone mapping, AgX vs. Neutral vs. ACES
-   na referenčních pohledech), dál paralelně T48, T51, T52, T57.
+1. Paralelně **T48** (obloha, slunce, IBL), T51, T52, T57.
 2. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 3. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
 4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek (teď součást T57), bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).

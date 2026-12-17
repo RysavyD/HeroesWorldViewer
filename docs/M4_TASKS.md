@@ -69,7 +69,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
 | T46 ✅ | Návrh vzhledu M4 (`RENDER_3D.md`): pipeline, stíny, efekty vs. export, kvalita, rozpočet; referenční pohledy „před“ | 🧪 + 🗺️ + 👤 | — | S |
-| T47 | Barvy: tone mapping, expozice, kalibrace materiálů, oblohy a vody, tone mapping i v exportu | 🧪 | T46 | S–M |
+| T47 ✅ | Barvy: tone mapping, expozice, kalibrace materiálů, oblohy a vody, tone mapping i v exportu | 🧪 | T46 | S–M |
 | T48 | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
 | T49 | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
 | T50 | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
@@ -118,7 +118,7 @@ kvality, rozpočet, knihovna `three/examples`). Referenční pohledy: tráva = I
 podzemí = *Caught in the Middle* [34, 40, 1], odkazy v `RENDER_3D.md`. Snímky „před“ jsou v `local/out/m4/pred/`. Nové parametry
 `?at=x,y,z`, `?yaw=`, `?pitch=`, `?lod=` a `hwv.snapshot()` (dev server). **Návrh potvrdil uživatel 2026-12-17.**
 
-## T47 — Barvy a tone mapping
+## T47 — Barvy a tone mapping ✅
 
 - `renderer.toneMapping` ACES Filmic nebo AgX (porovnat na referenčních pohledech), `toneMappingExposure` v `look.ts`.
 - Kalibrace: barvy materiálů (`models/textures.ts`, `materials.ts`), oblohy, mlhy a vody byly laděné bez tone mappingu —
@@ -128,6 +128,11 @@ podzemí = *Caught in the Middle* [34, 40, 1], odkazy v `RENDER_3D.md`. Snímky 
 - 2D vzhled (`?look=2d`) zůstane bez tone mappingu (sprity mají barvy ze hry).
 
 **Hotovo, když:** referenční pohledy i galerie mají vyvážené barvy (👤), export barevně sedí s živým pohledem.
+
+**Stav 2026-12-17:** nový `scene/look.ts`, tone mapping **Neutral**, expozice 0,85 (srovnání AgX / Neutral / ACES v `RENDER_3D.md`,
+„Barvy a tone mapping“). Obloha a mlha jsou kompenzované inverzí křivky, aby nezmodraly. Export dělá tone mapping ve skládání stěn
+stejnou funkcí a expozicí (test). Galerie má stejné nastavení, 2D vzhled zůstává bez. Materiály beze změny.
+Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-17.**
 
 ## T48 — Obloha, slunce a mraky
 

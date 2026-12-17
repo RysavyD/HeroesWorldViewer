@@ -4,9 +4,10 @@ import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
+import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, type LookParams } from './look.ts';
 import { CUBE_FACES, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
 import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
-import { SKY, groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
+import { groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
@@ -272,6 +273,13 @@ export class PanoramaView {
     this.scene.add(this.root);
   }
 
+  /** Look of the 3D scene (tone mapping, exposure, lights; `scene/look.ts`); takes effect on the next `show()`. */
+  look: LookParams = lookFor(DEFAULT_LOOK.toneMapping);
+
+  private lookFor3d(opts: ViewOptions): LookParams {
+    return opts.look === '3d' ? this.look : M3_LOOK;
+  }
+
   /** Builds the scene around `viewpoint` (a hero or any position) in the look given by `opts.look`. */
   async show(world: World, viewpoint: Viewpoint, assets: AssetProvider, opts: ViewOptions): Promise<void> {
     const t0 = performance.now();
@@ -287,6 +295,7 @@ export class PanoramaView {
       anisotropy: this.renderer.capabilities.getMaxAnisotropy(),
       heightfield,
       heightAt: heightfield ? (x, z) => heightfield.heightAt(x, z) : () => 0,
+      rig: rigFor(this.lookFor3d(opts), viewpoint.z === 1),
     };
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];
@@ -298,14 +307,16 @@ export class PanoramaView {
 
     this.clear();
     const R = Math.round(opts.radius);
-    const underground = viewpoint.z === 1;
     // eye above the ground (relief in the 3D look)
     this.camera.position.set(ctx.cx, ctx.heightAt(ctx.cx, ctx.cz) + opts.eyeHeight, ctx.cz);
 
     // --- sky & fog
-    const sky = underground ? SKY.underground : SKY.surface;
-    const horizon = new THREE.Color(sky.horizon);
-    const zenith = new THREE.Color(sky.zenith);
+    // tone mapping only in the 3D look; the classic look keeps the game's sprite colours (T47)
+    const look = this.lookFor3d(opts);
+    this.renderer.toneMapping = TONE_MAPPINGS[look.toneMapping];
+    this.renderer.toneMappingExposure = look.exposure;
+    const horizon = new THREE.Color(ctx.rig.horizon);
+    const zenith = new THREE.Color(ctx.rig.zenith);
     this.scene.background = horizon;
     this.scene.fog = new THREE.Fog(horizon, R * 0.45, R * 0.97);
     this.root.add(this.sky(horizon, zenith, ctx.cx, ctx.cz));
@@ -339,6 +350,7 @@ export class PanoramaView {
       vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: `uniform vec3 horizon; uniform vec3 zenith; varying vec3 vDir;
         void main(){ float t = clamp(vDir.y * 1.6, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, zenith, pow(t, 0.7)), 1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,
     });
@@ -364,7 +376,7 @@ export class PanoramaView {
     const rt = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: false });
     const faceCam = new THREE.PerspectiveCamera(faceFov(N), 1, this.camera.near, this.camera.far);
     faceCam.position.copy(this.camera.position);
-    const mat = equirectFaceMaterial();
+    const mat = equirectFaceMaterial(renderer.toneMapping, renderer.toneMappingExposure);
     mat.uniforms.face.value = faceRT.texture;
     mat.uniforms.scale.value = (N - 2) / N;
     mat.uniforms.yaw.value = this.yaw;

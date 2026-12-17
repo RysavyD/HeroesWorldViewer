@@ -39,6 +39,7 @@ import { loadGenerators } from '../render/models/registry.ts';
 import { createRng, hashString, mixSeed } from '../render/models/rng.ts';
 import { triangleCount, type DetailLevel, type ModelContext, type ModelGenerator, type ModelParts } from '../render/models/types.ts';
 import { SKY, sunOffset } from '../render/scene/layer.ts';
+import { TONE_MAPPINGS, lookFromParams } from '../render/scene/look.ts';
 import { parseAssetStatus } from './status.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
@@ -113,6 +114,10 @@ const statusIcon = (id: string) => statuses.get(id)?.label.split(' ')[0] ?? '—
 
 const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// same tone mapping and exposure as the 3D scene (T47), `?tone=` / `?exposure=` for comparison
+const look = lookFromParams(new URLSearchParams(location.search));
+renderer.toneMapping = TONE_MAPPINGS[look.toneMapping];
+renderer.toneMappingExposure = look.exposure;
 const scene = new Scene();
 scene.background = new Color(SKY.surface.horizon);
 const camera = new PerspectiveCamera(45, 1, 0.05, 200);

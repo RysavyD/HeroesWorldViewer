@@ -62,12 +62,31 @@ export function faceIndex(x: number, y: number, z: number): number {
   return z > 0 ? 4 : 5;
 }
 
-/** Paints the pixels of one face; the others are discarded (the target keeps what earlier faces painted). */
-export function equirectFaceMaterial(): THREE.ShaderMaterial {
+/** GLSL function of three.js's `tonemapping_pars_fragment` for a renderer tone mapping; undefined = none. */
+export const TONE_MAPPING_GLSL: Partial<Record<THREE.ToneMapping, string>> = {
+  [THREE.LinearToneMapping]: 'LinearToneMapping',
+  [THREE.ReinhardToneMapping]: 'ReinhardToneMapping',
+  [THREE.CineonToneMapping]: 'CineonToneMapping',
+  [THREE.ACESFilmicToneMapping]: 'ACESFilmicToneMapping',
+  [THREE.AgXToneMapping]: 'AgXToneMapping',
+  [THREE.NeutralToneMapping]: 'NeutralToneMapping',
+};
+
+/**
+ * Paints the pixels of one face; the others are discarded (the target keeps what earlier faces painted).
+ * The faces hold linear HDR colours: materials skip tone mapping when drawing into a render target, so it is done
+ * here with the renderer's function and exposure — the export has the same colours as the live view (T47).
+ */
+export function equirectFaceMaterial(toneMapping: THREE.ToneMapping = THREE.NoToneMapping, exposure = 1): THREE.ShaderMaterial {
+  const fn = TONE_MAPPING_GLSL[toneMapping];
   return new THREE.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
+    // the material itself must not be tone mapped again by three.js
+    toneMapped: false,
+    defines: fn ? { HWV_TONE_MAPPING: fn } : {},
     uniforms: {
+      toneMappingExposure: { value: exposure },
       face: { value: null as THREE.Texture | null },
       faceIndex: { value: 0 },
       forward: { value: new THREE.Vector3() },
@@ -86,6 +105,9 @@ export function equirectFaceMaterial(): THREE.ShaderMaterial {
       uniform float scale;
       uniform float yaw;
       varying vec2 vUv;
+      #ifdef HWV_TONE_MAPPING
+      #include <tonemapping_pars_fragment>
+      #endif
       int faceOf(vec3 d) {
         vec3 a = abs(d);
         if (a.x >= a.y && a.x >= a.z) return d.x > 0.0 ? 0 : 1;
@@ -100,6 +122,11 @@ export function equirectFaceMaterial(): THREE.ShaderMaterial {
         float f = dot(dir, forward);
         vec2 t = vec2(dot(dir, right), dot(dir, up)) / f;
         vec3 c = texture2D(face, (t * scale + 1.0) * 0.5).rgb;
+        #ifdef HWV_TONE_MAPPING
+        c = clamp(HWV_TONE_MAPPING(c), 0.0, 1.0);
+        #else
+        c = clamp(c, 0.0, 1.0);
+        #endif
         // the faces hold linear colours (half float against banding); encode to sRGB here
         vec3 srgb = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
         gl_FragColor = vec4(srgb, 1.0);

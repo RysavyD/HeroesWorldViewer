@@ -17,7 +17,7 @@ import { creatureKey, GlbLibrary, heroKey, modelsBase, ownerTint, type GlbModel 
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { buildBatchedMeshes, type InstanceBatch } from './batching.ts';
 import type { Sprite } from '../assets.ts';
-import { SKY, Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
+import { Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
 import { groundPlaneLayer, objectSpriteBillboard, otherHeroes, uprightObjects } from './layers2d.ts';
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/material.ts';
 import { waterGeometry, waterMaterial } from '../terrain/water.ts';
@@ -25,11 +25,10 @@ import { waterGeometry, waterMaterial } from '../terrain/water.ts';
 /** Sun and sky light (docs/RENDER_3D.md, "Světlo"): no shadows in M3; underground only a dim warm fill. */
 export const lightsLayer: Layer = async (ctx) => {
   const group = new THREE.Group();
-  if (ctx.viewpoint.z === 1) {
-    group.add(new THREE.HemisphereLight('#a08060', '#302418', 1.2));
-  } else {
-    group.add(new THREE.HemisphereLight('#d8e8ff', '#6a5a3a', 1.5));
-    const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
+  const rig = ctx.rig;
+  group.add(new THREE.HemisphereLight(rig.hemiSky, rig.hemiGround, rig.hemi));
+  if (ctx.viewpoint.z !== 1 && rig.sun > 0) {
+    const sun = new THREE.DirectionalLight(rig.sunColor, rig.sun);
     // from the south-west, ~45° high (shadows in the game fall to the bottom right)
     const [sx, sy, sz] = sunOffset(false)!;
     sun.position.set(ctx.cx + sx, sy, ctx.cz + sz);
@@ -71,11 +70,10 @@ export const waterLayer: Layer = async (ctx) => {
   const geo = hf ? waterGeometry(ctx.world, rect, hf) : undefined;
   if (!geo) return { object: new THREE.Group(), dispose: () => {} };
   const underground = ctx.viewpoint.z === 1;
-  const sky = underground ? SKY.underground : SKY.surface;
   const sun = sunOffset(underground);
   const mat = waterMaterial({
-    horizon: new THREE.Color(sky.horizon),
-    zenith: new THREE.Color(sky.zenith),
+    horizon: new THREE.Color(ctx.rig.horizon),
+    zenith: new THREE.Color(ctx.rig.zenith),
     sun: sun ? new THREE.Vector3(...sun).normalize() : null,
   });
   const mesh = new THREE.Mesh(geo, mat);

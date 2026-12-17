@@ -5,6 +5,7 @@ import { PLAYER_COLORS, PLAYER_NAMES, type Hero, type World } from './model/worl
 import { defaultHeroIndex, heroGroups, heroLabel } from './model/heroes.ts';
 import { AssetProvider } from './render/assets.ts';
 import { DEFAULT_VIEW, EYE_HEIGHT, PanoramaView, type Look, type ViewOptions } from './render/scene/view.ts';
+import { lookFor, lookFromParams, type ToneMappingName } from './render/scene/look.ts';
 import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
@@ -44,6 +45,8 @@ const overlayInputs = {
 };
 
 const view = new PanoramaView($('view'));
+// `?tone=agx|neutral|aces|none&exposure=` for tuning the colours (T47)
+view.look = lookFromParams(new URLSearchParams(location.search));
 const lod = new LodLibrary();
 let assets = new AssetProvider();
 let saveWorld: World | undefined;
@@ -442,7 +445,14 @@ async function snapshot(name: string, width?: number): Promise<string> {
 }
 
 // handy for debugging from the devtools console
-Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot } });
+/** Console: `await hwv.tone('neutral', 1.2)` rebuilds the scene with another tone mapping / exposure (T47). */
+async function tone(name: ToneMappingName, exposure?: number): Promise<void> {
+  view.look = lookFor(name);
+  if (exposure) view.look.exposure = exposure;
+  await render();
+}
+
+Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot, tone } });
 
 setMode(mode);
 

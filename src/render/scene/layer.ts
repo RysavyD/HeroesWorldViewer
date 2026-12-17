@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { AssetProvider } from '../assets.ts';
 import type { Hero, World } from '../../model/world.ts';
 import type { Heightfield } from '../terrain/heightmap.ts';
+import type { LightRig } from './look.ts';
 
 /** `3d` = 3D models and lit terrain (M3), `2d` = the classic look with upright sprites (billboards). */
 export type Look = '2d' | '3d';
@@ -41,6 +42,8 @@ export interface LayerContext {
   heightfield?: Heightfield;
   /** Ground height at a world point (0 without relief). */
   heightAt(x: number, z: number): number;
+  /** Lights, sky and fog colours of this environment (`scene/look.ts`). */
+  rig: LightRig;
 }
 
 export interface BuiltLayer {
@@ -70,7 +73,7 @@ export class Disposer {
   }
 }
 
-/** Sky colours (sRGB) above ground and underground; shared by the sky dome, fog and water reflections. */
+/** Sky colours (sRGB) of the classic look and the gallery background; the 3D scene takes them from `scene/look.ts`. */
 export const SKY = {
   surface: { horizon: '#b9cde0', zenith: '#3d6fb0' },
   underground: { horizon: '#1a140e', zenith: '#050403' },

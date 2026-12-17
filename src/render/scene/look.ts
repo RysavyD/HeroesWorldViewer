@@ -1,0 +1,132 @@
+/**
+ * One place for the look of the 3D scene (M4, docs/RENDER_3D.md "scene/look.ts"): tone mapping, exposure, light
+ * intensities and colours. Layers read these values instead of keeping their own constants. No DOM, testable in Node.
+ * T47 starts it with colours and tone mapping; the sun position (T48) and quality presets (T65) follow.
+ */
+import * as THREE from 'three';
+
+export type ToneMappingName = 'none' | 'agx' | 'neutral' | 'aces';
+
+export const TONE_MAPPINGS: Record<ToneMappingName, THREE.ToneMapping> = {
+  none: THREE.NoToneMapping,
+  agx: THREE.AgXToneMapping,
+  neutral: THREE.NeutralToneMapping,
+  aces: THREE.ACESFilmicToneMapping,
+};
+
+/** Light rig of one environment (surface or underground); colours are sRGB strings, intensities as in three.js. */
+export interface LightRig {
+  hemiSky: string;
+  hemiGround: string;
+  hemi: number;
+  /** Sun colour and intensity; 0 = no sun (underground). */
+  sunColor: string;
+  sun: number;
+  /** Sky dome, fog and water reflection colours. */
+  horizon: string;
+  zenith: string;
+}
+
+export interface LookParams {
+  toneMapping: ToneMappingName;
+  /** `renderer.toneMappingExposure`; applies to the live view and the export alike. */
+  exposure: number;
+  surface: LightRig;
+  underground: LightRig;
+}
+
+/** M3 values (no tone mapping), kept for the side-by-side comparison in T47 (`?tone=none`). */
+export const M3_LOOK: LookParams = {
+  toneMapping: 'none',
+  exposure: 1,
+  surface: { hemiSky: '#d8e8ff', hemiGround: '#6a5a3a', hemi: 1.5, sunColor: '#fff4e0', sun: 2.2, horizon: '#b9cde0', zenith: '#3d6fb0' },
+  underground: { hemiSky: '#a08060', hemiGround: '#302418', hemi: 1.2, sunColor: '#000000', sun: 0, horizon: '#1a140e', zenith: '#050403' },
+};
+
+/**
+ * Default look. Tone mapping compresses highlights and darkens mid-tones, so light intensities and exposure are
+ * raised against M3 to keep materials at their calibrated albedo (T47).
+ */
+export const DEFAULT_LOOK: LookParams = {
+  toneMapping: 'neutral',
+  exposure: 1,
+  surface: { ...M3_LOOK.surface },
+  underground: { ...M3_LOOK.underground },
+};
+
+/** Per-tone-mapper starting points (exposure and light), picked on the reference views in T47. */
+export const TONE_PRESETS: Record<ToneMappingName, Pick<LookParams, 'exposure'> & { surface?: Partial<LightRig>; underground?: Partial<LightRig> }> = {
+  none: { exposure: 1 },
+  agx: { exposure: 1 },
+  // Neutral keeps the calibrated albedo; 0.85 brings lit and shaded snow out of the highlight compression,
+  // and the underground fill is raised against its darker toe (T47, reference views)
+  neutral: { exposure: 0.85, underground: { hemi: 1.6 } },
+  aces: { exposure: 1 },
+};
+
+/** The look for a tone mapper: its preset over the default rig. */
+export function lookFor(toneMapping: ToneMappingName): LookParams {
+  const base = toneMapping === 'none' ? M3_LOOK : DEFAULT_LOOK;
+  const p = TONE_PRESETS[toneMapping];
+  return {
+    toneMapping,
+    exposure: p.exposure,
+    surface: { ...base.surface, ...p.surface },
+    underground: { ...base.underground, ...p.underground },
+  };
+}
+
+/** `?tone=agx|neutral|aces|none&exposure=1.2` for tuning; unknown values fall back to the default. */
+export function lookFromParams(params: URLSearchParams): LookParams {
+  const tone = params.get('tone');
+  const look = lookFor(tone && tone in TONE_MAPPINGS ? (tone as ToneMappingName) : DEFAULT_LOOK.toneMapping);
+  const exposure = Number(params.get('exposure'));
+  if (params.has('exposure') && exposure > 0 && exposure < 10) look.exposure = exposure;
+  return look;
+}
+
+/** JS port of three.js `NeutralToneMapping` (Khronos PBR Neutral) on linear RGB, exposure included. */
+export function neutralToneMap(rgb: readonly [number, number, number], exposure = 1): [number, number, number] {
+  const start = 0.8 - 0.04;
+  const desaturation = 0.15;
+  let c = rgb.map((v) => v * exposure) as [number, number, number];
+  const x = Math.min(...c);
+  const offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  c = c.map((v) => v - offset) as [number, number, number];
+  const peak = Math.max(...c);
+  if (peak < start) return c;
+  const d = 1 - start;
+  const newPeak = 1 - (d * d) / (peak + d - start);
+  const g = 1 - 1 / (desaturation * (peak - newPeak) + 1);
+  return c.map((v) => (v * newPeak) / peak * (1 - g) + newPeak * g) as [number, number, number];
+}
+
+/**
+ * Linear input that `NeutralToneMapping` turns into `target` (linear) — for colours that must look a given way on screen
+ * (sky, fog). Fixed-point iteration over the whole curve (monotonic per channel in this range); round trip checked in tests.
+ */
+export function invertNeutral(target: readonly [number, number, number], exposure = 1): [number, number, number] {
+  let c = [...target] as [number, number, number];
+  for (let i = 0; i < 30; i++) {
+    const out = neutralToneMap(c, exposure);
+    c = c.map((v, k) => Math.max(0, v + (target[k] - out[k]) / exposure)) as [number, number, number];
+  }
+  return c;
+}
+
+/**
+ * Sky and fog colours in the rig are what the screen should show. The sky dome, fog and water reflections go through tone
+ * mapping like everything else, so for Neutral they are pre-compensated — otherwise its dark-end offset pushes the red of
+ * the blue sky to zero and the sky turns deep, saturated blue (T47).
+ */
+function screenColor(hex: string, look: LookParams): string {
+  if (look.toneMapping !== 'neutral') return hex;
+  const c = new THREE.Color(hex);
+  const [r, g, b] = invertNeutral([c.r, c.g, c.b], look.exposure);
+  return '#' + new THREE.Color(r, g, b).getHexString();
+}
+
+export function rigFor(look: LookParams, underground: boolean): LightRig {
+  const rig = underground ? look.underground : look.surface;
+  return { ...rig, horizon: screenColor(rig.horizon, look), zenith: screenColor(rig.zenith, look) };
+}
