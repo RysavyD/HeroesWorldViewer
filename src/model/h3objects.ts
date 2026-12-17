@@ -356,13 +356,13 @@ export const HOTA_SUBTYPES: Readonly<Record<number, readonly string[]>> = {
 
 /**
  * Faction of a creature id (VCMI / HotA numbering, T81): 0 castle … 7 fortress (14 each), 8 conflux, HotA 9 cove
- * (153–166), 10 factory (171–185), 11 bulwark (186–199); −1 = neutral or war machine.
+ * (151, 153–166), 10 factory (171–185), 11 bulwark (186–199); −1 = neutral or war machine.
  */
 export function creatureFaction(id: number): number {
   if (id < 0) return -1;
   if (id < 112) return Math.floor(id / 14);
   if (id < 132) return 8;
-  if (id >= 153 && id <= 166) return 9;
+  if (id === 151 || (id >= 153 && id <= 166)) return 9; // 151 = sea dog
   if (id >= 171 && id <= 185) return 10;
   if (id >= 186 && id <= 199) return 11;
   return -1;

@@ -237,6 +237,18 @@ describe('creatures', () => {
     expect(mages).toContain('crystal'); // staff
     expect(h.parts.map((p) => p.material)).not.toContain('crystal');
   });
+  it('HotA creatures (T87): cove in scales and swords, factory in metal, bulwark in furs, all build', () => {
+    expect(creatureLook(165)).toMatchObject({ body: 'scales', size: 1.25 }); // sea serpent
+    expect(creatureLook(155)).toMatchObject({ body: 'cloth', weapon: 'sword' }); // sailor
+    expect(creatureLook(176).body).toBe('metal'); // automaton
+    expect(creatureLook(178).shape).toBe('blob'); // sandworm
+    expect(creatureLook(192)).toMatchObject({ body: 'hide-light', skin: 'hide-light' }); // yeti
+    expect(creatureLook(190).weapon).toBe('bow'); // elf
+    for (let creature = 151; creature <= 199; creature++) {
+      const m = monster.build({ ...monster.defaults, creature }, createRng(1), { detail: 'low' });
+      expect(m.parts.length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('resource.pile', () => {

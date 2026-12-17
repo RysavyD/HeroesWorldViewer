@@ -76,7 +76,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T84 ✅ | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
 | T85 | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
 | T86 | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
-| T87 | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
+| T87 ✅ | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
 | T88 | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
 | T89 | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
 | T90 | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
@@ -239,6 +239,14 @@ Původní zadání:
   GLB podle manifestu dál volitelné (postup v `ASSETS.md`).
 - Hrdina na koni pro třídy 18–23 (výbava a barvy podle frakce), české názvy tříd v `heroes.ts` a v UI.
 - **Hotovo, když:** příšery a hrdinové HotA mají model podle frakce (žádná náhodná frakce) a uživatel je schválí v galerii.
+
+**Stav (2026-12-17):** hotovo v kódu, čeká na schválení v galerii (výběr „creature“ má HotA bytosti 151–199).
+- `creatureFaction` (h3objects.ts) dává 151 a 153–166 → Přístav, 171–185 → Továrna, 186–199 → Bulwark; `creatures.ts`
+  bere materiál podle frakce (Přístav plátno, mořské bytosti v šupinách a s mečem; Továrna kov, červi a pásovci písková kůže;
+  Bulwark kožešiny, yeti a mamuti bílí, obři s kyjem), tvary (zvíře / létavec / elementál) a velikosti pro HotA id.
+- Neutrální HotA (167–170) mají vlastní vzhled, ocelový golem kov. Dřív se id nad 144 nahrazovalo náhodnou bytostí.
+- Hrdina: třída z mapy, když ji save nedá (`heroClassOfType`, i HotA typy 156–214); třídy 18–23 drží konvenci sudá = síla,
+  lichá = magie, takže kůň, přilba / klobouk a kopí / hůl sedí bez dalšího modelu. Výbava podle frakce hrdiny zatím není.
 
 ## T88 — Města frakcí 8–11
 

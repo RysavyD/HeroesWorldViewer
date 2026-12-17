@@ -6,6 +6,7 @@
  * Models face local +Z (south); the placement turns them towards the viewer. The owner colour comes from the `flag`
  * material (cloak, saddle cloth, banner), tinted per player by the 3D layer.
  */
+import { creatureFaction } from '../../model/h3objects.ts';
 import { BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, SphereGeometry, BoxGeometry } from 'three';
 import { fitToFootprint, merge, parts, tube } from './geom.ts';
 import type { Rng } from './rng.ts';
@@ -280,20 +281,29 @@ interface Look {
 }
 
 const set = (...ids: number[]) => new Set(ids);
-const BEASTS = set(4, 5, 20, 21, 24, 25, 26, 27, 46, 47, 68, 69, 80, 81, 82, 83, 92, 93, 96, 97, 102, 103, 106, 107, 108, 109, 110, 111, 130, 131, 132, 133, 134, 135, 140);
+// HotA ids (T87, from the DEF names on HotA maps): Cove 151 sea dog, 153 nymph, 154 oceanid, 155–156 sailors, 157–158 pirates,
+// 159–160 ayssids, 161–162 sea witches, 163–164 nixes, 165 sea serpent, 166 haspid; neutral 167 satyr, 168 fangarm,
+// 169 leprechaun, 170 steel golem; Factory 171 halfling grenadier, 172–173 mechanics, 174–175 armadillos, 176–177 automatons,
+// 178–179 sandworms, 180–181 gunslingers, 182–183 couatls, 184–185 dreadnought; Bulwark 186–187 kobolds, 188–189 rams,
+// 190–191 elves, 192–193 yetis, 194–195 shamans, 196–197 mammoths, 198–199 jotunns
+const BEASTS = set(4, 5, 20, 21, 24, 25, 26, 27, 46, 47, 68, 69, 80, 81, 82, 83, 92, 93, 96, 97, 102, 103, 106, 107, 108, 109, 110, 111, 130, 131, 132, 133, 134, 135, 140,
+  159, 160, 165, 166, 168, 174, 175, 182, 183, 188, 189, 196, 197);
 const RIDERS = set(10, 11, 14, 15, 66, 67, 86, 87, 142);
-const WINGED = set(4, 5, 12, 13, 20, 21, 26, 27, 30, 31, 54, 55, 68, 69, 72, 73, 80, 81, 82, 83, 92, 93, 104, 105, 108, 109, 118, 119, 130, 131, 132, 133, 134, 135);
-const BLOBS = set(74, 75, 112, 113, 114, 115, 120, 121, 123, 125, 127, 129);
-const BIG = set(26, 27, 40, 41, 68, 69, 82, 83, 96, 97, 110, 111, 132, 133, 135, 144, 94, 95, 90, 91);
-const SMALL = set(28, 29, 42, 43, 70, 71, 84, 85, 118, 119, 138, 104, 105);
+const WINGED = set(4, 5, 12, 13, 20, 21, 26, 27, 30, 31, 54, 55, 68, 69, 72, 73, 80, 81, 82, 83, 92, 93, 104, 105, 108, 109, 118, 119, 130, 131, 132, 133, 134, 135,
+  159, 160, 166, 182, 183);
+const BLOBS = set(74, 75, 112, 113, 114, 115, 120, 121, 123, 125, 127, 129, 178, 179);
+const BIG = set(26, 27, 40, 41, 68, 69, 82, 83, 96, 97, 110, 111, 132, 133, 135, 144, 94, 95, 90, 91, 165, 166, 178, 179, 184, 185, 196, 197, 198, 199);
+const SMALL = set(28, 29, 42, 43, 70, 71, 84, 85, 118, 119, 138, 104, 105, 153, 169, 171, 186, 187);
 
-/** Faction (town) of a creature id: 0 castle … 7 fortress, 8 conflux, 9 neutral. */
+/** Faction (town) of a creature id: 0 castle … 7 fortress, 8 conflux, HotA 9 cove, 10 factory, 11 bulwark, 12 neutral. */
 function faction(id: number): number {
-  return id < 112 ? Math.floor(id / 14) : id < 132 ? 8 : 9;
+  const f = creatureFaction(id);
+  return f < 0 ? 12 : f;
 }
 
-const FACTION_BODY: MaterialKey[] = ['metal', 'hide', 'stone', 'lava-rock', 'bone', 'hide-dark', 'hide', 'scales', 'crystal', 'hide'];
-const FACTION_SKIN: MaterialKey[] = ['skin', 'skin', 'skin', 'cloth', 'bone', 'hide-dark', 'scales', 'scales', 'crystal', 'skin'];
+// HotA (T87): cove sailors in cloth with sea-scaled creatures, factory in metal, bulwark in furs
+const FACTION_BODY: MaterialKey[] = ['metal', 'hide', 'stone', 'lava-rock', 'bone', 'hide-dark', 'hide', 'scales', 'crystal', 'cloth', 'metal', 'hide-light', 'hide'];
+const FACTION_SKIN: MaterialKey[] = ['skin', 'skin', 'skin', 'cloth', 'bone', 'hide-dark', 'scales', 'scales', 'crystal', 'skin', 'skin', 'skin', 'skin'];
 
 /** How a creature looks: shape and materials from its id (VCMI numbering). */
 export function creatureLook(id: number): Look {
@@ -306,13 +316,17 @@ export function creatureLook(id: number): Look {
   if (id === 82 || id === 46 || id === 47) body = 'cloth';
   if (id === 22 || id === 23) (body = 'bark'), (skin = 'leaves');
   if (id === 133) body = 'crystal';
+  if ([153, 154, 159, 160, 163, 164, 165, 166].includes(id)) (body = 'scales'), (skin = 'scales'); // sea creatures of the cove
+  if (id === 170 || id === 176 || id === 177 || id === 184 || id === 185) body = 'metal'; // golems, automatons, dreadnought
+  if (id === 178 || id === 179 || id === 174 || id === 175) body = 'hide-light'; // sand-coloured worms and armadillos
+  if (id === 192 || id === 193 || id === 196 || id === 197) (body = 'hide-light'), (skin = 'hide-light'); // white fur
   if (id === 26 || id === 108 || id === 109) body = 'scales';
   if (shape === 'beast' && body === 'metal') body = 'hide-light';
   if (id === 24 || id === 25 || id === 20 || id === 21) body = 'hide-light';
   const feathered = [4, 5, 12, 13, 20, 21, 72, 73, 92, 93, 118, 119, 130, 131].includes(id);
   const wings: MaterialKey | undefined = WINGED.has(id) ? (feathered ? 'feathers' : 'membrane') : undefined;
   const weapons: FigureOpts['weapon'][] = ['spear', 'sword', 'bow', 'club', 'staff'];
-  const weapon = [2, 3, 18, 19, 137].includes(id) ? 'bow' : [34, 35, 64, 65, 136, 8, 9].includes(id) ? 'staff' : f === 6 || id === 144 ? 'club' : weapons[id % 2];
+  const weapon = [2, 3, 18, 19, 137, 190, 191, 180, 181].includes(id) ? 'bow' : [34, 35, 64, 65, 136, 8, 9, 161, 162, 194, 195, 172, 173].includes(id) ? 'staff' : f === 6 || id === 144 || (id >= 192 && id <= 199 && id !== 194 && id !== 195) ? 'club' : f === 9 ? 'sword' : weapons[id % 2];
   return {
     shape,
     body,
@@ -324,7 +338,7 @@ export function creatureLook(id: number): Look {
     size: BIG.has(id) ? 1.25 : SMALL.has(id) ? 0.7 : 1,
     horn: id === 24 || id === 25,
     heads: id === 110 || id === 111 ? 5 : undefined,
-    bulk: id === 96 || id === 97 || id === 40 || id === 41 || id === 144 || id === 90 || id === 91 ? 1.35 : undefined,
+    bulk: [96, 97, 40, 41, 144, 90, 91, 196, 197, 198, 199, 184, 185].includes(id) ? 1.35 : undefined,
     mount: id === 86 || id === 87 ? 'hide-light' : id === 66 || id === 67 ? 'hide-dark' : 'hide',
   };
 }
@@ -339,7 +353,7 @@ export const monster: ModelGenerator<MonsterParams> = {
   build(p, rng, ctx) {
     const high = ctx.detail === 'high';
     const out = new Parts();
-    const id = p.creature >= 0 && p.creature <= 144 ? p.creature : rng.pick(RANDOM_IDS);
+    const id = p.creature >= 0 && p.creature <= 199 && (p.creature <= 144 || p.creature >= 151) ? p.creature : rng.pick(RANDOM_IDS);
     const look = creatureLook(id);
     const H = p.height * Math.min(1, look.size);
     switch (look.shape) {

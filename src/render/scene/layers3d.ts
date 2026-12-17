@@ -6,7 +6,8 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { PLAYER_COLORS, tileAt, type MapObject } from '../../model/world.ts';
+import { PLAYER_COLORS, tileAt, type Hero, type MapObject } from '../../model/world.ts';
+import { heroClassOfType } from '../../model/heroes.ts';
 import { objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import { ModelCache, modelKey, variantIndex } from '../models/cache.ts';
 import { TOWN_IN_SIGHT } from '../../model/townview.ts';
@@ -262,6 +263,9 @@ interface Placed {
   pieces: Piece[];
 }
 
+/** Hero class: from the save, or from the hero type on a map (HotA classes 18–23 keep the might/magic parity, T87). */
+const classOf = (h: Hero): number | undefined => h.heroClass ?? heroClassOfType(h.heroType);
+
 /** GLB creature models (T41), shared by all scenes; without a manifest everything stays procedural. */
 const glbs = new GlbLibrary(modelsBase());
 /** GLB key of a monster object: only a known creature (class 54, subclass = creature id). */
@@ -285,7 +289,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   if (heroes.length) categories.push('creature');
   const gens = await loadGenerators(categories);
   // GLB models where the manifest has them (loaded once, then cached)
-  const glbKeys = new Set<string>(heroes.map((h) => heroKey(h.heroClass)));
+  const glbKeys = new Set<string>(heroes.map((h) => heroKey(classOf(h))));
   for (const { o, entry } of placed) {
     const k = monsterKey(o, entry);
     if (k) glbKeys.add(k);
@@ -386,7 +390,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   for (const h of heroes) {
     const x = h.x + 0.5, z = h.y + 0.5;
     const rot = facing(ctx.cx - x, ctx.cz - z) + Math.PI / 2;
-    const glb = glbModels.get(heroKey(h.heroClass));
+    const glb = glbModels.get(heroKey(classOf(h)));
     if (glb) {
       const gm = new THREE.Matrix4().compose(new THREE.Vector3(x, ctx.heightAt(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1));
       addGlb(glb, gm, h.owner);
@@ -394,7 +398,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     }
     if (!heroGen) continue;
     const detail: DetailLevel = Math.hypot(x - ctx.cx, z - ctx.cz) <= (ctx.highDetail ?? HIGH_DETAIL_DISTANCE) ? 'high' : 'low';
-    const params = { ...heroGen.defaults, magic: (h.heroClass ?? 0) % 2 };
+    const params = { ...heroGen.defaults, magic: (classOf(h) ?? 0) % 2 };
     const v = variantIndex((h.heroType ?? 0) * 7 + h.x * 31 + h.y);
     const mctx = { detail };
     const model = models.get(heroGen, params, v, mctx);
