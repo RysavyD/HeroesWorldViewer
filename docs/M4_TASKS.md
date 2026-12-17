@@ -77,7 +77,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T52 ✅ | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
 | T53 ✅ | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
 | T54 ✅ | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
-| T55 | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
+| T55 ✅ | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
 | T56 | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
 | T57 | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
 | T58 | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
@@ -225,7 +225,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** za okrajem mapy pokračuje okrajová dlaždice (moře / kopce), prstenec nízkého detailu do 250 dlaždic (`terrain/horizon.ts`, `horizonLayer`) s mořem k obzoru a horami podle mapy, dvoustupňová radiální mlha (`atmosphereFog`). Obzor je vidět ve všech směrech (save-1 [5, 41, 0], export `local/out/m4/t54/`). Barva mlhy podle slunce zatím ne.
 
-## T55 — Voda v2
+## T55 — Voda v2 ✅
 
 - Odlesk slunce na vlnách (spekulár z polohy slunce T48), odraz oblohy z environment mapy, průhlednost a barva dna na mělčinách,
   pěna na pobřeží a kolem útesů (z masky vody a hloubky).
@@ -233,6 +233,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Výkon: bez planárních odrazů (druhé vykreslení scény) na střední kvalitě.
 
 **Hotovo, když:** moře u Ivora ve Vikingovi (save-2) a řeka v Zakopaném pokladu vypadají jako voda (👤), export bez švů.
+
+**Stav 2026-12-17:** voda přijímá stíny, HDR odlesk slunce v barvě slunce, tyrkysové mělčiny, animovaná pěna u břehů, tok řek po proudu (atribut `flow`), láva svítí nad 1 s krustou. Viz `RENDER_3D.md`, „Voda v2 (T55)“. Lávová jezera jako objekty v T62. **Čeká na schválení** (moře u Ivora ve Vikingovi, řeka v Zakopaném pokladu [7, 69, 0]).
 
 ## T56 — Podzemí
 

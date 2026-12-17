@@ -253,3 +253,38 @@ describe('atmosphere and horizon (T54)', () => {
     expect(atmosphereFog('#fff', 10, 24).near).toBeLessThan(0);
   });
 });
+
+import { waterGeometry, waterMaterial } from '../src/render/terrain/water.ts';
+
+describe('water v2 (T55)', () => {
+  it('rivers carry a downstream flow direction, the sea none', () => {
+    const w = grassWorld([]);
+    for (let y = 5; y < 15; y++) w.tiles[0][y * 30 + 10].river = 1; // north–south river
+    for (let x = 20; x < 30; x++) for (let y = 0; y < 30; y++) w.tiles[0][y * 30 + x].terrain = Terrain.Water;
+    const rect = { x0: 0, y0: 0, w: 30, h: 30, z: 0 };
+    const geo = waterGeometry(w, rect, buildHeightfield(w, rect, { x: 5, y: 5 }))!;
+    const pos = geo.getAttribute('position'), flow = geo.getAttribute('flow');
+    let river = 0, sea = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = Math.floor(pos.getX(i) - 1e-4), z = Math.floor(pos.getZ(i) - 1e-4);
+      if (pos.getX(i) > 10.01 && pos.getX(i) < 10.99 && z > 6 && z < 13) {
+        expect(flow.getY(i), `${pos.getX(i)},${pos.getZ(i)} f=${flow.getX(i)},${flow.getY(i)}`).toBeCloseTo(1, 3); // oriented south
+        river++;
+      }
+      if (x >= 22) {
+        expect(flow.getX(i)).toBe(0);
+        sea++;
+      }
+    }
+    expect(river).toBeGreaterThan(0);
+    expect(sea).toBeGreaterThan(0);
+  });
+
+  it('shader: shadows, sun glint, foam, flow advection; lit by the scene lights', () => {
+    const m = waterMaterial({ horizon: new THREE.Color(), zenith: new THREE.Color(), sun: new THREE.Vector3(0, 1, 0), sunColor: new THREE.Color(1, 0.9, 0.8) });
+    expect(m.lights).toBe(true);
+    for (const s of ['getShadowMask()', 'glint', 'foam', 'vFlow * time']) expect(m.fragmentShader, s).toContain(s);
+    expect(m.vertexShader).toContain('#include <shadowmap_vertex>');
+    expect(m.uniforms.sunColor.value.g).toBeCloseTo(0.9, 5);
+  });
+});

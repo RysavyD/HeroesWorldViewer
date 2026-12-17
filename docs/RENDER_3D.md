@@ -377,6 +377,19 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   Příznak je záporné `near` (žádné nové uniformy pro všechny shadery); klasický vzhled a jeskyně mají lineární mlhu.
 - Neudělané: barva mlhy podle směru ke slunci (vyžaduje vlastní uniformu ve všech shaderech) — případně s post-processingem (T59).
 
+### Voda v2 (T55)
+
+- `waterMaterial` (`terrain/water.ts`) je dál vlastní `ShaderMaterial`, nově s `lights: true` a chunky stínové mapy:
+  **přijímá stíny** stromů a budov (tmavší odraz, bez odlesku slunce). Bez planárních odrazů, bez druhého vykreslení scény.
+- **Odlesk slunce:** ostrý HDR lesk (Blinn, exponent 900, ×6 — pro bloom v T59) a široký mat (90, ×0,25) v barvě slunce
+  (`sunColorAt`); v odrazu oblohy i záře kolem slunce.
+- **Mělčiny:** nad dnem světlejší a do tyrkysova, hluboko tmavší; průhlednost podle hloubky jako dřív.
+- **Pěna:** u břehu (hloubka < 0,16) přerušované pruhy běžící ke břehu (šum + `sin(hloubka·70 − čas)`), tenká linka
+  přímo na čáře břehu; i u řek a kolem útesů (všude, kde dno vystupuje k hladině).
+- **Tok řek:** atribut `flow` = směr nejbližšího úseku řeky (`networkSegments`); H3 směr toku neukládá, takže se úseky
+  orientují k jihu/východu. Vlnky se posouvají po proudu. Lávové řeky svítí nad 1 (bloom) a mají tmavší krustu.
+- Lávová jezera (objekty) řeší T62 stejnou cestou (`glow`).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

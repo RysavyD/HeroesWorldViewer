@@ -121,8 +121,10 @@ export const waterLayer: Layer = async (ctx) => {
     horizon: new THREE.Color(ctx.rig.horizon),
     zenith: new THREE.Color(ctx.rig.zenith),
     sun: sun ? new THREE.Vector3(...sun).normalize() : null,
+    sunColor: sunColorAt(ctx.rig, ctx.sun),
   });
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true; // shadows of trees and buildings on the water (T55)
   mesh.renderOrder = 1; // after the opaque terrain
   return {
     object: mesh,
@@ -170,9 +172,15 @@ export const horizonLayer: Layer = async (ctx) => {
   seaGeo.setAttribute('depth', new THREE.BufferAttribute(new Float32Array(n).fill(3), 1));
   seaGeo.setAttribute('waterColor', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => [sea.r, sea.g, sea.b][i % 3]), 3));
   seaGeo.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n), 1));
+  seaGeo.setAttribute('flow', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   const sun = sunDirection(ctx.sun);
   const seaMat = d.add(
-    waterMaterial({ horizon: new THREE.Color(ctx.rig.horizon), zenith: new THREE.Color(ctx.rig.zenith), sun: new THREE.Vector3(...sun).normalize() }),
+    waterMaterial({
+      horizon: new THREE.Color(ctx.rig.horizon),
+      zenith: new THREE.Color(ctx.rig.zenith),
+      sun: new THREE.Vector3(...sun).normalize(),
+      sunColor: sunColorAt(ctx.rig, ctx.sun),
+    }),
   );
   const seaMesh = new THREE.Mesh(seaGeo, seaMat);
   seaMesh.name = 'horizon-sea';
