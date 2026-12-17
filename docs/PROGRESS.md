@@ -172,8 +172,7 @@ v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. **Schválení v galerii a v referenčních pohledech** pro T49–T62 (stav 👀 v `ASSETS.md`, „Čeká na schválení“ v `M4_TASKS.md`).
-   Na notebooku změřit `?bench` po T53 (tráva), T55 (voda v2) a T59 (bloom) — snímky se na tomto PC počítaly ve skrytém panelu.
+1. T49–T62 **schváleny** (2026-12-17). Na notebooku změřit `?bench` po T53 (tráva), T55 (voda v2) a T59 (bloom) — snímky se na tomto PC počítaly ve skrytém panelu.
 2. **T63** (města podle frakce: budovy z `.h3m`, ze savu rozdílovými savy), pak T64–T66 podle `M4_TASKS.md`.
 3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 98,6 %): doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11,
    labutí jezírko 14, tržiště 99, hraniční stráž 9, oltář 2, oko mágů 27 — kdykoli do `visitables.ts` / `landmarks.ts`.

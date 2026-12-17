@@ -173,7 +173,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** objekty nevypadají, že se vznášejí (👤 na referenčních pohledech), test generátorů hlídá rozsah atributu AO.
 
-**Stav 2026-12-17:** hotovo. Zapečené AO v modelech (atribut `occlusion`, `models/ao.ts`) a v terénu (kontaktní stín z pokrytí dlaždic + dutiny, `terrain/occlusion.ts`), shader ztlumí nepřímé světlo; test rozsahu u všech generátorů. GTAO se nedělá. Kontrola 👤 na referenčních pohledech zbývá.
+**Stav 2026-12-17:** hotovo. Zapečené AO v modelech (atribut `occlusion`, `models/ao.ts`) a v terénu (kontaktní stín z pokrytí dlaždic + dutiny, `terrain/occlusion.ts`), shader ztlumí nepřímé světlo; test rozsahu u všech generátorů. GTAO se nedělá. Schváleno 2026-12-17.
 
 ## T51 — PBR materiály terénu ✅
 
@@ -187,7 +187,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** terény jsou schválené v galerii (👤), na referenčních pohledech není vidět opakování dlaždice textury.
 
-**Stav 2026-12-17:** hotovo v kódu, **čeká na schválení v galerii (👤)**: `/gallery.html?mode=terrains`. Procedurálně v shaderu (výška povrchu, drsnost, mikroreliéf, prolínání podle výšky, makro variace, skála na strmých svazích), bez pole textur; CC0 zatím není potřeba.
+**Stav 2026-12-17:** hotovo, **schváleno 2026-12-17**: `/gallery.html?mode=terrains`. Procedurálně v shaderu (výška povrchu, drsnost, mikroreliéf, prolínání podle výšky, makro variace, skála na strmých svazích), bez pole textur; CC0 zatím není potřeba.
 
 ## T52 — Materiály a modely první sady v2 ✅
 
@@ -199,7 +199,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** upravené modely jsou znovu schválené v galerii (stav v `ASSETS.md`), draw cally a △ v rozpočtu.
 
-**Stav 2026-12-17:** materiály dostaly mikroreliéf a proměnnou drsnost z triplanární textury (`BUMP` v `materials.ts`, `hwvBump` sdílený s terénem v `models/shading.ts`), listí translucenci proti slunci, koruny listnáčů 120 alpha-tested karet listí ve vysokém detailu (rozpočet △ drží). Viz `RENDER_3D.md`, „Materiály a modely v2 (T52)“. **Čeká na schválení v galerii** (`/gallery.html?g=tree.broadleaf`, budovy, skály) — pak doplnit stav v `ASSETS.md`.
+**Stav 2026-12-17:** materiály dostaly mikroreliéf a proměnnou drsnost z triplanární textury (`BUMP` v `materials.ts`, `hwvBump` sdílený s terénem v `models/shading.ts`), listí translucenci proti slunci, koruny listnáčů 120 alpha-tested karet listí ve vysokém detailu (rozpočet △ drží). Viz `RENDER_3D.md`, „Materiály a modely v2 (T52)“. **Schváleno 2026-12-17** (`/gallery.html?g=tree.broadleaf`, budovy, skály) — pak doplnit stav v `ASSETS.md`.
 
 ## T53 — Rozptýlená vegetace a drobnosti ✅
 
@@ -210,7 +210,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** louka u Ivora (save-1) působí jako tráva, ne jako barva (👤), FPS v rozpočtu.
 
-**Stav 2026-12-17:** tráva, rákos, suchá tráva a kamínky na volných dlaždicích podle terénu (`terrain/scatter.ts`, vrstva `scene/scatter3d.ts`), deterministicky, hustě do 8 dlaždic, do 18 řídce; `?grass=0..3`. Viz `RENDER_3D.md`, „Rozptýlená tráva a drobnosti (T53)“. Louka: save-1 [5, 41, 0]. **Čeká na schválení** (tráva jako tráva) a měření FPS na notebooku.
+**Stav 2026-12-17:** tráva, rákos, suchá tráva a kamínky na volných dlaždicích podle terénu (`terrain/scatter.ts`, vrstva `scene/scatter3d.ts`), deterministicky, hustě do 8 dlaždic, do 18 řídce; `?grass=0..3`. Viz `RENDER_3D.md`, „Rozptýlená tráva a drobnosti (T53)“. Louka: save-1 [5, 41, 0]. **Schváleno 2026-12-17** (tráva jako tráva) a měření FPS na notebooku.
 
 ## T54 — Atmosféra a dálka ✅
 
@@ -234,7 +234,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** moře u Ivora ve Vikingovi (save-2) a řeka v Zakopaném pokladu vypadají jako voda (👤), export bez švů.
 
-**Stav 2026-12-17:** voda přijímá stíny, HDR odlesk slunce v barvě slunce, tyrkysové mělčiny, animovaná pěna u břehů, tok řek po proudu (atribut `flow`), láva svítí nad 1 s krustou. Viz `RENDER_3D.md`, „Voda v2 (T55)“. Lávová jezera jako objekty v T62. **Čeká na schválení** (moře u Ivora ve Vikingovi, řeka v Zakopaném pokladu [7, 69, 0]).
+**Stav 2026-12-17:** voda přijímá stíny, HDR odlesk slunce v barvě slunce, tyrkysové mělčiny, animovaná pěna u břehů, tok řek po proudu (atribut `flow`), láva svítí nad 1 s krustou. Viz `RENDER_3D.md`, „Voda v2 (T55)“. Lávová jezera jako objekty v T62. **Schváleno 2026-12-17** (moře u Ivora ve Vikingovi, řeka v Zakopaném pokladu [7, 69, 0]).
 
 ## T56 — Podzemí ✅
 
@@ -292,7 +292,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** modely jsou schválené v galerii, pokrytí 207 map zapsané v `PROGRESS.md`.
 
-**Stav 2026-12-17:** 14 generátorů v novém chunku `visitables.ts` (artefakty, obelisk, kámen moudrosti, studna, modla, hvězdná osa, svatyně, fontána, ukazatel, mrtvola, prapor, lebka, strom poznání, tábor uprchlíků), truhla na moři a zahrady přes existující generátory. Pokrytí 207 map **91,8 % → 95,4 %**. **Čeká na schválení v galerii** (stav 👀 v `ASSETS.md`).
+**Stav 2026-12-17:** 14 generátorů v novém chunku `visitables.ts` (artefakty, obelisk, kámen moudrosti, studna, modla, hvězdná osa, svatyně, fontána, ukazatel, mrtvola, prapor, lebka, strom poznání, tábor uprchlíků), truhla na moři a zahrady přes existující generátory. Pokrytí 207 map **91,8 % → 95,4 %**. **Schváleno 2026-12-17** (stav 👀 v `ASSETS.md`).
 
 ## T61 — Navštěvovatelné budovy ✅
 
@@ -304,7 +304,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** modely jsou schválené v galerii a `inspect coverage` přes 207 map je **≥ 95 %**.
 
-**Stav 2026-12-17:** 19 generátorů v novém chunku `landmarks.ts` (banky bytostí podle podtypu, krypta, dračí utopie, mlýn a vodní kolo s otáčivými lopatkami, chýše, učenec, trosečník, tábory, stany, věže, observatoř, školy, chrám, vrak, loděnice, podzemní brána, monolity a posádky s průchodem `gate`). Pokrytí 207 map **95,4 % → 98,2 %**. **Čeká na schválení v galerii** (stav 👀 v `ASSETS.md`).
+**Stav 2026-12-17:** 19 generátorů v novém chunku `landmarks.ts` (banky bytostí podle podtypu, krypta, dračí utopie, mlýn a vodní kolo s otáčivými lopatkami, chýše, učenec, trosečník, tábory, stany, věže, observatoř, školy, chrám, vrak, loděnice, podzemní brána, monolity a posádky s průchodem `gate`). Pokrytí 207 map **95,4 % → 98,2 %**. **Schváleno 2026-12-17** (stav 👀 v `ASSETS.md`).
 
 ## T62 — Plochá a terénní ✅
 
@@ -315,7 +315,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** jezera vypadají jako jezera v terénu, ploché objekty nemají placeholder, pokrytí zapsané.
 
-**Stav 2026-12-17:** jezera, zamrzlá a lávová jezera jako prohlubně s hladinou svého druhu, magické a prokleté pole v materiálu terénu (alfa mapy dlaždic), díra a mech jako modely, delta řeky plochá. Pokrytí 207 map **98,2 % → 98,6 %**. **Čeká na schválení** (jezero v Zakopaném pokladu [66, 34, 0] k severu, magické pole v All for One [33, 50, 0], díra a mech v galerii).
+**Stav 2026-12-17:** jezera, zamrzlá a lávová jezera jako prohlubně s hladinou svého druhu, magické a prokleté pole v materiálu terénu (alfa mapy dlaždic), díra a mech jako modely, delta řeky plochá. Pokrytí 207 map **98,2 % → 98,6 %**. **Schváleno 2026-12-17** (jezero v Zakopaném pokladu [66, 34, 0] k severu, magické pole v All for One [33, 50, 0], díra a mech v galerii).
 
 ## T63 — Města podle frakce
 
