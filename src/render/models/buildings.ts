@@ -32,9 +32,9 @@ export const PASSAGE = { half: 0.36, height: 1.45 };
 
 const meta = (p: BuildingParams) => ({ footprint: { w: p.w, h: p.h }, height: p.height });
 
-type Part = [BufferGeometry, MaterialKey];
+export type Part = [BufferGeometry, MaterialKey];
 
-interface Rect {
+export interface Rect {
   x0: number;
   x1: number;
   z0: number;
@@ -43,7 +43,7 @@ interface Rect {
 
 // ---------- building blocks ----------
 
-function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): BufferGeometry {
+export function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): BufferGeometry {
   const g = new BufferGeometry();
   // 6 faces, 2 triangles each, non-indexed (flat normals)
   const v = [
@@ -65,7 +65,7 @@ function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: num
 }
 
 /** Gable roof over a rect: ridge along the longer side, eaves at `y`, ridge `rh` higher, overhang `o`. */
-function gableRoof(r: Rect, y: number, rh: number, o = 0.06): BufferGeometry {
+export function gableRoof(r: Rect, y: number, rh: number, o = 0.06): BufferGeometry {
   const alongX = r.x1 - r.x0 >= r.z1 - r.z0;
   const x0 = r.x0 - o, x1 = r.x1 + o, z0 = r.z0 - o, z1 = r.z1 + o;
   const pos: number[] = [];
@@ -94,7 +94,7 @@ function gableRoof(r: Rect, y: number, rh: number, o = 0.06): BufferGeometry {
 }
 
 /** Dark rectangle (door, window, tunnel) on a plane facing +Z at depth z. */
-function opening(x0: number, x1: number, y0: number, y1: number, z: number): BufferGeometry {
+export function opening(x0: number, x1: number, y0: number, y1: number, z: number): BufferGeometry {
   return new PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, z);
 }
 
@@ -102,7 +102,7 @@ function opening(x0: number, x1: number, y0: number, y1: number, z: number): Buf
  * Footprint split around the entrance column: the back rows in one piece, the front row left and right of the
  * passage. Rects narrower than `min` are dropped. Inset `m` from the footprint edge.
  */
-function massing(p: BuildingParams, m: number, min = 0.3): Rect[] {
+export function massing(p: BuildingParams, m: number, min = 0.3): Rect[] {
   const X0 = -p.w / 2 + m, X1 = p.w / 2 - m, Z0 = -p.h / 2 + m, Z1 = p.h / 2 - m;
   const front = p.h / 2 - 1; // the front row starts here
   const out: Rect[] = [];
@@ -116,7 +116,7 @@ function massing(p: BuildingParams, m: number, min = 0.3): Rect[] {
 }
 
 /** A house on a rect: walls, gable roof, a door and windows on the front. */
-function house(r: Rect, wallH: number, roofH: number, wall: MaterialKey, roof: MaterialKey, rng: Rng, out: Part[], dark: BufferGeometry[]): void {
+export function house(r: Rect, wallH: number, roofH: number, wall: MaterialKey, roof: MaterialKey, rng: Rng, out: Part[], dark: BufferGeometry[]): void {
   out.push([box(r.x0, r.x1, 0, wallH, r.z0, r.z1), wall]);
   out.push([gableRoof(r, wallH, roofH), roof]);
   const w = r.x1 - r.x0;
@@ -166,7 +166,7 @@ function mound(p: BuildingParams, top: number, rng: Rng, ctx: ModelContext, yard
 }
 
 /** Timber mine portal across the passage at depth z, with a dark tunnel behind. */
-function portal(x: number, z: number, h: number, high: boolean, out: Part[], dark: BufferGeometry[], depth = 0.3): void {
+export function portal(x: number, z: number, h: number, high: boolean, out: Part[], dark: BufferGeometry[], depth = 0.3): void {
   const sides = high ? 5 : 3;
   const half = PASSAGE.half + 0.03;
   const beams = [
@@ -340,13 +340,13 @@ export const dwelling: ModelGenerator<BuildingParams> = {
 
 // ---------- towns ----------
 
-function tower(x: number, z: number, r: number, h: number, roofH: number, high: boolean, stone: BufferGeometry[], roofs: BufferGeometry[]): void {
+export function tower(x: number, z: number, r: number, h: number, roofH: number, high: boolean, stone: BufferGeometry[], roofs: BufferGeometry[]): void {
   stone.push(new CylinderGeometry(r, r * 1.06, h, high ? 12 : 6, 1, false).translate(x, h / 2, z));
   roofs.push(new ConeGeometry(r * 1.25, roofH, high ? 12 : 6).translate(x, h + roofH / 2, z));
 }
 
 /** Merlons along a wall from (x0, z0) to (x1, z1) at height y. */
-function merlons(x0: number, z0: number, x1: number, z1: number, y: number, t: number, into: BufferGeometry[]): void {
+export function merlons(x0: number, z0: number, x1: number, z1: number, y: number, t: number, into: BufferGeometry[]): void {
   const len = Math.hypot(x1 - x0, z1 - z0);
   const n = Math.max(1, Math.floor(len / 0.22));
   for (let i = 0; i < n; i++) {

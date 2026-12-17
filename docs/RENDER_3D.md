@@ -448,6 +448,29 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - Bez nového generátoru: truhla na moři 82 → `resource.chest` s `float`, zahrady 32 a 55 → `vegetation.flowers` rozptýleně.
 - **Pokrytí 207 map: 91,8 % → 95,4 %** (`inspect coverage`). Zbývá hlavně T61 (banky bytostí, mlýny, chýše, brány…) a díra 124 (T62).
 
+### Navštěvovatelné budovy (T61)
+
+- Nový chunk `landmark` (`models/landmarks.ts`, rozpočet 12 000 / 2 400 △) s 19 generátory; sdílí stavební kusy s `buildings.ts`
+  (`box`, `gableRoof`, `opening`, `tower`, `merlons` jsou nově exportované):
+  - `landmark.bank` podle podtypu třídy 16: kyklopí sklad, trpasličí pokladnice, zahrada gryfů, skrýš skřetů, sklady medúz,
+    banka nag, úl vážek; navíc krypta 84 (`kind` 7) a dračí utopie 25 (`kind` 8),
+  - mlýn 112 a vodní kolo 109, chýše čarodějnice 113, učenec 81, trosečník 86, žoldnéřský tábor 51, stan klíčníka 10,
+    kruh víl 28, hrob válečníka 108, věže (Marlettova 23, maják 42, škola magie 47), sekvojová observatoř 58,
+    školy (války 107, továrna na válečné stroje 106), chrám 96, vrak 85 a opuštěná loď 24, loděnice 87; fontána mládí 31 →
+    `visitable.fountain`.
+- **Objekty, na kterých hrdina stojí** (podzemní brána 103, monolity 43–45, posádka 33 / 219) berou vstup jako `gate` a drží
+  průchod jako budovy T40 (test paprskem z oka). Svislá posádka 219 má zeď na sever od vstupu a věž na jeho hraně.
+- **Otáčivé části (T58):** materiály `sail` (lopatky mlýna, osa Z) a `wheel` (vodní kolo, osa X) bez textury, aby se
+  netrhala. `addSpin` po `fitToFootprint` zapíše do atributu `spin` střed náboje (střed obalového kvádru části) a osu;
+  `injectSpin` v `shading.ts` otáčí vrchol i normálu kolem náboje časem `ANIM.hwvTime`, fáze podle polohy instance.
+  Stín zůstává statický (statická stínová mapa). Test: náboj a dosah lopatek a kola zůstávají při otáčení v půdorysu
+  i výšce.
+- Materiál `portal` (zářící modrá) pro monolity.
+- Scéna předává jen půdorys a parametry z katalogu, proto `gen()` doplní chybějící `kind` a `gate` z výchozích hodnot
+  (test „stavba z holého půdorysu“).
+- **Pokrytí 207 map: 95,4 % → 98,2 %** (`inspect coverage`). Zbývá díra 124, mech 132 a delta řeky 143 (T62), pak
+  doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11, labutí jezírko 14, tržiště 99, hraniční stráž 9 (každá ≤ 0,1 %).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

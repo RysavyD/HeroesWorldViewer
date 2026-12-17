@@ -47,13 +47,32 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `visitable.idol` | visitable | 38 | `visitables.ts` | 👀 | zlatá podsaditá soška na sloupu |
 | `visitable.star-axis` | visitable | 61 | `visitables.ts` | 👀 | armilární sféra ze zlatých prstenců s hvězdou na sloupu |
 | `visitable.shrine` | visitable | 88–90 (úroveň 1–3) | `visitables.ts` | 👀 | kruhový chrámek se sloupy a kupolí; kupole tašky / kov / zlato, koule modrá / červená / žlutá |
-| `visitable.fountain` | visitable | 30 | `visitables.ts` | 👀 | kruhová nádrž s vodou, sloup s miskou a zlatou koulí |
+| `visitable.fountain` | visitable | 30, 31 | `visitables.ts` | 👀 | kruhová nádrž s vodou, sloup s miskou a zlatou koulí |
 | `visitable.sign` | visitable | 91 | `visitables.ts` | 👀 | dřevěný sloupek se dvěma prkny |
 | `visitable.corpse` | visitable | 22 | `visitables.ts` | 👀 | ležící kostra s cárem látky |
 | `visitable.rally-flag` | visitable | 64 | `visitables.ts` | 👀 | vysoká žerď s velkou látkovou vlajkou, kameny u paty |
 | `visitable.skull` | visitable | 151 | `visitables.ts` | 👀 | velká rohatá lebka napůl v zemi |
 | `visitable.tree-of-knowledge` | visitable | 102 | `visitables.ts` | 👀 | široký starý strom se zlatými plody a kamenným kruhem |
 | `visitable.camp` | visitable | 78 | `visitables.ts` | 👀 | dva stany a ohniště (tábor uprchlíků) |
+| `landmark.bank` | landmark | 16, 84, 25 | `landmarks.ts` | 👀 | podle podtypu: kyklopí sklad (kamenná chýše mezi balvany), trpasličí pokladnice (sál v kopci), zahrada gryfů (skalní věž s hnízdem), skrýš skřetů (žhnoucí jáma v kruhu trnů), sklady medúz (zřícený chrám), banka nag (pavilon se stupňovitými střechami), úl vážek; krypta (mauzoleum s náhrobky), dračí utopie (skála se zříceninou) |
+| `landmark.windmill` | landmark | 112 | `landmarks.ts` | 👀 | kuželová věž se čtyřmi lopatkami, které se otáčejí (`sail`, T58) |
+| `landmark.water-wheel` | landmark | 109 | `landmarks.ts` | 👀 | mlýnice s vodním kolem v kamenném korytě, kolo se otáčí (`wheel`) |
+| `landmark.witch-hut` | landmark | 113 | `landmarks.ts` | 👀 | křivá chýše se strmou doškovou střechou, komín, kotel nad ohněm |
+| `landmark.scholar` | landmark | 81 | `landmarks.ts` | 👀 | postava v plášti s knihou u řečnického pultu |
+| `landmark.survivor` | landmark | 86 | `landmarks.ts` | 👀 | mávající trosečník na voru se soudkem |
+| `landmark.merc-camp` | landmark | 51 | `landmarks.ts` | 👀 | velký a malý stan, stojan s kopími, cvičná figurína, prapor |
+| `landmark.key-tent` | landmark | 10 | `landmarks.ts` | 👀 | stan se zlatou obručí |
+| `landmark.faerie-ring` | landmark | 28 | `landmarks.ts` | 👀 | kruh hub se zeleným kamínkem uprostřed |
+| `landmark.tomb` | landmark | 108 | `landmarks.ts` | 👀 | mohyla porostlá mechem s kamenným vchodem a mečem |
+| `landmark.sub-gate` | landmark | 103 | `landmarks.ts` | 👀 | skalní pahorek s temným vchodem v dřevěné výztuži; průchod `gate` |
+| `landmark.monolith` | landmark | 43–45 | `landmarks.ts` | 👀 | kamenný oblouk se zářícím portálem (`portal`); hrdina stojí v oblouku |
+| `landmark.garrison` | landmark | 33, 219 | `landmarks.ts` | 👀 | hradba s věžemi a bránou nad vstupem (vodorovná), svislá hradba s věží (219); vlajka vlastníka |
+| `landmark.tower` | landmark | 23, 42, 47 | `landmarks.ts` | 👀 | Marlettova věž, maják s ohněm, škola magie (věž s modrou kupolí a síň) |
+| `landmark.observatory` | landmark | 58 | `landmarks.ts` | 👀 | obří sekvoje s plošinou, budkou a žebříkem |
+| `landmark.school` | landmark | 107, 106 | `landmarks.ts` | 👀 | škola války (síň s věží a cvičištěm), továrna na válečné stroje (dílna, komín, balista) |
+| `landmark.temple` | landmark | 96 | `landmarks.ts` | 👀 | sloupový chrám na stupních se sedlovou střechou |
+| `landmark.shipwreck` | landmark | 85, 24 | `landmarks.ts` | 👀 | převrácený trup, žebra, zlomený stěžeň s cárem plachty |
+| `landmark.shipyard` | landmark | 87 | `landmarks.ts` | 👀 | dílna, rozestavěná loď na skluzu, molo; vlajka vlastníka |
 
 ## Materiály
 

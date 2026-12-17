@@ -83,7 +83,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T58 ✅ | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
 | T59 ✅ | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
 | T60 ✅ | Katalog: artefakty a malé navštěvovatelné objekty (obelisk, kámen moudrosti, studna, svatyně…) | 🧪 + 👤 | T52 | M |
-| T61 | Katalog: navštěvovatelné budovy (banky bytostí, mlýny, chýše, brány, monolity, loděnice…) | 🧪 + 👤 | T52 | L |
+| T61 ✅ | Katalog: navštěvovatelné budovy (banky bytostí, mlýny, chýše, brány, monolity, loděnice…) | 🧪 + 👤 | T52 | L |
 | T62 | Plochá a terénní: jezera, lávová jezera, díra, magické a prokleté pole, mech → ≥ 95 % | 🧪 + 🗺️ | T51 | S–M |
 | T63 | Města podle frakce: frakce a opevnění z mapy i savu, 8 frakcí SoD, schválení v galerii | 🗺️ + 💾 + 👤 | T52 | L |
 | T64 | Pohled na hrad zvenku: kamera natočená na bránu, když stanoviště sousedí se vstupem města | 🧪 + 🗺️ | T63 | S |
@@ -294,7 +294,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** 14 generátorů v novém chunku `visitables.ts` (artefakty, obelisk, kámen moudrosti, studna, modla, hvězdná osa, svatyně, fontána, ukazatel, mrtvola, prapor, lebka, strom poznání, tábor uprchlíků), truhla na moři a zahrady přes existující generátory. Pokrytí 207 map **91,8 % → 95,4 %**. **Čeká na schválení v galerii** (stav 👀 v `ASSETS.md`).
 
-## T61 — Navštěvovatelné budovy
+## T61 — Navštěvovatelné budovy ✅
 
 - Banky bytostí 16 (podle podtypu: krypta, dračí utopie, tvrz kyklopů… obecně podle velikosti stopy), mlýn 112 a vodní kolo 109
   (otáčivé části pro T58), chýše čarodějnice 113, učenec 81, podzemní brána 103, monolity 43–45, žoldnéřský tábor 51,
@@ -303,6 +303,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Sdílené kusy s `buildings.ts` (zdi, střechy, věže), průchod `gate` u vstupu, vlajka u objektů s vlastníkem (T57).
 
 **Hotovo, když:** modely jsou schválené v galerii a `inspect coverage` přes 207 map je **≥ 95 %**.
+
+**Stav 2026-12-17:** 19 generátorů v novém chunku `landmarks.ts` (banky bytostí podle podtypu, krypta, dračí utopie, mlýn a vodní kolo s otáčivými lopatkami, chýše, učenec, trosečník, tábory, stany, věže, observatoř, školy, chrám, vrak, loděnice, podzemní brána, monolity a posádky s průchodem `gate`). Pokrytí 207 map **95,4 % → 98,2 %**. **Čeká na schválení v galerii** (stav 👀 v `ASSETS.md`).
 
 ## T62 — Plochá a terénní
 

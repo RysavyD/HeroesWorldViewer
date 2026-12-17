@@ -161,6 +161,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T58:** animace — vítr, vlajky, oheň, láva na jednom čase; `?anim=0`.
 - 2026-12-17 — **T59:** bloom (slunce, odlesky, láva) a export s ochranným okrajem stěn; FPS zbývá změřit.
 - 2026-12-17 — **T60:** artefakty a malé navštěvovatelné objekty (14 generátorů), pokrytí 91,8 → 95,4 %; čeká na galerii.
+- 2026-12-17 — **T61:** navštěvovatelné budovy (19 generátorů, otáčivé lopatky mlýnů a vodních kol), pokrytí 95,4 → 98,2 %; čeká na galerii.
 
 ## Další kroky
 

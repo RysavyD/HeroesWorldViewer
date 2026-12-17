@@ -84,6 +84,10 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   'water-still': { color: '#2a5a80', roughness: 0.08, metalness: 0.2 },
   flag: { color: '#d8d8d8', roughness: 0.9, doubleSide: true },
   placeholder: { color: '#b0a890', roughness: 1 },
+  // T61 landmarks: turning windmill sails and water wheels (untextured, so nothing swims), monolith portals
+  sail: { color: '#e2d8c2', roughness: 0.95, doubleSide: true },
+  wheel: { color: '#7a5a3a', roughness: 0.9 },
+  portal: { color: '#7ab8ff', roughness: 0.2, emissive: '#3a8aff', emissiveIntensity: 1.6 },
   // T41 creatures: neutral grain tinted per material (skin, hides, bone, cloth), scales, wing membranes
   skin: { color: '#d8a47e', roughness: 0.8, texture: 'plaster', scale: 2, tinted: true },
   hide: { color: '#8a5a36', roughness: 0.9, texture: 'plaster', scale: 2.5, tinted: true },
@@ -181,7 +185,7 @@ function applyTriplanar(m: MeshStandardMaterial, tex: DataTexture, scale: number
 }
 
 import { withOcclusion } from './ao.ts';
-import { BUMP_GLSL, injectFlicker, injectTranslucency, injectWind } from './shading.ts';
+import { BUMP_GLSL, injectFlicker, injectSpin, injectTranslucency, injectWind } from './shading.ts';
 import { generateLeafCard } from './textures.ts';
 
 /** Bump strength per unit of `BUMP` (luminance is the height; derivatives are per pixel). */
@@ -268,6 +272,7 @@ export function createMaterial(key: MaterialKey, tint?: string): MeshStandardMat
   if (WIND_FOLIAGE.has(key)) chain(m, 'hwv-wind', (s) => injectWind(s, 'foliage'));
   if (key === 'flag') chain(m, 'hwv-flag', (s) => injectWind(s, 'flag'));
   if (key === 'fire' || key === 'lava') chain(m, `hwv-${key}`, (s) => injectFlicker(s, key));
+  if (key === 'sail' || key === 'wheel') chain(m, `hwv-spin-${key}`, (s) => injectSpin(s, key === 'sail' ? 0.9 : 0.6));
   // baked ambient occlusion from the geometry's `occlusion` attribute (T50); none = unoccluded
   return withOcclusion(m);
 }

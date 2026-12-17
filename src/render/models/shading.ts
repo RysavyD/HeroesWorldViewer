@@ -113,3 +113,31 @@ export function injectFlicker(shader: THREE.WebGLProgramParametersWithUniforms, 
     .replace('#include <common>', '#include <common>\nuniform float hwvTime;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= ${k};`);
 }
+
+/**
+ * Spinning parts (T61): windmill sails turn about the model's Z axis, water wheels about X. The geometry carries the
+ * hub in the attribute `spin` (xyz = hub in model space, w = axis: 0 → Z, 1 → X; see `addSpin`); the vertex and its
+ * normal rotate around it by `hwvTime · speed`, each instance with its own phase. Missing attribute → (0,0,0,1).
+ */
+export function injectSpin(shader: THREE.WebGLProgramParametersWithUniforms, speed: number): void {
+  Object.assign(shader.uniforms, ANIM);
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+uniform float hwvTime;
+attribute vec4 spin;
+vec3 hwvSpinRot(vec3 v, float a) {
+  float c = cos(a), s = sin(a);
+  return spin.w > 0.5 ? vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z) : vec3(c * v.x - s * v.y, s * v.x + c * v.y, v.z);
+}`,
+    )
+    .replace(
+      '#include <beginnormal_vertex>',
+      `#include <beginnormal_vertex>
+${ORIGIN_GLSL}
+float hwvSpinA = hwvTime * ${speed.toFixed(3)} + hwvOrigin.x * 1.7 + hwvOrigin.z * 2.3;
+objectNormal = hwvSpinRot(objectNormal, hwvSpinA);`,
+    )
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = spin.xyz + hwvSpinRot(transformed - spin.xyz, hwvSpinA);');
+}

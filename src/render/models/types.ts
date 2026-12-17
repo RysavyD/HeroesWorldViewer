@@ -12,7 +12,7 @@ import type { BufferGeometry } from 'three';
 import type { Rng } from './rng.ts';
 
 /** Generator family = one lazily loaded chunk (`import()`), see catalog (T28). */
-export type ModelCategory = 'rock' | 'tree' | 'vegetation' | 'resource' | 'building' | 'creature' | 'terrain-feature' | 'visitable' | 'placeholder';
+export type ModelCategory = 'rock' | 'tree' | 'vegetation' | 'resource' | 'building' | 'creature' | 'terrain-feature' | 'visitable' | 'landmark' | 'placeholder';
 
 /** Key into the material library (T34). Keep the list short: shared materials keep draw calls low. */
 export type MaterialKey =
@@ -63,6 +63,9 @@ export type MaterialKey =
   | 'shadow'
   | 'water-still'
   | 'flag'
+  | 'sail'
+  | 'wheel'
+  | 'portal'
   | 'placeholder';
 
 export type DetailLevel = 'high' | 'low';
@@ -110,6 +113,7 @@ export const TRIANGLE_BUDGET: Record<ModelCategory, Record<DetailLevel, number>>
   creature: { high: 5000, low: 800 },
   'terrain-feature': { high: 3000, low: 600 },
   visitable: { high: 4000, low: 800 },
+  landmark: { high: 12000, low: 2400 },
   placeholder: { high: 200, low: 200 },
 };
 

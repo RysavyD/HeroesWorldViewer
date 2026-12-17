@@ -265,3 +265,74 @@ describe('ModelCache', () => {
 import { generators as visitables } from '../src/render/models/visitables.ts';
 for (const g of visitables) checkGenerator(g);
 for (let level = 1; level <= 3; level++) checkGenerator(visitables.find((g) => g.id === 'visitable.shrine')!, { w: 1.4, h: 1.2, height: 1.5, level });
+
+// T61: visitable buildings over the footprints found in the maps
+import { generators as landmarks, addSpin } from '../src/render/models/landmarks.ts';
+const lm = (id: string) => landmarks.find((g) => g.id === `landmark.${id}`)!;
+for (const g of landmarks) checkGenerator(g);
+for (let kind = 0; kind <= 8; kind++) {
+  checkGenerator(lm('bank'), { ...lm('bank').defaults, kind });
+  checkGenerator(lm('bank'), { ...lm('bank').defaults, w: 2, h: 1, kind });
+}
+for (let kind = 0; kind <= 2; kind++) checkGenerator(lm('tower'), { ...lm('tower').defaults, w: 1, h: 1, kind });
+checkGenerator(lm('school'), { ...lm('school').defaults, kind: 1 });
+checkGenerator(lm('garrison'), { w: 1, h: 3, height: 1.8, gate: 0, kind: 1 });
+checkGenerator(lm('windmill'), { ...lm('windmill').defaults, w: 2, h: 1 });
+
+describe('landmarks the hero stands on keep the entrance passable', () => {
+  const cases: [string, ModelGenerator<any>, BuildingParams & { kind?: number }][] = [
+    ['subterranean gate 3×2', lm('sub-gate'), { w: 3, h: 2, gate: 0, height: 1.3 }],
+    ['subterranean gate 1×1', lm('sub-gate'), { w: 1, h: 1, gate: 0, height: 1.3 }],
+    ['monolith 1×1', lm('monolith'), { w: 1, h: 1, gate: 0, height: 1.8, kind: 2 }],
+    ['monolith 2×1', lm('monolith'), { w: 2, h: 1, gate: -0.5, height: 1.8, kind: 4 }],
+    ['garrison 3×1', lm('garrison'), { w: 3, h: 1, gate: 0, height: 1.8, kind: 0 }],
+  ];
+  for (const [name, gen, params] of cases) {
+    it(name, () => {
+      for (const detail of ['high', 'low'] as const) {
+        for (let seed = 0; seed < 4; seed++) {
+          const tris = triangles(gen.build(params, createRng(seed), { detail }));
+          const eye = [params.gate, 1.1, params.h / 2 - 0.5];
+          for (const d of [[0, 0, 1], [0.25, 0, 1], [-0.25, 0, 1], [0, 0.3, 1]]) {
+            const l = Math.hypot(d[0], d[1], d[2]);
+            expect(tris.some(([a, b, c]) => rayHits(eye, d.map((x) => x / l), a, b, c, 3)), `${detail} seed ${seed} dir ${d}`).toBe(false);
+          }
+          for (const tri of tris) for (const [x, y, z] of tri) {
+            const inside = Math.abs(x - params.gate) < PASSAGE.half - 0.02 && y > 0.05 && y < PASSAGE.height - 0.05 && Math.abs(z - eye[2]) < 0.3;
+            expect(inside, `vertex ${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`).toBe(false);
+          }
+        }
+      }
+    });
+  }
+});
+
+describe('turning parts (T61)', () => {
+  it('windmill sails and the water wheel carry their hub, and stay inside the footprint while turning', () => {
+    for (const [id, axis] of [['windmill', 0], ['water-wheel', 1]] as const) {
+      const g = lm(id);
+      const m = g.build(g.defaults, createRng(3), { detail: 'high' });
+      const part = m.parts.find((q) => q.material === (axis === 0 ? 'sail' : 'wheel'))!;
+      const spin = part.geometry.getAttribute('spin');
+      expect(spin.itemSize).toBe(4);
+      const pos = part.geometry.getAttribute('position');
+      const [hx, hy, hz, w] = [spin.getX(0), spin.getY(0), spin.getZ(0), spin.getW(0)];
+      expect(w).toBe(axis);
+      // the farthest point from the hub in the turning plane, swept a full circle
+      let r = 0;
+      for (let i = 0; i < pos.count; i++) r = Math.max(r, axis === 0 ? Math.hypot(pos.getX(i) - hx, pos.getY(i) - hy) : Math.hypot(pos.getZ(i) - hz, pos.getY(i) - hy));
+      expect(hy - r, id).toBeGreaterThan(-0.02);
+      expect(hy + r, id).toBeLessThanOrEqual(g.defaults.height + 0.02);
+      if (axis === 0) expect(Math.abs(hx) + r).toBeLessThanOrEqual(g.defaults.w / 2 + 0.02);
+      else expect(Math.abs(hz) + r).toBeLessThanOrEqual(g.defaults.h / 2 + 0.02);
+    }
+  });
+  it('addSpin leaves other materials alone', () => {
+    const m = addSpin(lm('temple').build(lm('temple').defaults, createRng(1), { detail: 'low' }));
+    expect(m.parts.every((q) => !q.geometry.getAttribute('spin'))).toBe(true);
+  });
+});
+
+it('landmarks build from the footprint alone (the scene passes no kind / gate unless the catalog says so)', () => {
+  for (const g of landmarks) expect(() => g.build({ w: 2, h: 1, height: 1.5 } as never, createRng(1), { detail: 'low' }), g.id).not.toThrow();
+});
