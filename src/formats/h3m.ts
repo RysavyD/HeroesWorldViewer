@@ -11,6 +11,8 @@ import { OBJ } from '../model/h3objects.ts';
 export const H3M_VERSION = { RoE: 0x0e, AB: 0x15, SoD: 0x1c, HotA: 0x20, WoG: 0x33 } as const;
 /** Newest HotA map revision we read (HotA 1.8.1 writes 10; VCMI knows up to 10 as well). */
 export const MAX_HOTA_REVISION = 10;
+/** Town factions a map can name: 0–7 SoD, 8 Conflux, HotA 9 Cove, 10 Factory, 11 Bulwark. */
+const FACTION_COUNT = 12;
 
 export interface H3mParseOptions {
   /** Throw (with offset, object index and class) instead of stopping quietly with a note. */
@@ -789,7 +791,7 @@ class H3mParser {
         return;
       case OBJ.RANDOM_TOWN:
       case OBJ.TOWN:
-        this.town(t.objClass === OBJ.TOWN && t.objSubclass < 8 ? t.objSubclass : undefined);
+        this.town(t.objClass === OBJ.TOWN && t.objSubclass < FACTION_COUNT ? t.objSubclass : undefined);
         return;
       case OBJ.MINE:
       case OBJ.ABANDONED_MINE:

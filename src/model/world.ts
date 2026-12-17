@@ -62,7 +62,10 @@ export interface MapObject {
 export type FortLevel = 0 | 1 | 2 | 3;
 
 export interface TownInfo {
-  /** Faction 0..7 (SoD: castle, rampart, tower, inferno, necropolis, dungeon, stronghold, fortress); undefined = random town in a map. */
+  /**
+   * Faction 0..11 (SoD: castle, rampart, tower, inferno, necropolis, dungeon, stronghold, fortress; 8 conflux; HotA 9 cove,
+   * 10 factory, 11 bulwark); undefined = random town in a map. Town models know 0–7 so far (others: T88).
+   */
   faction?: number;
   fort: FortLevel;
   capitol: boolean;

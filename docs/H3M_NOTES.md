@@ -93,7 +93,7 @@ Mapy zkopírované do `local/maps/gog` (GOG HotA, `…\Maps`, 228 souborů) a `l
 - Mapy HD Edition jsou všechny ve formátu RoE (i když hra je SoD) — jsou to původní scénáře.
 - Za seznamem objektů zbývá 4 B až 48 kB (`trailing`): to jsou časované události, které parser nečte.
   Minimum 4 B = prázdný seznam událostí (u32 0), takže konec objektů sedí na všech mapách.
-- Regresní test nad těmito mapami: `tests/local/maps.test.ts` (`npm run test:local`), viz T7.
+- Regresní test nad těmito mapami: `tests/local/maps.test.ts` (`npm run test:local`; od T80 i HotA mapy a kontrola konce dat).
 - Editory map jsou k dispozici: `mapEditor.exe` v HD Edition a `h3hota_maped.exe` v GOG HotA.
 
 ## HotA rev. 10 — formát map 0x20 (2026-12-17, T79)

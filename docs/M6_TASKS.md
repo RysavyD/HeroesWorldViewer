@@ -69,7 +69,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
 | T79 ✅ | Průzkum formátu HotA map rev. 10: hlavička, hráči, podmínky, hrdinové, šablony, objekty → `H3M_NOTES.md` | 🗺️ | — | M |
-| T80 | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK (čtení hotové v T79) | 🧪 + 🗺️ | T79 | M |
+| T80 ✅ | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK (čtení hotové v T79) | 🧪 + 🗺️ | T79 | M |
 | T81 | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
 | T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
 | T83 | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
@@ -111,7 +111,24 @@ Původní zadání:
 - **Hotovo, když:** `H3M_NOTES.md` má sekci „HotA rev. 10“ s pořadím a velikostmi všech sekcí a seznam tříd objektů s tělem
   odlišným od SoD; otevřené body jsou vyjmenované.
 
-## T80 — Parser `.h3m` 0x20
+## T80 — Parser `.h3m` 0x20 ✅
+
+**Stav 2026-12-17:** hotovo.
+
+- `buildHotaMap` v `tests/builders.ts` staví HotA mapu libovolné revize: hlavičku, bitové masky s počtem, volby mapy,
+  skripty, předdefinovaného hrdinu s artefakty a 25 typů objektů. Těla objektů dostávají revizi
+  (`hotaTownBody`, `hotaSeerHutBody`, `hotaQuestGuardBody`, `hotaBankBody`, `hotaRewardBlockBody`, …).
+- `tests/hota-map.test.ts`: revize 0, 1, 2, 3, 5, 6, 7, 8, 9 a 10 se přečtou až na konec dat. Dál testuje terény 10/11,
+  město Cove, hrdinu a vlastníky, přeskok skriptů (i s falešným „.def“ v datech), odmítnutí revize 11, chybu tělesa
+  ve striktním i tolerantním režimu a poškozený konec za objekty.
+- `tests/local/maps.test.ts` (nový, `npm run test:local`): všech 276 map striktně, za koncem jen nuly, objekty na mapě,
+  terén ≤ 9 (≤ 11 u HotA), HotA = revize 10, na HotA mapách jsou města frakcí 9, 10 i 11.
+- `TownInfo.faction` z mapy bere frakce 0–11 (dřív jen < 8, takže i Soutok byl „náhodné město“). Pracovní jména
+  frakcí HotA jsou v `FACTION_NAMES` (Přístav, Továrna, Bulwark) a ověří je T82. Modely měst 8–11 dodá T88,
+  do té doby dostanou náhodný styl jako dosud. Frakce ze savu (`h3save.ts`, < 8) řeší T83.
+
+Původní zadání:
+
 
 - `h3m.ts`: příznaky podle `hotaVersion` (rev. < 10 číst tam, kde je to zadarmo; neznámá vyšší revize → typovaná chyba).
 - Nové terény v dlaždicích, třídy 144–146 a jejich těla, rozšířená těla měst, hrdinů, příšer, pandořiných skříněk, událostí,

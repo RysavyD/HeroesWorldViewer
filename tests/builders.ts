@@ -105,6 +105,237 @@ export function buildSodMap(opts: {
 }
 
 /**
+ * Minimal HotA map (format 0x20) of the given revision (T80), section by section as in docs/H3M_NOTES.md „HotA rev. 10“:
+ * HotA header fields, sized bitmasks, map options, optional event scripts (`scripts` = raw bytes the parser must skip),
+ * a predefined hero with artifacts (u16 scroll spell from rev. 5), templates, objects and one global event.
+ * Object bodies get the revision, so one object list builds for every revision.
+ */
+export function buildHotaMap(opts: {
+  revision: number;
+  size: number;
+  levels: 1 | 2;
+  name?: string;
+  tile?: (x: number, y: number, z: number) => number[];
+  templates: { def: string; cls: number; sub?: number; passable?: number[]; visitable?: number[] }[];
+  objects: { x: number; y: number; z: number; template: number; body?: (w: BinWriter, rev: number) => void }[];
+  /** Raw bytes of the event script system (rev. 9+); the parser skips them up to the tiles. */
+  scripts?: Uint8Array;
+  /** Victory condition 12 (survive N days) instead of none. */
+  surviveDays?: number;
+}): Uint8Array {
+  const rev = opts.revision;
+  const w = new BinWriter();
+  w.u32(0x20).u32(rev);
+  if (rev >= 8) w.u32(1).u32(8).u32(1); // HotA 1.8.1
+  if (rev >= 1) w.u8(0).u8(0); // mirror, arena
+  if (rev >= 2) w.u32(12); // terrain types
+  if (rev >= 5) w.u32(12).u8(0x1f); // town types, difficulties
+  if (rev >= 7) w.u8(0); // hire defeated heroes
+  if (rev >= 8) w.u8(0); // force version
+  if (rev >= 9) w.u32(1).str('shared').u32(7).u8(1); // one variable shared with the campaign
+  w.u8(1).u32(opts.size).u8(opts.levels === 2 ? 1 : 0).str(opts.name ?? 'HotA test').str('desc').u8(1).u8(0);
+  for (let p = 0; p < 8; p++) w.u8(0).u8(0).zeros(13); // not playable
+  if (opts.surviveDays !== undefined) w.u8(12).u8(1).u8(0).u32(opts.surviveDays);
+  else w.u8(0xff);
+  w.u8(0xff); // loss: none
+  w.u8(0); // teams
+  w.u32(215).zeros(27).u32(0); // allowed heroes (sized), placeholders
+  w.u8(0); // disposed heroes
+  w.zeros(31).u8(1).zeros(3); // special months
+  if (rev >= 1) w.u32(9).zeros(2); // disabled combinations (sized)
+  if (rev >= 3) w.u32(0xffffffff); // round limit −1
+  if (rev >= 5) w.zeros(8); // recruitment blocked
+  if (rev >= 9) w.u8(opts.scripts ? 1 : 0);
+  if (opts.scripts) w.bytes(opts.scripts);
+  w.u32(166).zeros(21).zeros(9).zeros(4); // artifacts (sized), spells, skills
+  w.u32(1).str('rumor').str('text');
+  const heroes = 215;
+  w.u32(heroes);
+  // hero 0 customized with an artifact in every slot and one in the backpack, the rest default
+  w.u8(1).u8(1).u32(1000).u8(0).u8(1);
+  const art = () => {
+    w.u16(7);
+    if (rev >= 5) w.u16(0xffff);
+  };
+  for (let i = 0; i < 19; i++) art();
+  w.u16(1);
+  art();
+  w.u8(1).str('bio').u8(0).u8(0).u8(0);
+  w.zeros(heroes - 1);
+  if (rev >= 5) w.zeros(heroes * 6);
+  for (let z = 0; z < opts.levels; z++)
+    for (let y = 0; y < opts.size; y++)
+      for (let x = 0; x < opts.size; x++) w.bytes(opts.tile?.(x, y, z) ?? [2, 0, 0, 0, 0, 0, 0]);
+  w.u32(opts.templates.length);
+  for (const t of opts.templates) {
+    w.str(t.def)
+      .bytes(t.passable ?? [0xff, 0xff, 0xff, 0xff, 0x3f, 0x3f])
+      .bytes(t.visitable ?? [0, 0, 0, 0, 0, 0])
+      .u16(0xfff)
+      .u16(0)
+      .u32(t.cls)
+      .u32(t.sub ?? 0)
+      .u8(0)
+      .u8(0)
+      .zeros(16);
+  }
+  w.u32(opts.objects.length);
+  for (const o of opts.objects) {
+    w.u8(o.x).u8(o.y).u8(o.z).u32(o.template).zeros(5);
+    o.body?.(w, rev);
+  }
+  w.u32(1); // one global event
+  hotaEventCommon(w, rev, 'global');
+  if (rev >= 5 && rev < 7) w.zeros(14);
+  w.zeros(8); // padding
+  return w.build();
+}
+
+/** Timed event (global or town) of a HotA map, with a script handler from rev. 9. */
+export function hotaEventCommon(w: BinWriter, rev: number, name: string) {
+  w.str(name).str('message').zeros(7 * 4).u8(0xff).u8(1).u8(1).u16(1).u16(7).zeros(16);
+  if (rev >= 7) w.u32(0x1f);
+  if (rev >= 9) w.u8(1).u32(3).u8(0); // uses event system: handler id 3
+}
+
+/** HotA hero body (owner, type, custom name), with the rev. 5+ level block. */
+export function hotaHeroBody(name: string, owner: number, type: number) {
+  return (w: BinWriter, rev: number) => {
+    sodHeroBody(name, owner, type)(w);
+    if (rev >= 5) w.u8(0).u8(0).u32(1);
+  };
+}
+
+/** HotA town body: built buildings like SoD, spell research (1+), special buildings (5+), one town event. */
+export function hotaTownBody(owner: number, built: number[]) {
+  return (w: BinWriter, rev: number) => {
+    w.u32(0).u8(owner).u8(1).str('Přístav').u8(0).u8(0);
+    const bits = new Array(6).fill(0);
+    for (const b of built) bits[b >> 3] |= 1 << (b & 7);
+    w.u8(1).bytes(bits).zeros(6);
+    w.zeros(9).zeros(9);
+    if (rev >= 1) w.u8(1);
+    if (rev >= 5) w.u32(48).zeros(48);
+    w.u32(1);
+    hotaEventCommon(w, rev, 'town');
+    if (rev >= 5) w.u32(0).u32(48).u32(0).u16(0);
+    if (rev >= 7) w.u8(0);
+    w.zeros(6).zeros(14).zeros(4);
+    w.u8(0xff).zeros(3);
+  };
+}
+
+/** Wandering monster with a message and an artifact, plus the HotA blocks (3+, 5+). */
+export function hotaMonsterBody(count: number) {
+  return (w: BinWriter, rev: number) => {
+    w.u32(5).u16(count).u8(2).u8(1).str('Grr').zeros(7 * 4).u16(0xffff).u8(0).u8(0).zeros(2);
+    if (rev >= 3) w.u32(0xffffffff).u8(0).u32(100).u32(0xffffffff).u32(0xffffffff);
+    if (rev >= 5) w.u8(0).u32(0);
+  };
+}
+
+/** Reward box (event, Pandora's box) with one artifact and one creature. */
+function hotaRewardBox(w: BinWriter, rev: number) {
+  w.u8(1).str('msg').u8(1);
+  for (let i = 0; i < 7; i++) w.u16(i === 0 ? 1 : 0xffff).u16(i === 0 ? 10 : 0);
+  w.zeros(4);
+  w.u32(500).u32(0).u8(0).u8(0).zeros(7 * 4).zeros(4).u8(0);
+  w.u8(1).u16(3);
+  if (rev >= 5) w.u16(0xffff);
+  w.u8(0).u8(1).u16(4).u16(20).zeros(8);
+}
+
+function hotaRewardBoxTail(w: BinWriter, rev: number) {
+  if (rev >= 5) w.u32(0).u32(0);
+  if (rev >= 6) w.u32(0x1f);
+  if (rev >= 9) w.u8(1).u32(1).u8(0);
+}
+
+export function hotaEventBody() {
+  return (w: BinWriter, rev: number) => {
+    hotaRewardBox(w, rev);
+    w.u8(0xff).u8(1).u8(0).zeros(4);
+    if (rev >= 3) w.u8(1);
+    hotaRewardBoxTail(w, rev);
+  };
+}
+
+export function hotaPandoraBody() {
+  return (w: BinWriter, rev: number) => {
+    hotaRewardBox(w, rev);
+    if (rev >= 5) w.u8(0);
+    hotaRewardBoxTail(w, rev);
+  };
+}
+
+/** Quest of type 10 (HotA) with the given subtype, or „bring artifacts“ (type 5) with two artifacts. */
+function hotaQuest(w: BinWriter, rev: number, kind: 'class' | 'days' | 'script' | 'artifacts') {
+  if (kind === 'artifacts') {
+    w.u8(5).u8(2);
+    for (let i = 0; i < 2; i++) {
+      w.u16(10 + i);
+      if (rev >= 5) w.u16(0xffff);
+    }
+  } else {
+    w.u8(10);
+    if (kind === 'class') w.u32(0).u32(24).zeros(3);
+    else if (kind === 'days') w.u32(1).u32(30);
+    else w.u32(3).u32(2).u8(0);
+  }
+  w.u32(0xffffffff).str('first').str('next').str('done');
+}
+
+/** Seer hut: two quests (class, artifacts), one repeatable (days), seer's name (10+). Before rev. 3 just one quest. */
+export function hotaSeerHutBody() {
+  return (w: BinWriter, rev: number) => {
+    const quest = (kind: 'class' | 'days' | 'artifacts') => {
+      hotaQuest(w, rev, rev >= 3 || kind === 'artifacts' ? kind : 'artifacts');
+      if (rev >= 10) w.str('timeout');
+      w.u8(8).u16(12); // reward: artifact
+      if (rev >= 5) w.u16(0xffff);
+    };
+    if (rev >= 3) {
+      w.u32(2);
+      quest('class');
+      quest('artifacts');
+      w.u32(1);
+      quest('days');
+    } else quest('artifacts');
+    if (rev >= 10) w.u8(1).str('Věštec');
+    w.zeros(2);
+  };
+}
+
+/** Quest guard (215) or quest gate (212:1000) with a scripted quest; timeout text from rev. 10. */
+export function hotaQuestGuardBody() {
+  return (w: BinWriter, rev: number) => {
+    hotaQuest(w, rev, rev >= 9 ? 'script' : 'artifacts');
+    if (rev >= 10) w.str('timeout');
+  };
+}
+
+/** Creature bank with two artifacts (3+). */
+export function hotaBankBody() {
+  return (w: BinWriter, rev: number) => {
+    if (rev >= 3) w.u32(0xffffffff).u8(0xff).u32(2).u32(5).u32(6);
+  };
+}
+
+/** HotA reward block (18 B) of camps, wagons, graves, ancient lamps (5+). */
+export function hotaRewardBlockBody() {
+  return (w: BinWriter, rev: number) => {
+    if (rev >= 5) w.u32(0).u32(0xffffffff).u32(5).u8(6).u32(0).u8(0xff);
+  };
+}
+
+/** Content + artifact/spell (8 B) of chests, flotsam, universities, jetsam (5+). */
+export function hotaContentBody() {
+  return (w: BinWriter, rev: number) => {
+    if (rev >= 5) w.u32(0xffffffff).u32(0xffffffff);
+  };
+}
+
+/**
  * Body of a SoD town object (T63): owner, then either custom buildings (`built` = bit indexes in the map's order,
  * VCMI `buildings5.json`: 0 town hall, 1 city hall, 2 capitol, 3 fort, 4 citadel, 5 castle, 11–15 mage guild 1–5)
  * or the plain "has fort" flag.

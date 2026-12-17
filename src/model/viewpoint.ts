@@ -19,7 +19,8 @@ export interface Station {
   index?: number;
 }
 
-export const FACTION_NAMES = ['Hrad', 'Bašta', 'Věž', 'Peklo', 'Nekropole', 'Kobka', 'Pevnost', 'Tvrz', 'Soutok'];
+// HotA 9–11: working names until checked against the Czech HotA in the game (T82)
+export const FACTION_NAMES = ['Hrad', 'Bašta', 'Věž', 'Peklo', 'Nekropole', 'Kobka', 'Pevnost', 'Tvrz', 'Soutok', 'Přístav', 'Továrna', 'Bulwark'];
 
 const isTown = (o: MapObject) => o.template.objClass === OBJ.TOWN || o.template.objClass === OBJ.RANDOM_TOWN;
 
