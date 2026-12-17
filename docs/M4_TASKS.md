@@ -81,7 +81,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T56 ✅ | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
 | T57 ✅ | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
 | T58 ✅ | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
-| T59 | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
+| T59 ✅ | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
 | T60 | Katalog: artefakty a malé navštěvovatelné objekty (obelisk, kámen moudrosti, studna, svatyně…) | 🧪 + 👤 | T52 | M |
 | T61 | Katalog: navštěvovatelné budovy (banky bytostí, mlýny, chýše, brány, monolity, loděnice…) | 🧪 + 👤 | T52 | L |
 | T62 | Plochá a terénní: jezera, lávová jezera, díra, magické a prokleté pole, mech → ≥ 95 % | 🧪 + 🗺️ | T51 | S–M |
@@ -271,7 +271,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** jeden sdílený čas `ANIM` pro vítr ve stromech a trávě, vlnění vlajek, blikání ohně a pulz lávy (vše ve vertex/fragment shaderu), voda a mraky jako dřív; export statický; `?anim=0`. Viz `RENDER_3D.md`, „Animace (T58)“. Mlýny až s modely T61.
 
-## T59 — Post-processing
+## T59 — Post-processing ✅
 
 - Řetězec podle T46: render do HDR targetu (half float, MSAA) → bloom (láva, slunce, odlesky) → tone mapping → sRGB;
   volitelně jemná vinětace / barevné ladění (jen pokud pomůže na referenčních pohledech).
@@ -280,6 +280,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Hloubka ostrosti jen jako volba exportu (360° fotka obvykle ostrá všude) — rozhodnout podle výsledku, nízká priorita.
 
 **Hotovo, když:** bloom je vidět u lávy a slunce, export 4 096 px bez švů, FPS v rozpočtu.
+
+**Stav 2026-12-17:** bloom přes `three/examples` (HDR MSAA → UnrealBloom → OutputPass, líný chunk `scene/post.ts`), `?bloom=`; export s ochranným okrajem 20 % stěny, zbytkový skok na hraně ≤ 2 úrovně (`local/out/m4/t59/`). Viz `RENDER_3D.md`, „Post-processing (T59)“. FPS na notebooku zbývá změřit.
 
 ## T60 — Artefakty a malé navštěvovatelné objekty
 

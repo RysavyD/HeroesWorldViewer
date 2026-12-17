@@ -159,6 +159,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T56:** podzemí — strop, světla z lávy a pochodní, opar; čeká na schválení.
 - 2026-12-17 — **T57:** vlastníci z mapy (loděnice, majáky, posádky…), samostatné vlajky barvy hráče; savy loděnic/posádek zbývají.
 - 2026-12-17 — **T58:** animace — vítr, vlajky, oheň, láva na jednom čase; `?anim=0`.
+- 2026-12-17 — **T59:** bloom (slunce, odlesky, láva) a export s ochranným okrajem stěn; FPS zbývá změřit.
 
 ## Další kroky
 

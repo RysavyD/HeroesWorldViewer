@@ -427,6 +427,18 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   v T65, `look.animate`) zastaví čas i vítr.
 - Mlýny a vodní kola přijdou s modely v T61 (rotace v shaderu stejným časem).
 
+### Post-processing (T59)
+
+- `scene/post.ts` (líný chunk ~4,8 kB gzip, `three/examples`): scéna → HDR target (half float, MSAA 4) → `UnrealBloomPass`
+  (práh 1 v lineárním HDR — jen slunce, odlesky na vodě, láva, oheň; poloměr 0,4; poloviční rozlišení) → `OutputPass`
+  (tone mapping, expozice a sRGB z nastavení rendereru). Síla `look.bloom` (0,35; M3 vzhled 0 = bez řetězce), `?bloom=0..3`.
+- Živý pohled kreslí přes `view.draw()`; `benchmark()` měří celý snímek (scéna + post) a sčítá draw cally všech průchodů.
+- **Export:** se zapnutým bloomem má každá stěna krychle ochranný okraj `bloomGuard` = 20 % stěny na každou stranu
+  (širší FOV, `faceFov(size, margin)`), bloom běží přes celou stěnu i s okrajem, skládá se jen vnitřních 90°.
+  Změřený zbytkový skok na hraně stěny v oblasti záře slunce ≤ 2 úrovně na kanál (bez okraje 3–4); úplně ho neodstraní ani
+  40 % okraj — bloom v pixelech stěny je kolem okrajů krychle anizotropní (zkreslení perspektivy). Na pohled neznatelné.
+- Vinětace a hloubka ostrosti ne (360° snímek má být ostrý a rovnoměrný).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

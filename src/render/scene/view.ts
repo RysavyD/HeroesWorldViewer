@@ -5,11 +5,12 @@ import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { horizonLayer, lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { scatterLayer } from './scatter3d.ts';
 import { ANIM } from '../models/shading.ts';
+import type { PostChain } from './post.ts';
 import { caveLayer } from './cave3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
 import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
 import { skyMaterial, type SkyParams } from './sky.ts';
-import { CUBE_FACES, atmosphereFog, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
+import { CUBE_FACES, atmosphereFog, bloomGuard, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
 import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
 import { groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
@@ -44,6 +45,11 @@ export class PanoramaView {
   private root = new THREE.Group();
   private layers: BuiltLayer[] = [];
   private skyParts: { dispose(): void }[] = [];
+  /** Post-processing chain of the live view (T59, lazy chunk); undefined = plain render. */
+  private post?: PostChain;
+  private postModule?: typeof import('./post.ts');
+  /** Bloom strength of the current scene (0 = none). */
+  private bloom = 0;
   /** Sky dome material; its `time` drifts the clouds in the live view (the export does not advance it). */
   private skyMat?: THREE.ShaderMaterial;
   private yaw = 0; // radians, 0 = looking north (-Z)
@@ -89,7 +95,7 @@ export class PanoramaView {
       ANIM.hwvWind.value = this.look.animate ? 1 : 0;
       for (const l of this.layers) l.update?.(t);
       if (this.skyMat) this.skyMat.uniforms.time.value = t;
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
       if (this.statsEl && !this.benchHook) {
         frames++;
         const now = performance.now();
@@ -143,13 +149,16 @@ export class PanoramaView {
     let start: number | undefined;
     let last: number | undefined;
     let renderStart = 0;
-    // time render() by wrapping it for the run (the loop calls it right after the hook)
-    const render = this.renderer.render;
+    // time one frame (scene + post-processing) by wrapping draw() for the run (the loop calls it right after the hook)
+    const draw = this.draw;
     const renderer = this.renderer;
-    renderer.render = (scene, camera) => {
+    this.draw = () => {
       renderStart = performance.now();
       timer?.begin();
-      render.call(renderer, scene, camera);
+      renderer.info.autoReset = false;
+      renderer.info.reset();
+      draw.call(this);
+      renderer.info.autoReset = true;
       timer?.end();
       cpu.push(performance.now() - renderStart);
       calls = Math.max(calls, renderer.info.render.calls);
@@ -175,7 +184,7 @@ export class PanoramaView {
         this.applyRotation();
         if (k < 1) return;
         this.benchHook = undefined;
-        renderer.render = render;
+        this.draw = draw;
         this.yaw = yaw0;
         this.applyRotation();
         timer?.poll();
@@ -208,11 +217,33 @@ export class PanoramaView {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.post?.setSize(w, h);
+  }
+
+  /** One frame of the live view: through the post-processing chain when the look has bloom (T59). */
+  draw(): void {
+    if (this.post) this.post.render();
+    else this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Creates or drops the post-processing chain for bloom `strength` (loads the chunk on first use). */
+  private async setupPost(strength: number): Promise<void> {
+    this.bloom = strength;
+    if (strength <= 0) {
+      this.post?.dispose();
+      this.post = undefined;
+      return;
+    }
+    this.postModule ??= await import('./post.ts');
+    if (!this.post) {
+      this.post = this.postModule.createPost(this.renderer, this.scene, this.camera, strength);
+      this.post.setSize(this.container.clientWidth || 1, this.container.clientHeight || 1);
+    } else this.post.setStrength(strength);
   }
 
   /** PNG of the live view as it is on screen (reference shots, T46). */
   screenshot(): Promise<Blob> {
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
     return new Promise((resolve, reject) =>
       this.renderer.domElement.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG screenshot failed'))), 'image/png'),
     );
@@ -335,6 +366,7 @@ export class PanoramaView {
     const look = this.lookFor3d(opts);
     this.renderer.toneMapping = TONE_MAPPINGS[look.toneMapping];
     this.renderer.toneMappingExposure = look.exposure;
+    await this.setupPost(opts.look === '3d' ? look.bloom : 0);
     const horizon = new THREE.Color(ctx.rig.horizon);
     const zenith = new THREE.Color(ctx.rig.zenith);
     this.scene.background = horizon;
@@ -382,7 +414,7 @@ export class PanoramaView {
     const yaw = this.yaw;
     for (let i = 1; i <= 4; i++) {
       this.camera.rotation.set(0, yaw + (i * Math.PI) / 2, 0, 'YXZ');
-      this.renderer.render(this.scene, this.camera);
+      this.draw(); // also warms up the post-processing shaders
     }
     // wait for the GPU to finish the warm-up (a 1-pixel read blocks until it is done), so it counts as build time
     const gl = this.renderer.getContext();
@@ -414,13 +446,18 @@ export class PanoramaView {
     if (W > maxSize) throw new Error(`Grafická karta zvládne nejvýš ${maxSize} px na šířku`);
     const N = faceSize(W);
     const renderer = this.renderer;
-    const faceRT = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false });
+    // with bloom each face gets a guard band, the bloom runs over all of it and only the inner 90° is used (T59)
+    const g = this.bloom > 0 ? bloomGuard(N) : 0;
+    const M = N + 2 * g;
+    const margin = g + 1;
+    const faceRT = new THREE.WebGLRenderTarget(M, M, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false });
     const rt = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: false });
-    const faceCam = new THREE.PerspectiveCamera(faceFov(N), 1, this.camera.near, this.camera.far);
+    const faceCam = new THREE.PerspectiveCamera(faceFov(M, margin), 1, this.camera.near, this.camera.far);
     faceCam.position.copy(this.camera.position);
     const mat = equirectFaceMaterial(renderer.toneMapping, renderer.toneMappingExposure);
     mat.uniforms.face.value = faceRT.texture;
-    mat.uniforms.scale.value = (N - 2) / N;
+    mat.uniforms.scale.value = (M - 2 * margin) / M;
+    const bloom = this.bloom > 0 ? (this.postModule ??= await import('./post.ts')).exportBloom(M, this.bloom) : undefined;
     mat.uniforms.yaw.value = this.yaw;
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
     quad.frustumCulled = false;
@@ -439,6 +476,7 @@ export class PanoramaView {
         renderer.autoClear = true;
         renderer.setRenderTarget(faceRT);
         renderer.render(this.scene, faceCam);
+        bloom?.apply(renderer, faceRT);
         mat.uniforms.faceIndex.value = i;
         mat.uniforms.forward.value.copy(forward);
         mat.uniforms.right.value.crossVectors(forward, up);
@@ -464,6 +502,7 @@ export class PanoramaView {
       renderer.autoClear = autoClear;
       renderer.setRenderTarget(null);
       faceRT.dispose();
+      bloom?.dispose();
       rt.dispose();
       mat.dispose();
       quad.geometry.dispose();

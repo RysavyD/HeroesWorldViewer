@@ -49,6 +49,8 @@ export interface LookParams {
   scatter: number;
   /** Live animation (T58): wind, flags, water, clouds, fire; false = still (low quality, `?anim=0`). */
   animate: boolean;
+  /** Bloom strength (T59): glow around what is brighter than white (sun, glints, lava, fire); 0 = no post-processing. */
+  bloom: number;
   surface: LightRig;
   underground: LightRig;
 }
@@ -61,6 +63,7 @@ export const M3_LOOK: LookParams = {
   shadowMapSize: 0,
   scatter: 0,
   animate: true,
+  bloom: 0,
   surface: { hemiSky: '#d8e8ff', hemiGround: '#6a5a3a', hemi: 1.5, sunColor: '#fff4e0', sun: 2.2, horizon: '#b9cde0', zenith: '#3d6fb0', env: 0, clouds: 0 },
   underground: { hemiSky: '#a08060', hemiGround: '#302418', hemi: 1.2, sunColor: '#000000', sun: 0, horizon: '#1a140e', zenith: '#050403', env: 0, clouds: 0 },
 };
@@ -77,6 +80,7 @@ export const DEFAULT_LOOK: LookParams = {
   shadowMapSize: 4096,
   scatter: 1,
   animate: true,
+  bloom: 0.35,
   // the sky environment map (T48) takes over part of the hemisphere light's fill; env 0.5 + hemi 0.9: ground as bright as the approved T47 look (measured on the reference views), only slightly cooler
   surface: { ...M3_LOOK.surface, hemi: 0.9, env: 0.5, clouds: 0.45 },
   underground: { ...M3_LOOK.underground },
@@ -103,6 +107,7 @@ export function lookFor(toneMapping: ToneMappingName): LookParams {
     shadowMapSize: base.shadowMapSize,
     scatter: base.scatter,
     animate: base.animate,
+    bloom: base.bloom,
     surface: { ...base.surface, ...p.surface },
     underground: { ...base.underground, ...p.underground },
   };
@@ -121,6 +126,8 @@ export function lookFromParams(params: URLSearchParams): LookParams {
   const grass = Number(params.get('grass'));
   if (params.has('grass') && grass >= 0 && grass <= 3) look.scatter = grass;
   if (params.get('anim') === '0') look.animate = false;
+  const bloom = Number(params.get('bloom'));
+  if (params.has('bloom') && bloom >= 0 && bloom <= 3) look.bloom = bloom;
   const clouds = Number(params.get('clouds'));
   if (params.has('clouds') && clouds >= 0 && clouds <= 1) look.surface.clouds = clouds;
   return look;

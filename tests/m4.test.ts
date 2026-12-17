@@ -368,3 +368,25 @@ describe('animation (T58)', () => {
     expect(lookFromParams(new URLSearchParams('anim=0')).animate).toBe(false);
   });
 });
+
+import { bloomGuard, faceFov, faceTexCoord } from '../src/render/scene/equirect.ts';
+
+describe('post-processing (T59)', () => {
+  it('export faces with a guard band: the inner 90° maps to the same texels whatever the margin', () => {
+    const N = 1024, g = bloomGuard(N), M = N + 2 * g;
+    expect(g).toBeGreaterThanOrEqual(N * 0.2);
+    // camera FOV covers the guard: tan(fov/2) = M / (M - 2·margin)
+    expect(Math.tan((faceFov(M, g + 1) * Math.PI) / 360)).toBeCloseTo(M / (N - 2), 6);
+    // the face edge (t = ±1) lands at the inner border, in texels from the guard
+    expect(faceTexCoord(1, M, g + 1) * M).toBeCloseTo(M - g - 1, 6);
+    expect(faceTexCoord(-1, M, g + 1) * M).toBeCloseTo(g + 1, 6);
+    expect(faceFov(N)).toBeCloseTo((2 * Math.atan(N / (N - 2)) * 180) / Math.PI, 9); // T44 default unchanged
+  });
+
+  it('bloom on by default in 3D, off in the M3 look; ?bloom= sets the strength', () => {
+    expect(LOOK_T53.bloom).toBeGreaterThan(0);
+    expect(M3_LOOK.bloom).toBe(0);
+    expect(lookFromParams(new URLSearchParams('bloom=0')).bloom).toBe(0);
+    expect(lookFromParams(new URLSearchParams('bloom=1.2')).bloom).toBe(1.2);
+  });
+});

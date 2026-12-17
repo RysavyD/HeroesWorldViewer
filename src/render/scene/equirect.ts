@@ -33,16 +33,21 @@ export function faceSize(width: number): number {
 }
 
 /**
- * Vertical field of view (degrees) of a face camera `size` px wide with a one-pixel margin on each side:
- * the face's 90° fill the inner `size - 2` pixels.
+ * Vertical field of view (degrees) of a face camera `size` px wide with a `margin` px on each side (default one
+ * pixel; the bloom guard band in T59 adds more): the face's 90° fill the inner `size - 2·margin` pixels.
  */
-export function faceFov(size: number): number {
-  return (2 * Math.atan(size / (size - 2)) * 180) / Math.PI;
+export function faceFov(size: number, margin = 1): number {
+  return (2 * Math.atan(size / (size - 2 * margin)) * 180) / Math.PI;
 }
 
 /** Texture coordinate (0–1) of a face-plane coordinate `t` (−1–1 = the face's 90°) on a face `size` px wide. */
-export function faceTexCoord(t: number, size: number): number {
-  return (t * ((size - 2) / size) + 1) / 2;
+export function faceTexCoord(t: number, size: number, margin = 1): number {
+  return (t * ((size - 2 * margin) / size) + 1) / 2;
+}
+
+/** Bloom guard band of an export face `size` px wide (T59): the reach of the bloom's lowest mips, 20 % of the face on each side. */
+export function bloomGuard(size: number): number {
+  return Math.ceil(size * 0.2);
 }
 
 /** Direction (x, y, z) of an equirect pixel at `u`, `v` (0–1, v up) for heading `yaw` (radians, 0 = north, −Z). */
