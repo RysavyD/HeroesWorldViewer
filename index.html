@@ -88,7 +88,11 @@
           <option value="4096" selected>4096 × 2048</option>
           <option value="8192">8192 × 4096</option>
         </select>
-        <button id="exportBtn" type="button" disabled>Stáhnout 360° PNG</button>
+        <select id="exportFormat" title="Obojí nese metadata 360° fotky (XMP GPano); JPEG je menší a sociální sítě ho berou nejspolehlivěji">
+          <option value="jpeg" selected>JPEG (pro Facebook, Google Photos)</option>
+          <option value="png">PNG (bez ztráty kvality)</option>
+        </select>
+        <button id="exportBtn" type="button" disabled>Stáhnout 360° fotku</button>
       </section>
 
       <section>

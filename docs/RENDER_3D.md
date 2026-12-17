@@ -709,3 +709,17 @@ s MSAA ≈ 150 MB + equirect target 134 MB, krátkodobě. Ověří T65 na notebo
 
 - ~~Bytosti: procedurální, nebo GLB z AI nástroje~~ — rozhodnuto v T41: GLB (hrdinové z Meshy), procedurální `creature.monster` je záloha.
 - Hodnoty *laditelné* (k, výška oka, amplitudy terénu, počet variant) se doladí v galerii a na referenčních pohledech.
+
+## Metadata 360° fotky (T71)
+
+Export nese XMP **GPano** (`src/formats/xmp.ts`): `ProjectionType=equirectangular`, `UsePanoramaViewer=True`, plná velikost
+= ořez (`FullPano…` = `CroppedArea…`, posun 0), `PoseHeadingDegrees` a `InitialViewHeadingDegrees` = směr středu obrázku
+(aktuální yaw, export je na něj vycentrovaný). PNG: chunk `iTXt` `XML:com.adobe.xmp` před prvním `IDAT`; JPEG: segment APP1
+`http://ns.adobe.com/xap/1.0/` hned za SOI / APP0. Výchozí formát v UI je **JPEG (kvalita 0,92)** — Facebook 360° fotky
+spolehlivě rozpozná u JPEG, u PNG to jisté není; PNG zůstává jako volba bez ztráty kvality.
+
+Velikost: 4 096 px JPEG ~1–1,5 MB, 2 048 px ~0,3 MB (save-1, Intel UHD, export 2 048 px ~3 s). Facebook doporučuje
+360° fotky do 6 000 × 3 000 px (větší zmenší), 8 192 px tedy nahraje, ale zobrazí zmenšené.
+
+Ověření (👤): vzorek `local/out/m5/360-test-gpano.jpg` (save-1, 4 096 px) nahrát na Facebook (soukromě „Jen já“)
+a do Google Photos — výsledek zapsat sem.

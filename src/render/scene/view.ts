@@ -487,7 +487,7 @@ export class PanoramaView {
    * six multisampled cube faces from the eye, painted into the image one by one. Everything is drawn in one go,
    * so animated water stands still in the picture. From the console: `await hwv.view.exportEquirect(4096)`.
    */
-  async exportEquirect(width = 4096): Promise<Blob> {
+  async exportEquirect(width = 4096, format: 'png' | 'jpeg' = 'png'): Promise<Blob> {
     const W = Math.round(width / 2) * 2;
     const maxSize = this.renderer.capabilities.maxTextureSize;
     if (W > maxSize) throw new Error(`Grafická karta zvládne nejvýš ${maxSize} px na šířku (export ${W} px nejde, zkus menší).`);
@@ -498,16 +498,16 @@ export class PanoramaView {
       this.look = withQuality(live, EXPORT_QUALITY);
       try {
         await this.show(shown.world, shown.viewpoint, shown.assets, shown.opts);
-        return await this.exportFaces(W);
+        return await this.exportFaces(W, format);
       } finally {
         this.look = live;
         await this.show(shown.world, shown.viewpoint, shown.assets, shown.opts);
       }
     }
-    return this.exportFaces(W);
+    return this.exportFaces(W, format);
   }
 
-  private async exportFaces(W: number): Promise<Blob> {
+  private async exportFaces(W: number, format: 'png' | 'jpeg' = 'png'): Promise<Blob> {
     const H = W / 2;
     const N = faceSize(W);
     const renderer = this.renderer;
@@ -568,7 +568,7 @@ export class PanoramaView {
       for (let y = 0; y < H; y++) img.data.set(pixels.subarray((H - 1 - y) * row, (H - y) * row), y * row);
       ctx.putImageData(img, 0, 0);
       return await new Promise((resolve, reject) =>
-        out.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png'),
+        out.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), `image/${format}`, 0.92),
       );
     } finally {
       renderer.autoClear = autoClear;

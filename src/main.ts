@@ -12,6 +12,7 @@ import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
 import { fitsQuota, indexedDbStore, LodStore, lodFilesOf, type DirHandle } from './ui/lodstore.ts';
+import { withPanoMetadata } from './formats/xmp.ts';
 import { minimapPixels, minimapToTile, tileToMinimap } from './render/minimap.ts';
 import { blockReason, formatAt, heroStation, tileIndex, keyToStep, parseAt, step, townStations, type Station, type StepDir } from './model/viewpoint.ts';
 
@@ -894,18 +895,37 @@ lookSelect.addEventListener('change', () => {
   void render();
 });
 
+const exportFormat = $<HTMLSelectElement>('exportFormat');
+
+/** `mapa-hrdina-x-y.jpg` (T71): the map, who or what the viewpoint belongs to, and the tile. */
+function exportName(ext: string): string {
+  const s = currentStation();
+  const who =
+    s?.kind === 'hero' && s.index !== undefined ? world?.heroes[s.index]?.name
+    : s?.kind === 'town' ? 'mesto'
+    : 'pohled';
+  const where = s ? `${s.x}-${s.y}${s.z ? '-podzemi' : ''}` : '';
+  const name = [world?.name ?? 'heroes', who ?? 'pohled', where].filter(Boolean).join('-');
+  return `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_')}.${ext === 'jpeg' ? 'jpg' : ext}`;
+}
+
 exportBtn.addEventListener('click', async () => {
   exportBtn.disabled = true;
   const label = exportBtn.textContent;
   exportBtn.textContent = 'Exportuji…';
   try {
     const t0 = performance.now();
-    const blob = await view.exportEquirect(+exportSize.value);
-    note(`Export ${exportSize.value} px: ${((performance.now() - t0) / 1000).toFixed(1)} s, ${(blob.size / 1e6).toFixed(1)} MB.`);
+    const format = exportFormat.value === 'png' ? 'png' : 'jpeg';
+    const W = Math.round(+exportSize.value / 2) * 2;
+    const heading = view.direction().yaw;
+    const raw = await view.exportEquirect(W, format);
+    // XMP GPano: Facebook, Google Photos and others show it as a 360° photo (T71)
+    const bytes = withPanoMetadata(new Uint8Array(await raw.arrayBuffer()), { width: W, height: W / 2, heading });
+    const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: `image/${format}` });
+    note(`Export ${W} px (${format.toUpperCase()}): ${((performance.now() - t0) / 1000).toFixed(1)} s, ${(blob.size / 1e6).toFixed(1)} MB.`);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    const heroName = world?.heroes[+heroSelect.value]?.name ?? 'pohled';
-    a.download = `${world?.name ?? 'heroes'}-${heroName}-360.png`.replace(/[^\w.\-]+/g, '_');
+    a.download = exportName(format);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   } catch (err) {

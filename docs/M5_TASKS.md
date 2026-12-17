@@ -73,7 +73,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T68 ✅ | Pohyb po mapě po gridu: 8 směrů, šipky a numerická klávesnice, nadzemí/podzemí, neprůchodné nepustit | 🧪 + 🗺️ | T67 | M |
 | T69 ✅ | Minimapa v rohu 360° pohledu: stanoviště, výseč směru pohledu, klik/ťuk = přesun | 🧪 + 🗺️ | T67 | M |
 | T70 ✅ | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
-| T71 | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
+| T71 ✅ | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
 | T72 | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
 | T73 | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
 | T74 | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
@@ -179,7 +179,7 @@ složka a kopie se navzájem nahrazují. „Zapomenout herní soubory“ smaže 
 Ověřeno v panelu prohlížeče: kopie HD LOD (53 MB) se po obnovení stránky načte sama, „Zapomenout“ ji smaže. Testy
 `tests/lodstore.test.ts`. **Zbývá** (👤) vyzkoušet zapamatovanou složku v Chrome / Edge a kopii ve Firefoxu.
 
-## T71 — XMP GPano v exportu
+## T71 — XMP GPano v exportu ✅
 
 - Do PNG z `exportEquirect` vložit chunk `iTXt` s klíčem `XML:com.adobe.xmp`: `GPano:ProjectionType=equirectangular`,
   `UsePanoramaViewer=True`, `FullPanoWidthPixels/HeightPixels`, `CroppedAreaImageWidth/HeightPixels`,
@@ -192,6 +192,12 @@ Ověřeno v panelu prohlížeče: kopie HD LOD (53 MB) se po obnovení stránky 
 
 **Hotovo, když:** export z UI se na Facebooku i v Google Photos zobrazí jako 360° fotka (ověřil člověk) a testy kontrolují
 metadata.
+
+**Stav 2026-12-17:** `formats/xmp.ts` (GPano, CRC-32, PNG `iTXt` před `IDAT`, JPEG APP1, čtení zpět), export v UI s volbou
+formátu — **výchozí JPEG** (Facebook ho jako 360° bere jistě), PNG jako volba; `exportEquirect(width, format)`. Název
+souboru `mapa-hrdina-x-y.jpg` (bez diakritiky). Prohlížeč výsledný JPEG s metadaty dekóduje (2 048 × 1 024). Detail
+v `RENDER_3D.md`, „Metadata 360° fotky (T71)“. Testy `tests/xmp.test.ts`. **Zbývá** (👤) nahrát vzorek
+`local/out/m5/360-test-gpano.jpg` na Facebook a do Google Photos.
 
 ## T72 — Formát snapshotu `v1`
 
