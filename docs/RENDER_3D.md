@@ -301,6 +301,16 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   světlo jako scéna: hemisféru, slunce z `look.sun` a environment mapu z oblohy (pozadí zůstává jednobarevné kvůli čitelnosti).
 - Snímky `local/out/m4/t48/`: `*-t47-vs-t48.png`, `snih-ke-slunci.png`.
 
+### Stíny (T49)
+
+- `renderer.shadowMap`: PCF soft, `autoUpdate = false`; po stavbě scény `needsUpdate = true`, mapu nakreslí první (zahřívací)
+  render a pak se jen čte. Otáčení i export ji tedy nepřepočítávají a stíny jsou na všech stěnách exportu stejné.
+- Slunce ve vzdálenosti 80 od oka, ortografická kamera se čtvercem `shadowHalfExtent()` = R + 4 + délka stínu objektu vysokého 6
+  při výšce slunce (strop 20): pro R 24 a 40° ±35, při 4 096 px ~58 texelů na dlaždici. Bias −0,0004, normal bias 0,04.
+- Stíny vrhají a přijímají terén (kopce) a všechny dávky objektů (`BatchedMesh`, `InstancedMesh`, GLB hrdinové). Voda zatím nepřijímá
+  (vlastní shader, T55), sprity jako záloha nevrhají. `look.shadowMapSize` 4 096 (M3 0), `?shadows=0|1024|2048|4096|8192`.
+- Galerie: stejné slunce se stíny, kamera stínu se přizpůsobí obsahu.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

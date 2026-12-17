@@ -43,6 +43,8 @@ export interface LookParams {
   exposure: number;
   /** One parameter for the sun (user decision 2026-12-17: fixed afternoon, a time-of-day slider may come later). */
   sun: SunPosition;
+  /** Shadow map size in px (one map over the whole view, computed once per scene, T49); 0 = no shadows. */
+  shadowMapSize: number;
   surface: LightRig;
   underground: LightRig;
 }
@@ -52,6 +54,7 @@ export const M3_LOOK: LookParams = {
   toneMapping: 'none',
   exposure: 1,
   sun: { azimuth: 225, elevation: 45 },
+  shadowMapSize: 0,
   surface: { hemiSky: '#d8e8ff', hemiGround: '#6a5a3a', hemi: 1.5, sunColor: '#fff4e0', sun: 2.2, horizon: '#b9cde0', zenith: '#3d6fb0', env: 0, clouds: 0 },
   underground: { hemiSky: '#a08060', hemiGround: '#302418', hemi: 1.2, sunColor: '#000000', sun: 0, horizon: '#1a140e', zenith: '#050403', env: 0, clouds: 0 },
 };
@@ -65,6 +68,7 @@ export const DEFAULT_LOOK: LookParams = {
   exposure: 1,
   // afternoon from the south-west (shadows in the game fall to the bottom right), a little lower than M3 for longer shadows
   sun: { azimuth: 225, elevation: 40 },
+  shadowMapSize: 4096,
   // the sky environment map (T48) takes over part of the hemisphere light's fill; env 0.5 + hemi 0.9: ground as bright as the approved T47 look (measured on the reference views), only slightly cooler
   surface: { ...M3_LOOK.surface, hemi: 0.9, env: 0.5, clouds: 0.45 },
   underground: { ...M3_LOOK.underground },
@@ -88,6 +92,7 @@ export function lookFor(toneMapping: ToneMappingName): LookParams {
     toneMapping,
     exposure: p.exposure,
     sun: { ...base.sun },
+    shadowMapSize: base.shadowMapSize,
     surface: { ...base.surface, ...p.surface },
     underground: { ...base.underground, ...p.underground },
   };
@@ -101,6 +106,8 @@ export function lookFromParams(params: URLSearchParams): LookParams {
   if (params.has('exposure') && exposure > 0 && exposure < 10) look.exposure = exposure;
   const sun = params.get('sun')?.split(',').map(Number);
   if (sun?.length === 2 && sun.every(Number.isFinite) && sun[1] > 0 && sun[1] <= 90) look.sun = { azimuth: ((sun[0] % 360) + 360) % 360, elevation: sun[1] };
+  const shadows = Number(params.get('shadows'));
+  if (params.has('shadows') && [0, 1024, 2048, 4096, 8192].includes(shadows)) look.shadowMapSize = shadows;
   const clouds = Number(params.get('clouds'));
   if (params.has('clouds') && clouds >= 0 && clouds <= 1) look.surface.clouds = clouds;
   return look;

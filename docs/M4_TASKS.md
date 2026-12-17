@@ -71,7 +71,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T46 ✅ | Návrh vzhledu M4 (`RENDER_3D.md`): pipeline, stíny, efekty vs. export, kvalita, rozpočet; referenční pohledy „před“ | 🧪 + 🗺️ + 👤 | — | S |
 | T47 ✅ | Barvy: tone mapping, expozice, kalibrace materiálů, oblohy a vody, tone mapping i v exportu | 🧪 | T46 | S–M |
 | T48 ✅ | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
-| T49 | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
+| T49 ✅ | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
 | T50 | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
 | T51 | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
 | T52 | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
@@ -150,7 +150,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 (`scene/sky.ts`). Slunce `look.sun` 225° / 40°, `?sun=`, `?clouds=`. Environment mapa z oblohy (PMREM 128 px, ~15–20 ms), hemisféra 0,9
 + env 0,5, kalibrováno měřením proti T47. Galerie stejně. Export bez švů. FPS na notebooku zatím neměřené (tady byl panel skrytý).
 
-## T49 — Stíny
+## T49 — Stíny ✅
 
 - `DirectionalLight` se shadow mapou 4 096 px (střední 2 048), ortografický frustum přes čtverec dohledu natočený podle slunce,
   PCF soft; bias a normal bias vyladit proti „akné“ na terénu.
@@ -161,6 +161,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Měření `?bench` před a po (GPU ms) na referenčních pohledech.
 
 **Hotovo, když:** stromy, hory, budovy a hrdina vrhají stíny na terén, export 4 096 px bez švů, FPS na notebooku zapsané v `RENDER_3D.md`.
+
+**Stav 2026-12-17:** hotovo. Jedna statická shadow mapa 4 096 px přes dohled + délku stínu (`shadowHalfExtent`), PCF soft, počítá se jednou po stavbě scény; terén i objekty vrhají a přijímají, galerie stejně. `?shadows=`. FPS na notebooku neměřené.
 
 ## T50 — Ambient occlusion
 

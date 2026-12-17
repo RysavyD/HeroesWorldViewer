@@ -17,6 +17,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   NearestFilter,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
   PlaneGeometry,
@@ -132,8 +133,17 @@ const rig = rigFor(look, false);
 scene.add(new HemisphereLight(rig.hemiSky, rig.hemiGround, rig.hemi));
 const sun = new DirectionalLight(sunColorAt(rig, look.sun), rig.sun);
 const [sx, sy, sz] = sunDirection(look.sun);
+const sunDir = new Vector3(sx, sy, sz);
 sun.position.set(sx * 20, sy * 20, sz * 20);
-scene.add(sun);
+scene.add(sun, sun.target);
+if (look.shadowMapSize > 0) {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+}
 if (rig.env > 0) {
   const envScene = new Scene();
   const skyMat = skyMaterial({
@@ -163,8 +173,34 @@ function resize(): void {
 }
 new ResizeObserver(resize).observe(canvas.parentElement!);
 
+/** Shadows as in the scene (T49): new content casts and receives, the sun's shadow camera fits around it. */
+function prepareShadows(): void {
+  if (content.userData.shadows) return;
+  content.userData.shadows = true;
+  content.traverse((o) => {
+    if ((o as Mesh).isMesh && !((o as Mesh).material as MeshBasicMaterial).isMeshBasicMaterial) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  const box = new Box3().setFromObject(content);
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new Vector3());
+  const r = Math.max(box.getSize(new Vector3()).length() / 2, 1);
+  sun.position.copy(c).addScaledVector(sunDir, r * 3);
+  sun.target.position.copy(c);
+  sun.target.updateMatrixWorld();
+  const cam = sun.shadow.camera;
+  cam.left = cam.bottom = -r;
+  cam.right = cam.top = r;
+  cam.near = 0.1;
+  cam.far = r * 6;
+  cam.updateProjectionMatrix();
+}
+
 function frameLoop(): void {
   controls.update();
+  prepareShadows();
   renderer.render(scene, camera);
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;

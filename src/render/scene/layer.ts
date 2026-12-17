@@ -46,6 +46,8 @@ export interface LayerContext {
   rig: LightRig;
   /** Where the sun is (T48). */
   sun: SunPosition;
+  /** Shadow map size in px, 0 = no shadows (T49). */
+  shadowMapSize: number;
 }
 
 export interface BuiltLayer {

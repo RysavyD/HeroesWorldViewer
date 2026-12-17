@@ -32,12 +32,45 @@ export const lightsLayer: Layer = async (ctx) => {
     const sun = new THREE.DirectionalLight(sunColorAt(rig, ctx.sun), rig.sun);
     // from `look.sun` (default afternoon from the south-west: shadows in the game fall to the bottom right)
     const [sx, sy, sz] = sunDirection(ctx.sun);
-    sun.position.set(ctx.cx + sx * 20, sy * 20, ctx.cz + sz * 20);
-    sun.target.position.set(ctx.cx, 0, ctx.cz);
+    const h = ctx.heightAt(ctx.cx, ctx.cz);
+    sun.position.set(ctx.cx + sx * SHADOW_DISTANCE, h + sy * SHADOW_DISTANCE, ctx.cz + sz * SHADOW_DISTANCE);
+    sun.target.position.set(ctx.cx, h, ctx.cz);
+    if (ctx.shadowMapSize > 0) {
+      // one orthographic shadow map over the view circle plus the shadow length of the tallest objects (T49)
+      sun.castShadow = true;
+      const half = shadowHalfExtent(ctx.opts.radius, ctx.sun.elevation);
+      const cam = sun.shadow.camera;
+      cam.left = -half;
+      cam.right = half;
+      cam.top = half;
+      cam.bottom = -half;
+      cam.near = 1;
+      cam.far = SHADOW_DISTANCE * 2;
+      cam.updateProjectionMatrix();
+      sun.shadow.mapSize.set(ctx.shadowMapSize, ctx.shadowMapSize);
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.04;
+      sun.shadow.radius = 2;
+    }
     group.add(sun, sun.target);
+    return { object: group, dispose: () => sun.dispose() };
   }
   return { object: group, dispose: () => {} };
 };
+
+/** Distance of the sun light from the viewer (the shadow camera looks from there). */
+export const SHADOW_DISTANCE = 80;
+/** Tallest objects (towns, volcanoes) are ~6 units high. */
+const TALLEST = 6;
+
+/**
+ * Half side of the square the shadow map covers: everything built (view radius + 4 tiles, docs/RENDER_3D.md) plus the
+ * shadow of the tallest object at the sun's elevation, so objects outside the view still cast into it.
+ */
+export function shadowHalfExtent(radius: number, elevationDeg: number): number {
+  const shadow = TALLEST / Math.tan((Math.max(elevationDeg, 10) * Math.PI) / 180);
+  return Math.round(radius) + 4 + Math.min(shadow, 20);
+}
 
 /**
  * Relief with the procedural terrain material (T32): smooth transitions between terrains, roads, wet river banks.
@@ -61,6 +94,9 @@ export const terrainLayer: Layer = async (ctx) => {
   const mat = d.add(terrainMaterial({ tiles, mask, rect }));
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(rect.x0 + size / 2, 0, rect.y0 + size / 2);
+  // hills cast shadows too; everything lands on the terrain (T49)
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
   return { object: mesh, dispose: () => d.dispose() };
 };
 
@@ -273,7 +309,11 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     });
   }
   // one multi-draw per material instead of one draw per (model, part) — T43
-  for (const mesh of buildBatchedMeshes(batches.values())) group.add(d.add(mesh));
+  for (const mesh of buildBatchedMeshes(batches.values())) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(d.add(mesh));
+  }
 
   return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders, billboardy: billboards } };
 };

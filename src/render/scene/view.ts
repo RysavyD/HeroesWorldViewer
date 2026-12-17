@@ -64,6 +64,10 @@ export class PanoramaView {
     // ≤ 1,5 as in the performance budget (docs/RENDER_3D.md): on 2× screens the fill rate would double for little gain
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // one shadow map over the whole view, rendered once per scene: the camera only turns (T49, docs/RENDER_3D.md)
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     container.appendChild(this.renderer.domElement);
     this.camera = new THREE.PerspectiveCamera(75, 1, 0.05, 2000);
     this.scene.add(this.root);
@@ -303,6 +307,7 @@ export class PanoramaView {
       heightAt: heightfield ? (x, z) => heightfield.heightAt(x, z) : () => 0,
       rig: rigFor(this.lookFor3d(opts), viewpoint.z === 1),
       sun: this.lookFor3d(opts).sun,
+      shadowMapSize: this.lookFor3d(opts).shadowMapSize,
     };
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];
@@ -354,6 +359,7 @@ export class PanoramaView {
 
     this.layers = built;
     for (const l of built) this.root.add(l.object);
+    this.renderer.shadowMap.needsUpdate = true; // drawn by the first render below, then kept
     this.applyRotation();
     // compile every shader and upload every texture and buffer now, also those behind the viewer — otherwise the first
     // turn stalls on them (T43 measured a 1.6 s hitch): compile, then draw once in each of four directions
