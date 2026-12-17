@@ -152,6 +152,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T49:** stíny: jedna statická shadow mapa 4 096 px přes dohled (PCF soft, kreslí se jednou po stavbě scény), terén a objekty vrhají i přijímají, galerie taky; `?shadows=`.
 - 2026-12-17 — **T50:** zapečené AO: atribut `occlusion` v modelech (země, spodky korun) a v terénu (kontaktní stín pod objekty, dutiny), bez nákladů za běhu.
 - 2026-12-17 — **T51:** terén v2 v shaderu: prolínání podle výšky, drsnost, mikroreliéf, makro variace, skála na strmých svazích; galerie má pohled Terény. Čeká na schválení v galerii.
+- 2026-12-17 — **T52:** materiály v2 — bump a drsnost z textury, translucence listí, karty listí na korunách listnáčů; čeká na schválení v galerii.
 
 ## Další kroky
 

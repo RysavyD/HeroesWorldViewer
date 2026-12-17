@@ -5,7 +5,7 @@
  * Shapes follow the game sprites: dense rounded crowns of mixed autumn colours (AVLAUTR*), dark tiered spruces
  * with snow patches (AVLSNTR*). Proportions: height from the catalogue (≈ 0.8 × sprite height / 32).
  */
-import { ConeGeometry, CylinderGeometry, type BufferGeometry } from 'three';
+import { BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Vector3 } from 'three';
 import { fitToFootprint, lumpyBlob, merge, parts, splitBySlope, T, waveNoise } from './geom.ts';
 import type { Rng } from './rng.ts';
 import type { MaterialKey, ModelContext, ModelGenerator, ModelParts } from './types.ts';
@@ -63,6 +63,67 @@ function branch(a: [number, number, number], b: [number, number, number], r: num
 }
 
 
+/** Leaf cards per crown at high detail (T52): 2 triangles each, within the tree budget (≤ 3000 △). */
+export const LEAF_CARDS = 120;
+
+/** Crown blob material → matching alpha-tested card material. */
+const CARD_OF: Partial<Record<MaterialKey, MaterialKey>> = {
+  leaves: 'leaf-card',
+  'leaves-autumn': 'leaf-card-autumn',
+  'leaves-dead': 'leaf-card-dead',
+};
+
+/**
+ * Leaf cards scattered over the crown blobs' surface (T52): quads roughly tangent to the blob, random spin, normals
+ * radial from the blob centre so they shade like the crown under them. They break up the smooth silhouette.
+ */
+function leafCards(
+  rng: Rng,
+  blobs: { c: [number, number, number]; r: number }[],
+  squash: number,
+  total: number,
+  surface: (d: Vector3, c: [number, number, number]) => number,
+): BufferGeometry {
+  const area = blobs.reduce((a, b) => a + b.r * b.r, 0);
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [];
+  const d = new Vector3(), t1 = new Vector3(), t2 = new Vector3(), up = new Vector3(0, 1, 0), side = new Vector3(1, 0, 0);
+  for (const b of blobs) {
+    const n = Math.round((total * b.r * b.r) / area);
+    for (let i = 0; i < n; i++) {
+      // uniform direction, a bit biased upwards (the lower side is mostly hidden by the blob)
+      const y = rng.range(-0.55, 1);
+      const a = rng.range(0, Math.PI * 2);
+      const rr = Math.sqrt(1 - y * y);
+      d.set(Math.cos(a) * rr, y, Math.sin(a) * rr);
+      const k = b.r * surface(d, b.c) * rng.range(0.92, 1.06); // on the lumpy blob surface
+      const cx = b.c[0] + d.x * k, cy = b.c[1] + d.y * k * squash, cz = b.c[2] + d.z * k;
+      // tangent frame, tilted outwards a little and spun randomly
+      t1.crossVectors(Math.abs(d.y) > 0.9 ? side : up, d).normalize();
+      t2.crossVectors(d, t1).normalize();
+      const spin = rng.range(0, Math.PI * 2);
+      const cs = Math.cos(spin), sn = Math.sin(spin);
+      const ux = t1.x * cs + t2.x * sn, uy = t1.y * cs + t2.y * sn, uz = t1.z * cs + t2.z * sn;
+      const tilt = rng.range(0.2, 0.6); // the card's far edge sticks out of the crown
+      const vx = -t1.x * sn + t2.x * cs + d.x * tilt, vy = -t1.y * sn + t2.y * cs + d.y * tilt, vz = -t1.z * sn + t2.z * cs + d.z * tilt;
+      const s = b.r * rng.range(0.3, 0.45);
+      // corners: base edge (v = 1 in the texture: sprig base) towards the crown, tip outwards
+      const corner = (u: number, v: number) => {
+        const fu = (u - 0.5) * 2 * s, fv = (0.5 - v) * 2 * s;
+        pos.push(cx + ux * fu + vx * fv, cy + uy * fu + vy * fv, cz + uz * fu + vz * fv);
+        nor.push(d.x, d.y, d.z);
+        uv.push(u, v);
+      };
+      corner(0, 1); corner(1, 1); corner(1, 0);
+      corner(0, 1); corner(1, 0); corner(0, 0);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+  return g;
+}
+
 function crownTree(style: CrownStyle, leaves: (rng: Rng, ctx: ModelContext) => MaterialKey) {
   return (p: TreeParams, rng: Rng, ctx: ModelContext): ModelParts => {
     const H = p.height;
@@ -78,7 +139,11 @@ function crownTree(style: CrownStyle, leaves: (rng: Rng, ctx: ModelContext) => M
     const noise = waveNoise(rng.fork('crown'), 5, [2, 5]);
     const fine = waveNoise(rng.fork('clumps'), 6, [7, 13]);
     const n = ctx.detail === 'high' ? style.blobs.high[0] + rng.int(style.blobs.high[1] - style.blobs.high[0] + 1) : style.blobs.low;
+    // the same radius as `lumpyBlob`, so cards sit on the crown surface
+    const blobRadius = (d: Vector3, c: [number, number, number]) =>
+      1 + 0.22 * noise(d.x + c[0] * 3, d.y + c[1] * 3, d.z + c[2] * 3) + 0.12 * fine(d.x + c[0], d.y + c[1], d.z + c[2]);
     const blobs: BufferGeometry[] = [];
+    const spheres: { c: [number, number, number]; r: number }[] = [];
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rng.range(-0.4, 0.4);
       const d = i === 0 ? 0 : crownR * style.spread * rng.range(0.6, 1);
@@ -87,6 +152,7 @@ function crownTree(style: CrownStyle, leaves: (rng: Rng, ctx: ModelContext) => M
       const y = i === 0 ? cy : rng.range(trunkTop + r * style.squash * 0.9, H - r * style.squash * 0.8);
       const c: [number, number, number] = [lean[0] + Math.sin(a) * d, y, lean[1] + Math.cos(a) * d];
       blobs.push(lumpyBlob(noise, fine, ctx.detail === 'high' ? 2 : 1, c, r, style.squash));
+      spheres.push({ c, r });
       if (ctx.detail === 'high' && i > 0 && i < 4) {
         wood.push(branch([lean[0] * 0.8, trunkTop + (cy - trunkTop) * 0.4, lean[1] * 0.8], [c[0] * 0.8, c[1] - r * 0.3, c[2] * 0.8], r0 * 0.5));
       }
@@ -96,7 +162,12 @@ function crownTree(style: CrownStyle, leaves: (rng: Rng, ctx: ModelContext) => M
     if (ctx.terrain === T.snow) {
       const { flat, steep } = splitBySlope(crown, 0.55);
       list.push([steep, leaves(rng, ctx)], [flat, 'snow']);
-    } else list.push([crown, leaves(rng, ctx)]);
+    } else {
+      const mat = leaves(rng, ctx);
+      list.push([crown, mat]);
+      const card = CARD_OF[mat];
+      if (card && ctx.detail === 'high') list.push([leafCards(rng.fork('cards'), spheres, style.squash, LEAF_CARDS, blobRadius), card]);
+    }
     return fitToFootprint(parts(list), p.w, p.h, H);
   };
 }

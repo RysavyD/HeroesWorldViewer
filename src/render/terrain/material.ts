@@ -14,6 +14,7 @@ import { makeCanvas } from '../assets.ts';
 import type { TileRect } from './heightmap.ts';
 import { networkSegments } from './network.ts';
 import { withOcclusion } from '../models/ao.ts';
+import { BUMP_GLSL } from '../models/shading.ts';
 
 /** Pixels per tile of the road/river mask. */
 export const MASK_PX = 16;
@@ -229,16 +230,7 @@ vec3 hwvAlbedo(vec2 p, out vec3 glowColor) {
   return hwvLin(c);
 }
 
-// screen-space bump from the surface height (three.js perturbNormalArb, Mikkelsen 2010)
-vec3 hwvBump(vec3 surfPos, vec3 surfNorm, float h, float scale) {
-  vec2 dHdxy = vec2(dFdx(h), dFdy(h)) * scale;
-  vec3 vSigmaX = normalize(dFdx(surfPos)); vec3 vSigmaY = normalize(dFdy(surfPos));
-  vec3 vN = surfNorm;
-  vec3 R1 = cross(vSigmaY, vN); vec3 R2 = cross(vN, vSigmaX);
-  float fDet = dot(vSigmaX, R1) * (gl_FrontFacing ? 1.0 : -1.0);
-  vec3 vGrad = sign(fDet) * (dHdxy.x * R1 + dHdxy.y * R2);
-  return normalize(abs(fDet) * surfNorm - vGrad);
-}
+${BUMP_GLSL}
 `;
 
 export interface TerrainMaterialInput {

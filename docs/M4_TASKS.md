@@ -74,7 +74,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T49 ✅ | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
 | T50 ✅ | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
 | T51 ✅ | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
-| T52 | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
+| T52 ✅ | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
 | T53 | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
 | T54 | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
 | T55 | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
@@ -189,7 +189,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** hotovo v kódu, **čeká na schválení v galerii (👤)**: `/gallery.html?mode=terrains`. Procedurálně v shaderu (výška povrchu, drsnost, mikroreliéf, prolínání podle výšky, makro variace, skála na strmých svazích), bez pole textur; CC0 zatím není potřeba.
 
-## T52 — Materiály a modely první sady v2
+## T52 — Materiály a modely první sady v2 ✅
 
 - Knihovna materiálů (T34) dostane normal a roughness mapy (kůra, kámen, dřevo, omítka, tašky, kov), listí s translucencí
   (prosvítání proti slunci) a alpha-tested karty listů/jehličí místo hladkých koulí korun (`trees.ts`, `vegetation.ts`).
@@ -198,6 +198,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Zapečené AO (T50) a stíny se tu potkají — kontrola v galerii s novým osvětlením.
 
 **Hotovo, když:** upravené modely jsou znovu schválené v galerii (stav v `ASSETS.md`), draw cally a △ v rozpočtu.
+
+**Stav 2026-12-17:** materiály dostaly mikroreliéf a proměnnou drsnost z triplanární textury (`BUMP` v `materials.ts`, `hwvBump` sdílený s terénem v `models/shading.ts`), listí translucenci proti slunci, koruny listnáčů 120 alpha-tested karet listí ve vysokém detailu (rozpočet △ drží). Viz `RENDER_3D.md`, „Materiály a modely v2 (T52)“. **Čeká na schválení v galerii** (`/gallery.html?g=tree.broadleaf`, budovy, skály) — pak doplnit stav v `ASSETS.md`.
 
 ## T53 — Rozptýlená vegetace a drobnosti
 

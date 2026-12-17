@@ -243,3 +243,49 @@ export function generateTexture(kind: TextureKind, size = 256): TextureData {
   }
   return { size, data };
 }
+
+/**
+ * Alpha-tested leaf card (T52): a sprig of ~10 pointed leaves on a transparent background, neutral light grey
+ * (the material tints it per season). Not tileable — UV mapped onto crown cards, so it is not a `TextureKind`.
+ * Transparent texels carry the mean leaf colour so mipmaps do not darken the edges.
+ */
+export function generateLeafCard(size = 128): TextureData {
+  const data = new Uint8Array(size * size * 4);
+  const lum = new Float32Array(size * size).fill(-1);
+  const leaves = 11;
+  for (let i = 0; i < leaves; i++) {
+    // leaves fan out from the sprig base (bottom centre) towards the edges
+    const a = -Math.PI / 2 + (i / (leaves - 1) - 0.5) * 2.6 + (hash(i, 1, 71) - 0.5) * 0.3;
+    const start = 0.12 + 0.3 * hash(i, 2, 71);
+    const len = 0.34 + 0.12 * hash(i, 3, 71);
+    const wid = len * (0.32 + 0.08 * hash(i, 4, 71));
+    const bx = 0.5 + Math.cos(a) * start * 0.9, by = 0.95 + Math.sin(a) * start * 1.4;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    const base = 0.72 + 0.28 * hash(i, 5, 71);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const px = (x + 0.5) / size - bx, py = (y + 0.5) / size - by;
+        const t = (px * dx + py * dy) / len; // along the leaf 0..1
+        if (t <= 0 || t >= 1) continue;
+        const s = (-px * dy + py * dx) / wid; // across, −1..1 at the widest point
+        const half = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.9) * 0.5;
+        if (Math.abs(s) > half) continue;
+        const vein = Math.abs(s) < 0.04 ? 0.82 : 1;
+        const shade = base * (0.82 + 0.18 * (1 - t)) * vein * (0.94 + 0.12 * (s > 0 ? 1 : 0));
+        lum[y * size + x] = shade;
+      }
+    }
+  }
+  let sum = 0, n = 0;
+  for (const l of lum) if (l >= 0) (sum += l), n++;
+  const mean = n ? sum / n : 0.8;
+  for (let i = 0; i < size * size; i++) {
+    const l = lum[i] >= 0 ? lum[i] : mean;
+    const o = i * 4;
+    data[o] = Math.round(clamp01(l * 0.96) * 255);
+    data[o + 1] = Math.round(clamp01(l) * 255);
+    data[o + 2] = Math.round(clamp01(l * 0.9) * 255);
+    data[o + 3] = lum[i] >= 0 ? 255 : 0;
+  }
+  return { size, data };
+}

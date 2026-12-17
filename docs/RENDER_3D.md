@@ -335,6 +335,21 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   sníh a tráva drží jen na plochách, břehy koryt jsou skalnaté místo šedého pásu.
 - Galerie: pohled **Terény** (`/gallery.html?mode=terrains`) — deset pásů terénů s přechody, kopce, cesta a řeka.
 
+### Materiály a modely v2 (T52)
+
+- **Mikroreliéf bez map:** světlost triplanární textury slouží jako výšková mapa pro bump v prostoru obrazovky
+  (`hwvBump`, sdílený s terénem v `models/shading.ts`). Síla podle materiálu v `BUMP` (`materials.ts`): kůra 1,6, kámen 1,
+  tašky 1,1, dřevo 0,9 … drahokamy, krystal a jednobarevné materiály 0 (bez patche). Slábne se vzdáleností 8–24 dlaždic.
+  Drsnost se mění s texturou (`roughness × mix(1,15; 0,85; světlost)`): spáry drsnější, vystouplá místa hladší.
+  Normal mapy jako textury nejsou potřeba — žádné UV ani tangenty, generátory se nemění.
+- **Karty listí:** koruny listnáčů (`tree.broadleaf`, `tree.swamp`) mají ve vysokém detailu 120 alpha-tested karet
+  (`leaf-card*`, textura `generateLeafCard` — větvička z ~11 listů, šedá, tónovaná průměrnou barvou textury koruny).
+  Karty leží na povrchu hrudkovitých koulí, normály radiální (stínují se jako koruna), stíny vrhají podle alfy.
+  Nízký detail je bez karet. Rozpočet stromu (≤ 3 000 △) drží: koule ~2 300 △ + karty 240 △.
+- **Translucence:** listí, jehličí, řasy, květy a karty prosvítají proti slunci (`injectTranslucency`): lalok
+  `pow(max(dot(pohled, slunce), 0), 4)` plus slabé světlo na odvrácené straně, síla `rig.sun × 0,35`. Směr a barvu slunce
+  nastavuje vrstva světel (`setFoliageSun`), v podzemí je vypnutá.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

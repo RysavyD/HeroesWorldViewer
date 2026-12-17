@@ -102,3 +102,69 @@ describe('terrain material v2 (T51)', () => {
     expect(shader.vertexShader).toContain('attribute float occlusion');
   });
 });
+
+import { BUMP, MATERIALS, createMaterial, isTranslucent } from '../src/render/models/materials.ts';
+import { generateLeafCard } from '../src/render/models/textures.ts';
+import { broadleaf, conifer, LEAF_CARDS } from '../src/render/models/trees.ts';
+import { createRng, hashString } from '../src/render/models/rng.ts';
+const makeRng = (s: string) => createRng(hashString(s));
+import { TRIANGLE_BUDGET } from '../src/render/models/types.ts';
+
+const compile = (m: THREE.Material) => {
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader } as never as THREE.WebGLProgramParametersWithUniforms;
+  m.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+  return shader;
+};
+const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+
+describe('materials and models v2 (T52)', () => {
+  it('textured materials get micro relief and roughness from the texture; gems stay smooth', () => {
+    for (const key of Object.keys(BUMP)) expect(MATERIALS[key as keyof typeof MATERIALS], key).toBeDefined();
+    const bark = compile(createMaterial('bark'));
+    expect(bark.fragmentShader).toContain('hwvBump(-vViewPosition, normal, hwvLum');
+    expect(bark.fragmentShader).toContain('float roughnessFactor = clamp(roughness * mix(');
+    expect(bark.fragmentShader).toContain('float hwvLum = 0.5;');
+    expect(bark.fragmentShader).toContain('hwvAo');
+    expect(BUMP['gem-red']).toBeUndefined();
+    expect(createMaterial('gem-red').customProgramCacheKey()).not.toBe(createMaterial('bark').customProgramCacheKey());
+  });
+
+  it('foliage lets the sun through; stone does not', () => {
+    expect(isTranslucent('leaves')).toBe(true);
+    expect(isTranslucent('leaf-card')).toBe(true);
+    expect(isTranslucent('stone')).toBe(false);
+    expect(compile(createMaterial('leaves')).fragmentShader).toContain('hwvTranslucency');
+    expect(compile(createMaterial('stone')).fragmentShader).not.toContain('hwvTranslucency');
+  });
+
+  it('leaf card texture: leaves opaque, background transparent with the leaf colour (no dark mip fringes)', () => {
+    const { size, data } = generateLeafCard(64);
+    let opaque = 0, clear = 0;
+    for (let i = 0; i < size * size; i++) {
+      if (data[i * 4 + 3] === 255) opaque++;
+      else if (data[i * 4 + 3] === 0) clear++;
+      expect(data[i * 4 + 1]).toBeGreaterThan(100);
+    }
+    expect(opaque / (size * size)).toBeGreaterThan(0.2);
+    expect(clear / (size * size)).toBeGreaterThan(0.2);
+    const m = createMaterial('leaf-card');
+    expect(m.alphaTest).toBe(0.5);
+    expect(m.map).toBeTruthy();
+    expect(m.side).toBe(THREE.DoubleSide);
+  });
+
+  it('broadleaf crowns carry UV-mapped leaf cards at high detail only, within the tree budget', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const hi = broadleaf.build(broadleaf.defaults, makeRng(`t52-${seed}`), { detail: 'high' });
+      const cards = hi.parts.filter((p) => p.material.startsWith('leaf-card'));
+      expect(cards).toHaveLength(1);
+      expect(cards[0].geometry.getAttribute('uv')).toBeTruthy();
+      expect(tris(cards[0].geometry)).toBeGreaterThan(LEAF_CARDS * 2 * 0.8);
+      expect(hi.parts.reduce((a, p) => a + tris(p.geometry), 0)).toBeLessThanOrEqual(TRIANGLE_BUDGET.tree.high);
+      const lo = broadleaf.build(broadleaf.defaults, makeRng(`t52-${seed}`), { detail: 'low' });
+      expect(lo.parts.some((p) => p.material.startsWith('leaf-card'))).toBe(false);
+    }
+    const pine = conifer.build(conifer.defaults, makeRng('t52'), { detail: 'high' });
+    expect(pine.parts.some((p) => p.material.startsWith('leaf-card'))).toBe(false);
+  });
+});

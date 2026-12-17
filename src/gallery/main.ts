@@ -47,6 +47,7 @@ import { buildHeightfield } from '../render/terrain/heightmap.ts';
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../render/terrain/material.ts';
 import { terrainOcclusion } from '../render/terrain/occlusion.ts';
 import { Terrain, blockMasks, type MapObject, type Tile, type World } from '../model/world.ts';
+import { setFoliageSun, TRANSLUCENCY } from '../render/models/shading.ts';
 import { TONE_MAPPINGS, lookFromParams, rigFor, sunColorAt, sunDirection } from '../render/scene/look.ts';
 import { parseAssetStatus } from './status.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
@@ -142,6 +143,7 @@ const [sx, sy, sz] = sunDirection(look.sun);
 const sunDir = new Vector3(sx, sy, sz);
 sun.position.set(sx * 20, sy * 20, sz * 20);
 scene.add(sun, sun.target);
+setFoliageSun(sunDir, sun.color, rig.sun * TRANSLUCENCY);
 if (look.shadowMapSize > 0) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;

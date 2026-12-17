@@ -23,16 +23,20 @@ import { groundPlaneLayer, objectSpriteBillboard, otherHeroes, uprightObjects } 
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/material.ts';
 import { waterGeometry, waterMaterial } from '../terrain/water.ts';
 import { terrainOcclusion } from '../terrain/occlusion.ts';
+import { setFoliageSun, TRANSLUCENCY } from '../models/shading.ts';
 
 /** Sun and sky light (docs/RENDER_3D.md, "Světlo"): no shadows in M3; underground only a dim warm fill. */
 export const lightsLayer: Layer = async (ctx) => {
   const group = new THREE.Group();
   const rig = ctx.rig;
   group.add(new THREE.HemisphereLight(rig.hemiSky, rig.hemiGround, rig.hemi));
+  setFoliageSun(new THREE.Vector3(0, 1, 0), new THREE.Color(1, 1, 1), 0);
   if (ctx.viewpoint.z !== 1 && rig.sun > 0) {
     const sun = new THREE.DirectionalLight(sunColorAt(rig, ctx.sun), rig.sun);
     // from `look.sun` (default afternoon from the south-west: shadows in the game fall to the bottom right)
     const [sx, sy, sz] = sunDirection(ctx.sun);
+    // leaves let the sun through (T52)
+    setFoliageSun(new THREE.Vector3(sx, sy, sz), sun.color, rig.sun * TRANSLUCENCY);
     const h = ctx.heightAt(ctx.cx, ctx.cz);
     sun.position.set(ctx.cx + sx * SHADOW_DISTANCE, h + sy * SHADOW_DISTANCE, ctx.cz + sz * SHADOW_DISTANCE);
     sun.target.position.set(ctx.cx, h, ctx.cz);

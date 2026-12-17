@@ -37,6 +37,10 @@ interface MaterialDef {
   /** Multiply the texture by `color` (neutral textures shared by several colours, e.g. gems). */
   tinted?: boolean;
   doubleSide?: boolean;
+  /** Foliage: lets the sun shine through when looking towards it (T52). */
+  translucent?: boolean;
+  /** Alpha-tested leaf card (UV mapped `generateLeafCard`), tinted by the mean colour of this texture kind. */
+  card?: TextureKind;
 }
 
 export const MATERIALS: Record<MaterialKey, MaterialDef> = {
@@ -51,6 +55,10 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   'leaves-dead': { color: '#7a6a45', roughness: 1, texture: 'leaves-dead', scale: 2.2 },
   'leaves-autumn': { color: '#c07a2a', roughness: 0.9, texture: 'leaves-autumn', scale: 2.2 },
   'needles-snow': { color: '#8aa090', roughness: 0.9, texture: 'needles-snow', scale: 1.5 },
+  // T52 leaf cards on broadleaf crowns (high detail): same colours as the crown textures
+  'leaf-card': { color: '#3f7a2c', roughness: 0.85, card: 'leaves', doubleSide: true, translucent: true },
+  'leaf-card-autumn': { color: '#c07a2a', roughness: 0.85, card: 'leaves-autumn', doubleSide: true, translucent: true },
+  'leaf-card-dead': { color: '#7a6a45', roughness: 0.95, card: 'leaves-dead', doubleSide: true, translucent: true },
   snow: { color: '#eef3f8', roughness: 0.8, texture: 'snow', scale: 0.8 },
   moss: { color: '#4e7a2e', roughness: 1, texture: 'moss', scale: 1 },
   wood: { color: '#8a6440', roughness: 0.9, texture: 'wood', scale: 1 },
@@ -95,6 +103,21 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
 
 export const MATERIAL_KEYS = Object.keys(MATERIALS) as MaterialKey[];
 
+/**
+ * Micro relief strength per material (T52): the triplanar texture's luminance acts as a height map for a
+ * screen-space bump (bark furrows, stone grain, roof tiles). Missing = 0 (smooth: gems, crystal, metal-like flats).
+ */
+export const BUMP: Partial<Record<MaterialKey, number>> = {
+  stone: 1, 'stone-dark': 1, 'stone-rust': 1, 'sand-stone': 1, 'lava-rock': 1.2, bark: 1.6, wood: 0.9, plaster: 0.6,
+  'roof-tiles': 1.1, metal: 0.3, gold: 0.25, moss: 0.9, snow: 0.35, leaves: 0.8, needles: 0.8, 'leaves-dead': 0.8,
+  'leaves-autumn': 0.8, 'needles-snow': 0.6, soil: 0.9, sulfur: 0.6, mushroom: 0.3, petals: 0.3, skin: 0.2, hide: 0.45,
+  'hide-light': 0.45, 'hide-dark': 0.45, bone: 0.3, cloth: 0.5, cactus: 0.5, sand: 0.5, lava: 0.6,
+};
+
+/** Translucent foliage materials (T52) besides the leaf cards. */
+const FOLIAGE = new Set<MaterialKey>(['leaves', 'needles', 'leaves-dead', 'leaves-autumn', 'needles-snow', 'kelp', 'petals']);
+export const isTranslucent = (key: MaterialKey) => FOLIAGE.has(key) || !!MATERIALS[key].translucent;
+
 const textures = new Map<TextureKind, DataTexture>();
 
 /** Shared GPU texture of a kind (generated on first request, ~10–20 ms at 256 px). */
@@ -116,17 +139,18 @@ export function textureOf(kind: TextureKind): DataTexture {
 }
 
 /** Triplanar sampling of `hwvMap` in object space, replacing the UV-based map chunk. */
-function applyTriplanar(m: MeshStandardMaterial, tex: DataTexture, scale: number): void {
+function applyTriplanar(m: MeshStandardMaterial, tex: DataTexture, scale: number, bump: number): void {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.hwvMap = { value: tex };
     shader.uniforms.hwvTexScale = { value: scale };
+    shader.uniforms.hwvBumpScale = { value: bump * BUMP_SCALE };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 hwvObjPos;\nvarying vec3 hwvObjNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nhwvObjPos = transformed;\nhwvObjNormal = objectNormal;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 hwvObjPos;\nvarying vec3 hwvObjNormal;\nuniform sampler2D hwvMap;\nuniform float hwvTexScale;',
+        `#include <common>\nvarying vec3 hwvObjPos;\nvarying vec3 hwvObjNormal;\nuniform sampler2D hwvMap;\nuniform float hwvTexScale;\nuniform float hwvBumpScale;\n${BUMP_GLSL}`,
       )
       .replace(
         '#include <map_fragment>',
@@ -137,14 +161,64 @@ function applyTriplanar(m: MeshStandardMaterial, tex: DataTexture, scale: number
           vec4 tx = texture2D(hwvMap, vec2(p.z, -p.y));
           vec4 ty = texture2D(hwvMap, p.xz);
           vec4 tz = texture2D(hwvMap, vec2(p.x, -p.y));
-          diffuseColor *= tx * w.x + ty * w.y + tz * w.z;
+          vec4 tc = tx * w.x + ty * w.y + tz * w.z;
+          diffuseColor *= tc;
+          hwvLum = dot(tc.rgb, vec3(0.3, 0.55, 0.15));
         }`,
-      );
+      )
+      // texture luminance: darker grooves are rougher, light raised parts a little smoother
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness * mix(1.15, 0.85, hwvLum), 0.04, 1.0);')
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nif (hwvBumpScale > 0.0) normal = hwvBump(-vViewPosition, normal, hwvLum, hwvBumpScale * (1.0 - smoothstep(8.0, 24.0, length(vViewPosition))));',
+      )
+      .replace('void main() {', 'void main() {\n  float hwvLum = 0.5;');
   };
-  m.customProgramCacheKey = () => 'hwv-triplanar';
+  m.customProgramCacheKey = () => (bump > 0 ? 'hwv-triplanar-b' : 'hwv-triplanar');
 }
 
 import { withOcclusion } from './ao.ts';
+import { BUMP_GLSL, injectTranslucency } from './shading.ts';
+import { generateLeafCard } from './textures.ts';
+
+/** Bump strength per unit of `BUMP` (luminance is the height; derivatives are per pixel). */
+export const BUMP_SCALE = 0.35;
+
+let leafCard: DataTexture | undefined;
+/** Shared alpha leaf card texture (T52). */
+export function leafCardTexture(): DataTexture {
+  if (!leafCard) {
+    const { size, data } = generateLeafCard();
+    leafCard = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
+    leafCard.colorSpace = SRGBColorSpace;
+    leafCard.magFilter = LinearFilter;
+    leafCard.minFilter = LinearMipmapLinearFilter;
+    leafCard.generateMipmaps = true;
+    leafCard.needsUpdate = true;
+  }
+  return leafCard;
+}
+
+/** Mean sRGB colour of a texture kind, so cards match the crown blobs they sit on. */
+function meanColor(kind: TextureKind): Color {
+  const d = textureOf(kind).image.data as Uint8Array;
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) (r += d[i]), (g += d[i + 1]), (b += d[i + 2]);
+  const n = (d.length / 4) * 255;
+  // the card texture is light grey (~0.8): brighten so the product matches the crown
+  return new Color().setRGB(Math.min(1, (r / n) * 1.2), Math.min(1, (g / n) * 1.2), Math.min(1, (b / n) * 1.2), SRGBColorSpace);
+}
+
+/** Chains an extra shader patch onto a material (keeps earlier patches and extends the cache key). */
+function chain(m: MeshStandardMaterial, key: string, patch: (s: Parameters<Material['onBeforeCompile']>[0]) => void): void {
+  const prev = m.onBeforeCompile.bind(m);
+  const prevKey = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    prev(shader, renderer);
+    patch(shader);
+  };
+  m.customProgramCacheKey = () => `${prevKey()}|${key}`;
+}
 
 export class MaterialLibrary {
   private materials = new Map<string, Material>();
@@ -180,7 +254,13 @@ export function createMaterial(key: MaterialKey, tint?: string): MeshStandardMat
     m.emissive = new Color(d.emissive);
     m.emissiveIntensity = d.emissiveIntensity ?? 0.6;
   }
-  if (d.texture) applyTriplanar(m, textureOf(d.texture), d.scale ?? 1);
+  if (d.texture) applyTriplanar(m, textureOf(d.texture), d.scale ?? 1, BUMP[key] ?? 0);
+  if (d.card) {
+    m.map = leafCardTexture();
+    m.alphaTest = 0.5;
+    if (!tint) m.color = meanColor(d.card);
+  }
+  if (isTranslucent(key)) chain(m, 'hwv-leaf', injectTranslucency);
   // baked ambient occlusion from the geometry's `occlusion` attribute (T50); none = unoccluded
   return withOcclusion(m);
 }
