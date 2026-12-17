@@ -355,7 +355,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
         modelled++;
       } else if (gen) {
         const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
-        const params = pieceParams(entry, p, o.template.objSubclass);
+        const params = pieceParams(entry, p, o.template.objSubclass, o.town);
         // terrain under the piece picks variants (snowy pines, sandstone rocks…)
         const mctx = { detail, terrain: tileAt(ctx.world, Math.floor(p.x), Math.floor(p.z), o.z)?.terrain };
         const v = variantIndex(p.variant);

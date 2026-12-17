@@ -174,6 +174,26 @@ takovou šablonu posune zpět (`shiftedMonster`), aby seděl sprite ze SoD. 82 p
 
 **Gzip HotA savů `h1a`–`h5`:** chybný CRC32 v patičce (ISIZE sedí). Řeší `maybeGunzip` (raw deflate bez kontroly).
 
+## Ověřeno 2026-12-17 — budovy měst (T63)
+
+V záznamu města jsou za sebou dvě pole budov `u64` v pořadí budov hry (VCMI `BuildingID`, stejné v paměti hry):
+**postavené** a **postavené včetně odvozených nižších úrovní** (cech mágů 3 ⇒ 1 a 2, radnice ⇒ obecní dům). Čte se to druhé.
+
+| Hra | Kde | Ověřeno |
+|---|---|---|
+| SoD / HD Edition | +0xC4 a +0xCC (záznam 0x1A1 B) | save-1, p1a–p5, 2× kampaň: 124 měst |
+| HotA | 0x59 B za koncem jména (`u16` délka na +0x46, text od +0x48) | save-2, h1a–h5: 340 měst |
+
+Bity, které model města potřebuje: 0–4 cech mágů 1–5, 7 pevnost, 8 citadela, 9 hrad, 10 obecní dům (je vždy), 11 radnice,
+12 městská radnice, 13 kapitol, 30+ obydlí. Frakce je na +4.
+
+Ověření bez rozdílových savů: na všech 464 městech z 21 savů projde kontrola „postavené ⊆ odvozené, obecní dům je, nic nad
+obydlími“ (bit 23 bývá jen v postavených — dvě města hradu v kampani, význam neznámý, kontrola ho toleruje),
+a neutrální města, na která nikdo nesáhl, mají stejné budovy jako v `.h3m`. Například Věž [89, 82] ve Vikingovi má v mapě
+i v savu hrad, kapitol a cech mágů 5; v Zakopaném pokladu má peklo [22, 45] cech 3, radnici a žádnou pevnost. Mapa je ve
+starším stavu, save-2 je o několik týdnů dál (barbar Oslo [86, 34] má hrad i kapitol). Když první pole na očekávaném místě
+neprojde kontrolou, `readSaveTown` hledá první vyhovující dvojici v záznamu (`h3save.ts`, `TOWN_RECORD`).
+
 ## Ověřeno vs. hypotéza (uzavření M2, 2026-12-16)
 
 Vše, co `src/formats/h3save.ts` čte, je ověřené na skutečných savech (21 savů: HD Edition, HotA, 2× kampaň; lokální test
@@ -186,6 +206,7 @@ Vše, co `src/formats/h3save.ts` čte, je ověřené na skutečných savech (21 
 | hrdinové (SoD 0x429 B, HotA 0x488 B) | ověřeno | screeny save-1, save-2; kampaň od opravy jména s tečkou |
 | hráči, hráč na tahu, datum, suroviny | ověřeno | screeny p5, h5, save-1, save-2 |
 | vlastníci dolů, majáků, obydlí, měst | ověřeno | p4a→p4b, h4a→h4b, počty měst |
+| budovy měst (opevnění, kapitol, cech mágů) | ověřeno | 464 měst ve 21 savech, shoda neutrálních měst s `.h3m` |
 | bajt +0x0E hráče = 3 → člověk | **hypotéza** | v každém savu jeden člověk; hotseat neověřen |
 | Complete = HD Edition (SoD) | **předpoklad** | rozhodnuto 2026-12-15, save z Complete nemáme |
 

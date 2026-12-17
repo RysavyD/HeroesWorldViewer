@@ -23,6 +23,8 @@ export type TextureKind =
   | 'wood'
   | 'plaster'
   | 'roof-tiles'
+  | 'shingles'
+  | 'ashlar'
   | 'metal'
   | 'gold'
   | 'crystal'
@@ -34,7 +36,7 @@ export type TextureKind =
 
 export const TEXTURE_KINDS: readonly TextureKind[] = [
   'stone', 'stone-dark', 'stone-rust', 'sand-stone', 'lava-rock', 'bark', 'leaves', 'needles', 'leaves-dead', 'leaves-autumn', 'needles-snow', 'snow', 'moss',
-  'wood', 'plaster', 'roof-tiles', 'metal', 'gold', 'crystal', 'facets', 'sulfur', 'petals', 'mushroom', 'soil',
+  'wood', 'plaster', 'roof-tiles', 'shingles', 'ashlar', 'metal', 'gold', 'crystal', 'facets', 'sulfur', 'petals', 'mushroom', 'soil',
 ];
 
 export interface TextureData {
@@ -188,6 +190,25 @@ const PATTERNS: Record<TextureKind, (u: number, v: number) => Rgb> = {
     const edge = Math.min(Math.abs(fu - 0.5) * 2, 1);
     const shade = 0.65 + 0.35 * (1 - fv) * (1 - edge * edge * 0.6);
     return mul(mix(hex('#8a3a26'), hex('#b05a3a'), pnoise(u * 6, v * rows, 6, rows, 22 + row)), shade);
+  },
+  // T63 towns: neutral (light grey) roof shingles and block masonry, tinted per faction by the material
+  shingles: (u, v) => {
+    const rows = 10;
+    const row = Math.floor(v * rows);
+    const fu = (u * 7 + (row % 2) * 0.5) % 1;
+    const fv = (v * rows) % 1;
+    const gap = Math.abs(fu - 0.5) > 0.46 ? 0.6 : 1;
+    const shade = (0.7 + 0.3 * (1 - fv)) * gap;
+    return mul(mix(hex('#b8b8b8'), hex('#e0e0e0'), pnoise(u * 7, v * rows, 7, rows, 46 + row)), shade);
+  },
+  ashlar: (u, v) => {
+    const rows = 6;
+    const row = Math.floor(v * rows);
+    const fu = (u * 4 + (row % 2) * 0.5) % 1;
+    const fv = (v * rows) % 1;
+    const joint = Math.min(Math.abs(fu - 0.5), Math.abs(fv - 0.5)) > 0.46 ? 0.7 : 1;
+    const block = pnoise(Math.floor(u * 4 + (row % 2) * 0.5) + 0.5, row + 0.5, 4, rows, 47);
+    return mul(mix(hex('#c4c4c4'), hex('#e8e8e8'), 0.6 * block + 0.4 * fbm(u, v, 6, 6, 48)), joint);
   },
   metal: (u, v) => {
     const brush = pnoise(u * 4, v * 128, 4, 128, 23);

@@ -488,6 +488,29 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   zbývající třídy bez modelu mají každá ≤ 0,1 %: doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11, labutí
   jezírko 14, tržiště 99, hraniční stráž 9.
 
+### Města podle frakce (T63)
+
+- **Data:** `MapObject.town = { faction, fort, capitol, mageGuild }` z `.h3m` (`readTown`, bity budov ve vlastním pořadí mapy
+  → `h3mBuildings`) i ze savu (`readSaveTown`, dvě pole `u64` v záznamu města; `SAVEGAME_FORMAT.md`). Náhodné město v mapě
+  nemá frakci (`kind: -1`, vybere ji seed), v savu už je určené. Starý save bez budov dává pevnost.
+- **Katalog:** `townParam` předá generátoru `kind`, `fort`, `capitol`, `guild` (`pieceParams`, `layers3d.ts`).
+- **Generátor** `building.town` ve vlastním chunku `towns.ts` (kategorie `town`, rozpočet 30 000 / 6 000 △, 4,5 kB gzip):
+  - styl frakce = materiály zdí, střech a domů + tvar věží (kulaté / hranaté / dřevěné strážní), druh střechy (kužel,
+    kopule, jehla, jehlan, krystal, stan) a hradby (kámen s cimbuřím, kostěné hroty, palisáda na valu);
+  - opevnění: vesnice bez hradeb (radnice a věžička ve stylu frakce), pevnost = hradby, nárožní a branné věže,
+    citadela = vyšší hradby, věže v půli bočních zdí a věžičky donjonu, hrad = ještě věže na zadní zdi a vyšší donjon;
+  - kapitol nahradí donjon vlastní dominantou frakce (kamenná věž s břidlicovou jehlou, kopule se stromem, mramorová
+    štíhlá věž se zlatou kopulí, stupňovitý jehlan s ohněm, gotický shluk jehel, zikkurat s obeliskem a krystalem, velký
+    sál pod koženou kopulí s totemem, dřevěná věž na kamenné podnoži s doškovou střechou); obyčejné věže končí do 0,8 výšky;
+  - cech mágů = věž s jedním bubnem na každou úroveň vedle donjonu;
+  - nové materiály: neutrální textury `shingles` a `ashlar` barvené podle frakce (`roof-slate`, `roof-green`,
+    `roof-thatch`, `roof-dark`, `marble`, `ashlar-warm`, `ashlar-dark`, `ashlar-red`, `mud`).
+- **Průchod:** brána nad vstupem jako u ostatních budov, test paprskem pro 8 frakcí × 4 úrovně.
+- **Galerie:** záložka „Města“ (`/gallery.html?mode=towns`) — frakce v řádcích, sloupce vesnice / pevnost / citadela /
+  hrad / hrad + kapitol; detail s výběrem frakce a opevnění, srovnání se sprity `AVCcast0`, `AVCcasx0`, `AVCcasz0` atd.
+- **Ve scéně:** Ivorova bašta [8, 68] v save-1 (pohled `at=6,71,0&yaw=0`), neutrální Věž s kapitolem [89, 82]
+  ve Vikingovi (`at=87,86,0&yaw=0`).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

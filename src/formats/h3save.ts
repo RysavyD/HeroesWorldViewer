@@ -1,7 +1,7 @@
 import { BinReader, decodeText } from './binreader.ts';
-import type { GameDate, Hero, MapObject, ObjectTemplate, PlayerInfo, Tile, World } from '../model/world.ts';
+import type { GameDate, Hero, MapObject, ObjectTemplate, PlayerInfo, Tile, TownInfo, World } from '../model/world.ts';
 import { OBJ } from '../model/h3objects.ts';
-import { PLAYER_NAMES, templateTiles } from '../model/world.ts';
+import { PLAYER_NAMES, templateTiles, townFromBuildings } from '../model/world.ts';
 
 /**
  * Heroes III savegame (.GM1, .GM2-8, .CGM) reader — EXPERIMENTAL / HEURISTIC.
@@ -354,6 +354,8 @@ export interface OwnedArray {
   /** Indexes into the objects passed in, in record order. */
   objects: number[];
   owners: number[];
+  /** Start offset of each record. */
+  starts: number[];
 }
 
 /** Anchor and entrance tiles of an object (where an owned-array record may point). */
@@ -378,6 +380,7 @@ export function findOwnedArray(data: Uint8Array, objects: MapObject[], spec: Own
     recordSize,
     objects: idx,
     owners: starts.map((s) => data[s + spec.ownerAt]),
+    starts,
   });
 
   if (spec.indexAt !== undefined) {
@@ -420,6 +423,46 @@ export function findOwnedArray(data: Uint8Array, objects: MapObject[], spec: Own
     }
   }
   return undefined;
+}
+
+/**
+ * Town record (T63, verified 2026-12-17 on save-1, save-2, p1a, h1a — 55 towns, docs/SAVEGAME_FORMAT.md):
+ * +4 faction, then two u64 building bitfields in the game's order (`townFromBuildings`): built, and built with
+ * the implied lower levels. SoD at +0xC4; HotA 0x59 B after the name (u16 length at +0x46, text at +0x48).
+ */
+export const TOWN_RECORD = { faction: 4, sodBuildings: 0xc4, hotaNameLength: 0x46, hotaAfterName: 0x59 };
+
+/**
+ * Built ⊆ effective (except bit 23, seen only in the built field of two campaign towns, meaning unknown), the village hall
+ * present, nothing above the dwellings.
+ */
+function buildingsOk(data: Uint8Array, p: number): boolean {
+  if (p < 0 || p + 16 > data.length) return false;
+  const v = new DataView(data.buffer, data.byteOffset);
+  const built = v.getBigUint64(p, true), all = v.getBigUint64(p + 8, true);
+  return built !== 0n && (built & ~all & ~(1n << 23n)) === 0n && ((all >> 10n) & 1n) === 1n && all < 1n << 44n;
+}
+
+export function readSaveTown(data: Uint8Array, start: number, end: number, game: HeroLayout['game']): TownInfo | undefined {
+  let p = start + TOWN_RECORD.sodBuildings;
+  if (game === 'HotA') {
+    const len = data[start + TOWN_RECORD.hotaNameLength] | (data[start + TOWN_RECORD.hotaNameLength + 1] << 8);
+    p = start + TOWN_RECORD.hotaNameLength + 2 + len + TOWN_RECORD.hotaAfterName;
+  }
+  if (!buildingsOk(data, p)) {
+    // unknown variant: the first plausible pair inside the record
+    p = -1;
+    for (let q = start + 0x40; q + 16 <= Math.min(end, start + MAX_RECORD); q++) {
+      if (buildingsOk(data, q)) {
+        p = q;
+        break;
+      }
+    }
+    if (p < 0) return undefined;
+  }
+  const faction = data[start + TOWN_RECORD.faction];
+  const all = new DataView(data.buffer, data.byteOffset).getBigUint64(p + 8, true);
+  return townFromBuildings(all, faction < 8 ? faction : undefined);
 }
 
 /** Player record size: SoD / HD Edition 0x8F B, HotA 0x95 B (verified 2026-12-16, docs/SAVEGAME_FORMAT.md). */
@@ -672,6 +715,18 @@ export function parseH3Save(data: Uint8Array): { world: World; scan: SaveScanRes
       }
       scan.owned[spec.kind] = arr.offset;
       arr.objects.forEach((oi, k) => (objects[oi].owner = arr.owners[k]));
+      if (spec.kind === 'town') {
+        const ends = [...arr.starts.slice(1), heroArr?.offset ?? data.length];
+        let read = 0;
+        arr.objects.forEach((oi, k) => {
+          const town = readSaveTown(data, arr.starts[k], ends[k], scan.heroLayout ?? (arr.recordSize ? 'SoD' : 'HotA'));
+          if (town) {
+            objects[oi].town = town;
+            read++;
+          }
+        });
+        if (read < arr.objects.length) notes.push(`Budovy měst přečteny u ${read} z ${arr.objects.length}.`);
+      }
       found.push(`${label} ${count} (s vlastníkem ${arr.owners.filter((o) => o !== 0xff).length})`);
     }
     if (found.length) notes.push(`Vlastníci objektů ze savu: ${found.join(', ')}.`);

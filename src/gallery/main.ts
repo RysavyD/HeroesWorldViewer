@@ -4,6 +4,7 @@
  * A human approves models here; the verdict is written to docs/ASSETS.md (read-only for this page).
  */
 import { PARAM_CHOICES } from './choices.ts';
+import { FACTIONS } from '../render/models/towns.ts';
 import {
   Box3,
   BoxGeometry,
@@ -52,7 +53,7 @@ import { TONE_MAPPINGS, lookFromParams, rigFor, sunColorAt, sunDirection } from 
 import { parseAssetStatus } from './status.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
-type Mode = 'grid' | 'detail' | 'materials' | 'terrains';
+type Mode = 'grid' | 'detail' | 'materials' | 'terrains' | 'towns';
 type AnyGenerator = ModelGenerator<Record<string, number>>;
 
 /** Reference DEFs from the game per generator (most frequent templates on the reference maps). */
@@ -77,7 +78,8 @@ const REFERENCE_DEFS: Record<string, string[]> = {
   'resource.campfire': ['adcfra', 'AVXcfsn0'],
   'building.mine': ['AVMgorf0', 'AVMsawd0', 'AVMalch0', 'AVMordr0', 'AVMcrdr0', 'AVMgems0', 'AVMsulf0'],
   'building.dwelling': ['AVGgobl0', 'AVGorcg0', 'AVGfire0'],
-  'building.town': ['AVCdung0', 'AVCrand0'],
+  // towns by faction (T63): fort, castle (x) and capitol (z) sprites
+  'building.town': ['AVCcast0', 'AVCcasx0', 'AVCcasz0', 'AVCramp0', 'AVCramx0', 'AVCtowr0', 'AVCinft0', 'AvCinfx0', 'AVCnecr0', 'AVCnecx0', 'AVCdung0', 'AVCdunx0', 'AVCstro0', 'AVCstrx0', 'AVCftrt0', 'Avcftrx0', 'AVCrand0'],
   'creature.hero': ['AH00_', 'AH01_'],
   'feature.crater': ['AVLct1l0', 'avlc10l0', 'AVLctds0'],
   'feature.lava-flow': ['AVLlav30', 'AVLlav20'],
@@ -532,6 +534,34 @@ function showTerrains(): void {
   frameObject(content, 0.55, new Vector3(0, 0.8, 1));
 }
 
+/**
+ * Towns (T63): the 8 factions in rows, columns village / fort / citadel / castle / castle with the capitol and mage guild 5 —
+ * for approving the faction styles side by side. A click on a town opens it in the detail view.
+ */
+function showTowns(): void {
+  clearContent();
+  const gen = generators.find((g) => g.id === 'building.town');
+  if (!gen) return;
+  const cols: [number, number, number, string][] = [[0, 0, 1, 'vesnice'], [1, 0, 2, 'pevnost'], [2, 0, 3, 'citadela'], [3, 0, 4, 'hrad'], [3, 1, 5, 'hrad + kapitol']];
+  const m = gen.meta(gen.defaults);
+  const sx = m.footprint.w + 1.2, sz = m.footprint.h + 1.6;
+  FACTIONS.forEach((name, kind) => {
+    cols.forEach(([fort, capitol, guild], c) => {
+      const p = { ...gen.defaults, kind, fort, capitol, guild };
+      const { model } = build(gen, p, 0, context());
+      const g = modelGroup(model);
+      g.position.set(c * sx, 0, kind * sz);
+      content.add(g);
+      const plate = groundPlate(m.footprint.w, m.footprint.h, +terrainSelect.value);
+      plate.position.copy(g.position);
+      content.add(plate);
+    });
+    addLabel(name, new Vector3(-m.footprint.w / 2 - 1.2, 0, kind * sz));
+  });
+  cols.forEach(([, , , label], c) => addLabel(label, new Vector3(c * sx, 0, -m.footprint.h / 2 - 0.9)));
+  frameObject(content, 0.75, new Vector3(0, 0.9, 1));
+}
+
 function render(): void {
   $('detailPanel').hidden = mode !== 'detail';
   $('spritePanel').hidden = mode !== 'detail';
@@ -539,6 +569,7 @@ function render(): void {
   if (mode === 'grid') showGrid();
   else if (mode === 'materials') showMaterials();
   else if (mode === 'terrains') showTerrains();
+  else if (mode === 'towns') showTowns();
   else {
     void showDetail(true);
   }
@@ -681,7 +712,7 @@ async function start(): Promise<void> {
   const initial = generators.find((g) => g.id === q.get('g'));
   renderList();
   if (initial) selectGenerator(initial, Math.trunc(+(q.get('seed') ?? 0)), q);
-  else if (q.get('mode') === 'materials' || q.get('mode') === 'terrains') {
+  else if (q.get('mode') === 'materials' || q.get('mode') === 'terrains' || q.get('mode') === 'towns') {
     mode = q.get('mode') as Mode;
     render();
   } else render();

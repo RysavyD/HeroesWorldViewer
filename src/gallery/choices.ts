@@ -3,6 +3,11 @@
  * (creature id, mine type, resource type, hero class). Values missing from a list can still come from the URL.
  */
 export const PARAM_CHOICES: Record<string, Record<string, [number, string][]>> = {
+  'building.town': {
+    kind: [[-1, 'náhodné (ze seedu)'], [0, 'hrad'], [1, 'bašta'], [2, 'věž'], [3, 'peklo'], [4, 'nekropole'], [5, 'kobka'], [6, 'pevnost'], [7, 'tvrz']],
+    fort: [[0, 'vesnice'], [1, 'pevnost'], [2, 'citadela'], [3, 'hrad']],
+    capitol: [[0, 'ne'], [1, 'ano']],
+  },
   'creature.monster': {
     creature: [
       [-1, 'náhodná (ze seedu)'],

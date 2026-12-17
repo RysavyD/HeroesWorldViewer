@@ -108,6 +108,14 @@ Mapy zkopírované do `local/maps/gog` (GOG HotA, `…\Maps`, 228 souborů) a `l
 - Pořadí kreslení terén → řeka → cesta (posunutá o půl dlaždice dolů) → ploché objekty odpovídá hře.
 - Index 0 v DEF řek a cest je průhledný (opraveno v T5), dřív azurový okraj.
 
+## Budovy měst (T63, 2026-12-17)
+
+`readTown` (VCMI `CMapLoaderH3M`): po formaci `bool` vlastní budovy → 6 B postavené + 6 B zakázané, jinak `u8` „má pevnost“.
+Bity jsou ve **vlastním pořadí mapy** (VCMI `buildings5.json`, homm3tools): 0 radnice, 1 městská radnice, 2 kapitol,
+3 pevnost, 4 citadela, 5 hrad, 6 hostinec, 7 kovárna, 8 tržiště, 9 sklad, 11–15 cech mágů 1–5, 16 loděnice, 17 grál.
+`h3mBuildings` je převádí do pořadí hry (jako v savu). Ověřeno shodou s budovami v savech (viz `SAVEGAME_FORMAT.md`).
+Na mapách HD Edition (`local/maps/hd`): 346 měst; bez pevnosti 112, pevnost 217, citadela 6, hrad 11; kapitol 7; 138 náhodných měst bez frakce.
+
 ## Pozice hrdiny
 
 V `.h3m` je u hrdiny uložené `x + 1` (parser odečítá 1). V savu je `x` přímo dlaždice, na které hrdina

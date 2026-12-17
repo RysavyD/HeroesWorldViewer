@@ -102,6 +102,25 @@ export function buildSodMap(opts: {
   return w.build();
 }
 
+/**
+ * Body of a SoD town object (T63): owner, then either custom buildings (`built` = bit indexes in the map's order,
+ * VCMI `buildings5.json`: 0 town hall, 1 city hall, 2 capitol, 3 fort, 4 citadel, 5 castle, 11–15 mage guild 1–5)
+ * or the plain "has fort" flag.
+ */
+export function sodTownBody(owner: number, opts: { built?: number[]; fort?: boolean } = {}) {
+  return (w: BinWriter) => {
+    w.u32(0).u8(owner).u8(0).u8(0).u8(0); // id, owner, no name, no garrison, formation
+    if (opts.built) {
+      const bits = new Array(6).fill(0);
+      for (const b of opts.built) bits[b >> 3] |= 1 << (b & 7);
+      w.u8(1).bytes(bits).zeros(6); // built, forbidden
+    } else w.u8(0).u8(opts.fort ? 1 : 0);
+    w.zeros(9).zeros(9); // obligatory and possible spells
+    w.u32(0); // events
+    w.u8(0xff).zeros(3); // alignment, junk
+  };
+}
+
 /** Body of a SoD hero object with a custom name and nothing else set. */
 export function sodHeroBody(name: string, owner: number, type: number) {
   return (w: BinWriter) => {
@@ -312,17 +331,33 @@ export function saveMineRecords(game: 'SoD' | 'HotA', mines: { x: number; y: num
   return w.build();
 }
 
-/** Town array record: index, owner, 2 B, faction, x, y, z (entrance), then the rest; HotA adds a u16-prefixed name. */
-export function saveTownRecords(game: 'SoD' | 'HotA', towns: { x: number; y: number; z: number; owner?: number; faction?: number; name?: string }[]): Uint8Array {
+/**
+ * Town array record: index, owner, 2 B, faction, x, y, z (entrance), then the rest; HotA adds a u16-prefixed name at
+ * +0x46. Buildings (T63): two u64 in the game's order (built, built with implied levels), SoD at +0xC4, HotA 0x59 B
+ * after the name. Default: village hall, fort, first dwelling.
+ */
+export function saveTownRecords(game: 'SoD' | 'HotA', towns: { x: number; y: number; z: number; owner?: number; faction?: number; name?: string; buildings?: bigint }[]): Uint8Array {
   const w = new BinWriter().u8(towns.length);
+  const u64 = (v: bigint) => {
+    for (let i = 0n; i < 8n; i++) w.u8(Number((v >> (i * 8n)) & 0xffn));
+  };
   towns.forEach((t, i) => {
     const start = w.pos;
+    const buildings = t.buildings ?? (1n << 10n) | (1n << 7n) | (1n << 30n);
     w.u8(i).u8(t.owner ?? 0xff).u8(0).u8(0).u8(t.faction ?? 0).u8(t.x).u8(t.y).u8(t.z);
     w.bytes(new Array(32).fill(0xff));
     if (game === 'HotA') {
       const name = encode1250(t.name ?? 'Town');
-      w.zeros(20).u16(name.length).bytes(name).zeros(0x140);
-    } else w.zeros(0x1a1 - (w.pos - start));
+      w.zeros(0x46 - (w.pos - start)).u16(name.length).bytes(name).zeros(0x59);
+      u64(buildings);
+      u64(buildings);
+      w.zeros(0x120);
+    } else {
+      w.zeros(0xc4 - (w.pos - start));
+      u64(buildings);
+      u64(buildings);
+      w.zeros(0x1a1 - (w.pos - start));
+    }
   });
   return w.build();
 }
@@ -380,6 +415,8 @@ export interface TestSaveObject {
   removed?: boolean;
   /** Mine, lighthouse, dwelling or town: owner written to its array (default 0xFF = nobody). */
   owner?: number;
+  /** Town: building bitfield in the game's order (T63), with the implied levels. */
+  buildings?: bigint;
 }
 
 export interface TestSave {
@@ -492,7 +529,7 @@ export function buildSave(s: TestSave): Uint8Array {
       s.game,
       of([TOWN_CLASS]).map((o) => {
         const [x, y, z] = entranceOf(o, templates[o.template]);
-        return { x, y, z, owner: o.owner, faction: templates[o.template].sub };
+        return { x, y, z, owner: o.owner, faction: templates[o.template].sub, buildings: o.buildings };
       }),
     ),
   );

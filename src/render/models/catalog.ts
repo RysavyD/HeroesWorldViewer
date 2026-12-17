@@ -10,6 +10,7 @@
 import { isFlatClass, isHiddenClass, objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import type { PlacementRule } from './placement.ts';
 import type { ModelCategory } from './types.ts';
+import type { TownInfo } from '../../model/world.ts';
 
 /** Base params of every generator: footprint and height in tiles (from the placed piece). */
 export interface FootprintParams {
@@ -27,13 +28,22 @@ export interface CatalogEntry extends PlacementRule {
   subclassParam?: string;
   /** Buildings: pass the entrance position as param `gate` (local x, tiles; the model keeps a passage there). */
   gateParam?: boolean;
+  /** Towns (T63): pass faction, fortification, capitol and mage guild from `MapObject.town` as `kind`, `fort`, `capitol`, `guild`. */
+  townParam?: boolean;
 }
 
 /** Generator params of one placed piece: its footprint and height, the entry's params, the subclass param. */
-export function pieceParams(entry: CatalogEntry, piece: { w: number; d: number; height: number; gate?: number }, subclass: number): FootprintParams {
+export function pieceParams(entry: CatalogEntry, piece: { w: number; d: number; height: number; gate?: number }, subclass: number, town?: TownInfo): FootprintParams {
   const params: Record<string, number | string> = { w: piece.w, h: piece.d, height: piece.height, ...entry.params };
   if (entry.subclassParam) params[entry.subclassParam] = subclass;
   if (entry.gateParam) params.gate = Math.round((piece.gate ?? 0) * 2) / 2; // half-tile steps keep the cache small
+  if (entry.townParam) {
+    // without data (an old save): a fort, as most towns start
+    params.kind = town?.faction ?? -1;
+    params.fort = town?.fort ?? 1;
+    params.capitol = town?.capitol ? 1 : 0;
+    params.guild = town?.mageGuild ?? 0;
+  }
   return params as unknown as FootprintParams;
 }
 
@@ -59,7 +69,7 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'resource.campfire': 'resource',
   'building.mine': 'building',
   'building.dwelling': 'building',
-  'building.town': 'building',
+  'building.town': 'town',
   'creature.hero': 'creature',
   'creature.monster': 'creature',
   'feature.crater': 'terrain-feature',
@@ -165,8 +175,8 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   216: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
   217: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
   218: e('building.dwelling', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
-  98: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
-  77: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true }),
+  98: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true, townParam: true }),
+  77: e('building.town', 'single', 3.4, { rotation: 'fixed', scale: [1, 1], gateParam: true, townParam: true }),
   // 9. monsters (T41)
   54: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], subclassParam: 'creature' }),
   71: e('creature.monster', 'single', 1.2, { rotation: 'viewer', scale: [0.95, 1.05], params: { creature: -1 } }),

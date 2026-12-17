@@ -6,7 +6,8 @@ import { boulder, mountain, outcrop } from '../src/render/models/rocks.ts';
 import { broadleaf, conifer, swamp } from '../src/render/models/trees.ts';
 import { deadTree, flowers, log, mandrake, mound, mushrooms, shrub, stump } from '../src/render/models/vegetation.ts';
 import { campfire, chest, flotsam, pile, RESOURCE_KINDS } from '../src/render/models/resources.ts';
-import { dwelling, mine, PASSAGE, town, type BuildingParams } from '../src/render/models/buildings.ts';
+import { dwelling, mine, PASSAGE, type BuildingParams } from '../src/render/models/buildings.ts';
+import { town } from '../src/render/models/towns.ts';
 import { creatureLook, hero, monster } from '../src/render/models/creatures.ts';
 import { cactus, crater, dune, kelp, lavaFlow, reef, volcano } from '../src/render/models/features.ts';
 import { TRIANGLE_BUDGET, triangleCount, type ModelGenerator, type ModelParts } from '../src/render/models/types.ts';
@@ -123,7 +124,12 @@ for (const f of [{ w: 2, h: 1, gate: 0.5 }, { w: 2, h: 1, gate: -0.5 }, { w: 3, 
   checkGenerator(dwelling, { ...f, height: 1.7 });
 }
 checkGenerator(town);
-checkGenerator(town, { w: 5, h: 3, height: 3.4, gate: 1 });
+// T63: every faction at every fortification level, with and without the capitol, the mage guild up to 5
+for (let kind = 0; kind < 8; kind++) {
+  for (let fort = 0; fort < 4; fort++) checkGenerator(town, { ...town.defaults, kind, fort, capitol: fort === 3 ? 1 : 0, guild: fort + 1 });
+  checkGenerator(town, { ...town.defaults, kind, fort: 0, capitol: 1, guild: 5, gate: 1 });
+}
+checkGenerator(town, { ...town.defaults, kind: -1, gate: 1 });
 
 /** Möller–Trumbore: does the ray (o, d) hit triangle (a, b, c) within distance tMax? */
 function rayHits(o: number[], d: number[], a: number[], b: number[], c: number[], tMax: number): boolean {
@@ -157,7 +163,7 @@ describe('buildings keep the entrance passable (hero standing on the visitable t
     ['dwelling 2×1 right', dwelling, { w: 2, h: 1, gate: 0.5, height: 1.7 }],
     ['dwelling 2×1 left', dwelling, { w: 2, h: 1, gate: -0.5, height: 1.7 }],
     ['dwelling 2×2', dwelling, { w: 2, h: 2, gate: 0.5, height: 1.7 }],
-    ['town 5×3', town, { w: 5, h: 3, gate: 0, height: 3.4 }],
+    ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((kind) => [0, 1, 2, 3].map((fort): [string, ModelGenerator<any>, BuildingParams & { kind?: number }] => [`town ${kind} fort ${fort}`, town, { w: 5, h: 3, gate: kind % 2 ? 0 : 1, height: 3.4, kind, fort, capitol: fort % 2, guild: 5 } as BuildingParams])),
   ];
   for (const [name, gen, params] of cases) {
     it(name, () => {

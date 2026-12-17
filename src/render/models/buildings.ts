@@ -1,6 +1,6 @@
 /**
- * Generic buildings (T40): mines by type, creature dwellings, towns. No factions or built structures yet —
- * those come with M4 ("castle seen from outside"). Classes 53 (subclass = resource), 17/20/216–218, 98/77.
+ * Generic buildings (T40): mines by type, creature dwellings. Classes 53 (subclass = resource), 17/20/216–218.
+ * Towns by faction live in `towns.ts` (T63) and share the building blocks below.
  *
  * Buildings face south (+Z) like the game sprites. The entrance (visitable tile) is passed as `gate` — its local x
  * in tiles; it always lies in the front row. Every model keeps a passage there (town gate, mine portal, porch):
@@ -358,61 +358,5 @@ export function merlons(x0: number, z0: number, x1: number, z1: number, y: numbe
   }
 }
 
-export const town: ModelGenerator<BuildingParams> = {
-  id: 'building.town',
-  category: 'building',
-  defaults: { w: 5, h: 3, height: 3.4, gate: 0 },
-  meta,
-  build(p, rng, ctx) {
-    const high = ctx.detail === 'high';
-    const out: Part[] = [];
-    const stone: BufferGeometry[] = [];
-    const roofs: BufferGeometry[] = [];
-    const dark: BufferGeometry[] = [];
-    const m = 0.32; // wall inset: towers (r ≈ 0.3) stay inside the footprint
-    const X0 = -p.w / 2 + m, X1 = p.w / 2 - m, Z0 = -p.h / 2 + m, Z1 = p.h / 2 - 0.2;
-    const wallH = p.height * 0.36, t = 0.2;
-    const gx = p.gate;
-    const gHalf = PASSAGE.half + 0.06;
-    // curtain walls; the front one is split by the gate
-    const walls: [number, number, number, number][] = [
-      [X0, Z0, X1, Z0], [X0, Z0, X0, Z1], [X1, Z0, X1, Z1],
-      [X0, Z1, gx - gHalf - 0.2, Z1], [gx + gHalf + 0.2, Z1, X1, Z1],
-    ];
-    for (const [ax, az, bx, bz] of walls) {
-      if (Math.hypot(bx - ax, bz - az) < 0.05) continue;
-      const horizontal = Math.abs(bx - ax) > Math.abs(bz - az);
-      stone.push(horizontal ? box(Math.min(ax, bx), Math.max(ax, bx), 0, wallH, az - t / 2, az + t / 2) : box(ax - t / 2, ax + t / 2, 0, wallH, Math.min(az, bz), Math.max(az, bz)));
-      if (high) merlons(ax, az, bx, bz, wallH, t, stone);
-    }
-    // corner towers and the gatehouse
-    const towerH = p.height * 0.66, roofH = p.height * 0.24;
-    for (const [x, z] of [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]]) tower(x, z, 0.28, towerH * rng.range(0.9, 1), roofH, high, stone, roofs);
-    for (const s of [-1, 1]) tower(gx + s * (gHalf + 0.12), Z1, 0.2, towerH * 0.8, roofH * 0.7, high, stone, roofs);
-    // arch over the gate (above the passage) and the dark gateway behind it
-    stone.push(box(gx - gHalf, gx + gHalf, PASSAGE.height + 0.05, Math.max(wallH + 0.25, PASSAGE.height + 0.4), Z1 - t / 2, Z1 + t / 2));
-    // the keep at the back, houses in the courtyard
-    const keepW = Math.min(1.3, (X1 - X0) * 0.35), keepD = Math.min(0.8, (Z1 - Z0) * 0.4);
-    const kx = rng.range(-0.3, 0.3), kz = Z0 + keepD / 2 + 0.25;
-    const keepH = p.height * 0.68;
-    out.push([box(kx - keepW / 2, kx + keepW / 2, 0, keepH, kz - keepD / 2, kz + keepD / 2), 'plaster']);
-    roofs.push(gableRoof({ x0: kx - keepW / 2, x1: kx + keepW / 2, z0: kz - keepD / 2, z1: kz + keepD / 2 }, keepH, p.height - keepH - 0.05, 0.05));
-    for (const wx of [kx - keepW * 0.25, kx + keepW * 0.25]) dark.push(opening(wx - 0.06, wx + 0.06, keepH * 0.55, keepH * 0.75, kz + keepD / 2 + 0.003));
-    // houses: left and right of the gate lane, away from the passage
-    const lane = gHalf + 0.25;
-    const courtZ0 = kz + keepD / 2 + 0.15, courtZ1 = Z1 - t / 2 - 0.12;
-    for (const s of [-1, 1]) {
-      const xa = s < 0 ? X0 + t / 2 + 0.1 : gx + lane;
-      const xb = s < 0 ? gx - lane : X1 - t / 2 - 0.1;
-      if (xb - xa < 0.35 || courtZ1 - courtZ0 < 0.3) continue;
-      house({ x0: xa, x1: xb, z0: courtZ0, z1: courtZ1 }, wallH * rng.range(0.85, 1.1), 0.3, 'plaster', 'roof-tiles', rng, out, dark);
-    }
-    out.push([merge(stone), 'stone'], [merge(roofs), 'roof-tiles']);
-    out.push(...flag(kx, p.height - 0.05 - 0.55, kz, 0.38, high));
-    if (dark.length) out.push([merge(dark), 'shadow']);
-    return fitToFootprint(parts(out), p.w, p.h, p.height);
-  },
-};
-
 /** All generators of this chunk (registry.ts). */
-export const generators: ModelGenerator<any>[] = [mine, dwelling, town];
+export const generators: ModelGenerator<any>[] = [mine, dwelling];

@@ -56,7 +56,8 @@ function save(game: TestSave['game'], extra: Partial<TestSave> = {}): TestSave {
       { x: 20, y: 9, z: 1, template: 4, owner: 3 },
       { x: 3, y: 30, z: 0, template: 5, owner: 1 },
       { x: 70 % 36, y: 25, z: 0, template: 3, owner: 0 },
-      { x: 28, y: 13, z: 1, template: 6, owner: 3 },
+      // T63: castle, capitol, mage guild 3 (with the implied lower levels)
+      { x: 28, y: 13, z: 1, template: 6, owner: 3, buildings: [0, 1, 2, 7, 8, 9, 10, 11, 12, 13, 30].reduce((a, b) => a | (1n << BigInt(b)), 0n) },
       { x: 23, y: 31, z: 0, template: 7 },
     ],
     heroes: HEROES,
@@ -107,6 +108,12 @@ describe.each(['SoD', 'HotA'] as const)('synthetic %s save', (game) => {
   it('reads owners of mines, lighthouses, dwellings and towns', () => {
     expect(world.objects.map((o) => o.owner)).toEqual([undefined, 0, 0xff, 3, 1, 0, 3, undefined]);
     expect(Object.keys(scan.owned ?? {}).sort()).toEqual(['dwelling', 'mine', 'town']);
+  });
+
+  it('reads faction, fortification, capitol and mage guild of towns (T63)', () => {
+    expect(world.objects[1].town).toEqual({ faction: 1, fort: 1, capitol: false, mageGuild: 0 });
+    expect(world.objects[6].town).toEqual({ faction: 2, fort: 3, capitol: true, mageGuild: 3 });
+    expect(world.objects.filter((o) => o.town)).toHaveLength(2);
   });
 
   it('reads heroes in the matching layout', () => {

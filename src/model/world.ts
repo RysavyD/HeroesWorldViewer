@@ -54,6 +54,32 @@ export interface MapObject {
   template: ObjectTemplate;
   /** Savegame: owner of a mine, lighthouse, dwelling or town (0..7, 255 = nobody). */
   owner?: number;
+  /** Towns (T63): faction and what is built, from the map or the save. */
+  town?: TownInfo;
+}
+
+/** Fortification level: 0 village (no fort), 1 fort, 2 citadel, 3 castle. */
+export type FortLevel = 0 | 1 | 2 | 3;
+
+export interface TownInfo {
+  /** Faction 0..7 (SoD: castle, rampart, tower, inferno, necropolis, dungeon, stronghold, fortress); undefined = random town in a map. */
+  faction?: number;
+  fort: FortLevel;
+  capitol: boolean;
+  /** Mage guild level 0..5. */
+  mageGuild: number;
+}
+
+/**
+ * Town info from a building bitfield in the game's building order (VCMI `BuildingID`, the same in the save):
+ * 0–4 mage guild 1–5, 7 fort, 8 citadel, 9 castle, 13 capitol. Pass the bitfield with implied levels included.
+ */
+export function townFromBuildings(built: bigint, faction: number | undefined): TownInfo {
+  const has = (b: number) => ((built >> BigInt(b)) & 1n) === 1n;
+  let mageGuild = 0;
+  for (let l = 0; l < 5; l++) if (has(l)) mageGuild = l + 1;
+  const fort: FortLevel = has(9) ? 3 : has(8) ? 2 : has(7) ? 1 : 0;
+  return { faction, fort, capitol: has(13), mageGuild };
 }
 
 export interface Hero {

@@ -1,5 +1,5 @@
 import { BinReader } from './binreader.ts';
-import type { Hero, MapObject, ObjectTemplate, PlayerInfo, Tile, World } from '../model/world.ts';
+import { townFromBuildings, type Hero, type MapObject, type ObjectTemplate, type PlayerInfo, type TownInfo, type Tile, type World } from '../model/world.ts';
 import { OBJ } from '../model/h3objects.ts';
 
 /**
@@ -16,6 +16,17 @@ export interface H3mParseOptions {
 }
 
 /** Error from strict parsing, with enough context to find the problem in the file. */
+/**
+ * Map building bits (h3m order, VCMI `buildings5.json` / homm3tools) → the game's building order (`townFromBuildings`).
+ * Only what the town model needs: halls, forts, mage guilds. Higher levels imply the lower ones.
+ */
+const H3M_BUILDING: Record<number, number> = { 0: 11, 1: 12, 2: 13, 3: 7, 4: 8, 5: 9, 6: 5, 11: 0, 12: 1, 13: 2, 14: 3, 15: 4, 16: 6 };
+export function h3mBuildings(bits: bigint): bigint {
+  let out = 1n << 10n; // village hall is always there
+  for (const [h3m, game] of Object.entries(H3M_BUILDING)) if ((bits >> BigInt(h3m)) & 1n) out |= 1n << BigInt(game);
+  return out;
+}
+
 export class H3mParseError extends Error {
   readonly offset: number;
   readonly objectIndex?: number;
@@ -323,9 +334,11 @@ class H3mParser {
       const bodyStart = r.pos;
       try {
         this.bodyOwner = undefined;
+        this.bodyTown = undefined;
         const hero = this.objectBody(template);
         // initial owner of flaggable objects (T57); a save overrides it where it has the object's record
         if (this.bodyOwner !== undefined) obj.owner = this.bodyOwner;
+        if (this.bodyTown) obj.town = this.bodyTown;
         if (hero && template.objClass !== OBJ.PRISON) {
           // Hero sprite anchor is one tile right of the tile the hero stands on.
           heroes.push({ ...hero, x: x - 1, y, z });
@@ -487,15 +500,25 @@ class H3mParser {
   /** Owner read from the last object body (towns, mines, dwellings, shipyards, lighthouses, garrisons). */
   private bodyOwner: number | undefined;
 
-  private town(): void {
+  /** Town info from the last town body (T63). */
+  private bodyTown: TownInfo | undefined;
+
+  private town(faction: number | undefined): void {
     const r = this.r;
     if (this.isAB) r.u32();
     this.bodyOwner = r.u8();
     if (r.bool()) r.str();
     if (r.bool()) this.creatureSet(7);
     r.u8(); // formation
-    if (r.bool()) r.skip(12);
-    else r.u8(); // has fort
+    if (r.bool()) {
+      // custom buildings: 6 B built + 6 B forbidden, bits in the map's own order (h3mBuildings)
+      let built = 0n;
+      for (let i = 0; i < 6; i++) built |= BigInt(r.u8()) << BigInt(i * 8);
+      r.skip(6);
+      this.bodyTown = townFromBuildings(h3mBuildings(built), faction);
+    } else {
+      this.bodyTown = { faction, fort: r.bool() ? 1 : 0, capitol: false, mageGuild: 0 };
+    }
     if (this.isAB) r.skip(9);
     r.skip(9);
     const events = r.u32();
@@ -589,7 +612,7 @@ class H3mParser {
         return;
       case OBJ.RANDOM_TOWN:
       case OBJ.TOWN:
-        this.town();
+        this.town(t.objClass === OBJ.TOWN && t.objSubclass < 8 ? t.objSubclass : undefined);
         return;
       case OBJ.MINE:
       case OBJ.ABANDONED_MINE:

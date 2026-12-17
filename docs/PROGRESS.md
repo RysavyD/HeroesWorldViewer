@@ -163,6 +163,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T60:** artefakty a malé navštěvovatelné objekty (14 generátorů), pokrytí 91,8 → 95,4 %; čeká na galerii.
 - 2026-12-17 — **T61:** navštěvovatelné budovy (19 generátorů, otáčivé lopatky mlýnů a vodních kol), pokrytí 95,4 → 98,2 %; čeká na galerii.
 - 2026-12-17 — **T62:** plochá a terénní: jezera v reliéfu, magické a prokleté pole v terénu, díra a mech, pokrytí 98,6 %; čeká na schválení.
+- 2026-12-17 — **T63:** města podle frakce — budovy z mapy i savu, 8 stylů × 4 opevnění, kapitol, cech mágů; čeká na schválení.
 
 ## Další kroky
 
@@ -173,7 +174,7 @@ v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 Pořadí pro příští session:
 
 1. T49–T62 **schváleny** (2026-12-17). Na notebooku změřit `?bench` po T53 (tráva), T55 (voda v2) a T59 (bloom) — snímky se na tomto PC počítaly ve skrytém panelu.
-2. **T63** (města podle frakce: budovy z `.h3m`, ze savu rozdílovými savy), pak T64–T66 podle `M4_TASKS.md`.
+2. **Schválit T63** v galerii (`/gallery.html?mode=towns`, stav 👀 u `building.town`), pak **T64** (pohled na hrad zvenku), T65, T66.
 3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 98,6 %): doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11,
    labutí jezírko 14, tržiště 99, hraniční stráž 9, oltář 2, oko mágů 27 — kdykoli do `visitables.ts` / `landmarks.ts`.
 4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).

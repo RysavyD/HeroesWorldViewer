@@ -447,3 +447,73 @@ describe('flat and terrain objects (T62)', () => {
     for (const id of ['feature.hole', 'feature.moss']) expect(features.some((g) => g.id === id)).toBe(true);
   });
 });
+
+import { h3mBuildings } from '../src/formats/h3m.ts';
+import { townFromBuildings } from '../src/model/world.ts';
+import { sodTownBody } from './builders.ts';
+import { pieceParams, catalogEntry } from '../src/render/models/catalog.ts';
+import { town as townGen, FACTIONS } from '../src/render/models/towns.ts';
+import { triangleCount } from '../src/render/models/types.ts';
+
+describe('towns by faction (T63)', () => {
+  it('reads faction and buildings of towns from the map (custom buildings or the fort flag)', () => {
+    const map = parseH3m(
+      buildSodMap({
+        size: 36,
+        levels: 1,
+        templates: [{ def: 'AVCcast0.def', cls: 98, sub: 0 }, { def: 'AVCnecr0.def', cls: 98, sub: 4 }, { def: 'AVCrand0.def', cls: 77 }, { def: 'AVCdung0.def', cls: 98, sub: 5 }],
+        objects: [
+          { x: 5, y: 5, z: 0, template: 0, body: sodTownBody(0, { built: [0, 1, 2, 3, 4, 5, 11, 12, 13] }) },
+          { x: 12, y: 5, z: 0, template: 1, body: sodTownBody(255, { fort: true }) },
+          { x: 19, y: 5, z: 0, template: 2, body: sodTownBody(255, { fort: false }) },
+          { x: 26, y: 5, z: 0, template: 3, body: sodTownBody(1, { built: [3, 4, 15] }) },
+        ],
+      }),
+      { strict: true },
+    );
+    expect(map.objects.map((o) => o.town)).toEqual([
+      { faction: 0, fort: 3, capitol: true, mageGuild: 3 },
+      { faction: 4, fort: 1, capitol: false, mageGuild: 0 },
+      { faction: undefined, fort: 0, capitol: false, mageGuild: 0 },
+      { faction: 5, fort: 2, capitol: false, mageGuild: 5 },
+    ]);
+    expect(map.objects.map((o) => o.owner)).toEqual([0, 255, 255, 1]);
+  });
+
+  it('map building bits map to the game order (halls, forts, mage guilds)', () => {
+    const game = h3mBuildings((1n << 2n) | (1n << 5n) | (1n << 13n));
+    expect(townFromBuildings(game, 3)).toEqual({ faction: 3, fort: 3, capitol: true, mageGuild: 3 });
+    expect(townFromBuildings(h3mBuildings(0n), 1)).toEqual({ faction: 1, fort: 0, capitol: false, mageGuild: 0 });
+  });
+
+  it('the catalog passes the town data to the generator (random town without data: a fort)', () => {
+    const entry = catalogEntry(98);
+    const piece = { w: 5, d: 3, height: 3.4, gate: 0 };
+    expect(pieceParams(entry, piece, 4, { faction: 4, fort: 2, capitol: true, mageGuild: 4 })).toMatchObject({ kind: 4, fort: 2, capitol: 1, guild: 4, gate: 0 });
+    expect(pieceParams(catalogEntry(77), piece, 0)).toMatchObject({ kind: -1, fort: 1, capitol: 0, guild: 0 });
+  });
+
+  const top = (m: ReturnType<typeof townGen.build>) => Math.max(...m.parts.map((p) => (p.geometry.computeBoundingBox(), p.geometry.boundingBox!.max.y)));
+  const mats = (m: ReturnType<typeof townGen.build>) => new Set(m.parts.map((p) => p.material));
+  const build = (kind: number, fort: number, capitol = 0, guild = 0) => townGen.build({ ...townGen.defaults, kind, fort, capitol, guild }, createRng(5), { detail: 'high' });
+
+  it('each faction has its own materials', () => {
+    expect(FACTIONS).toHaveLength(8);
+    const sets = FACTIONS.map((_, k) => [...mats(build(k, 2))].sort().join());
+    expect(new Set(sets).size).toBe(8);
+  });
+
+  it('a village has no walls, higher fortification builds more and higher; the capitol dominates', () => {
+    for (let k = 0; k < 8; k++) {
+      const tris = [0, 1, 2, 3].map((f) => triangleCount(build(k, f)));
+      expect(tris[1], `faction ${k}`).toBeGreaterThan(tris[0]);
+      expect(tris[3], `faction ${k}`).toBeGreaterThan(tris[1]);
+      expect(top(build(k, 3, 1)), `faction ${k}`).toBeGreaterThan(top(build(k, 3, 0)) + 0.2);
+      expect(top(build(k, 3, 1))).toBeGreaterThan(3.4 * 0.9);
+    }
+  });
+
+  it('the mage guild grows with its level', () => {
+    expect(triangleCount(build(0, 1, 0, 5))).toBeGreaterThan(triangleCount(build(0, 1, 0, 1)));
+  });
+});

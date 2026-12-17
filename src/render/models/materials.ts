@@ -88,6 +88,16 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   sail: { color: '#e2d8c2', roughness: 0.95, doubleSide: true },
   wheel: { color: '#7a5a3a', roughness: 0.9 },
   portal: { color: '#7ab8ff', roughness: 0.2, emissive: '#3a8aff', emissiveIntensity: 1.6 },
+  // T63 towns: faction roofs and masonry (neutral textures tinted per faction)
+  'roof-slate': { color: '#5a6e96', roughness: 0.7, texture: 'shingles', scale: 1, tinted: true },
+  'roof-green': { color: '#5a8a46', roughness: 0.8, texture: 'shingles', scale: 1, tinted: true },
+  'roof-thatch': { color: '#a08a52', roughness: 1, texture: 'shingles', scale: 2, tinted: true },
+  'roof-dark': { color: '#4a4456', roughness: 0.75, texture: 'shingles', scale: 1, tinted: true },
+  marble: { color: '#eeece6', roughness: 0.5, texture: 'ashlar', scale: 0.8, tinted: true },
+  'ashlar-warm': { color: '#d4c49c', roughness: 0.9, texture: 'ashlar', scale: 0.8, tinted: true },
+  'ashlar-dark': { color: '#6a5a7e', roughness: 0.85, texture: 'ashlar', scale: 0.8, tinted: true },
+  'ashlar-red': { color: '#7a3a2c', roughness: 0.9, texture: 'ashlar', scale: 0.8, tinted: true },
+  mud: { color: '#9a7a52', roughness: 1, texture: 'plaster', scale: 1.5, tinted: true },
   // T41 creatures: neutral grain tinted per material (skin, hides, bone, cloth), scales, wing membranes
   skin: { color: '#d8a47e', roughness: 0.8, texture: 'plaster', scale: 2, tinted: true },
   hide: { color: '#8a5a36', roughness: 0.9, texture: 'plaster', scale: 2.5, tinted: true },
@@ -116,6 +126,8 @@ export const BUMP: Partial<Record<MaterialKey, number>> = {
   'roof-tiles': 1.1, metal: 0.3, gold: 0.25, moss: 0.9, snow: 0.35, leaves: 0.8, needles: 0.8, 'leaves-dead': 0.8,
   'leaves-autumn': 0.8, 'needles-snow': 0.6, soil: 0.9, sulfur: 0.6, mushroom: 0.3, petals: 0.3, skin: 0.2, hide: 0.45,
   'hide-light': 0.45, 'hide-dark': 0.45, bone: 0.3, cloth: 0.5, cactus: 0.5, sand: 0.5, lava: 0.6,
+  'roof-slate': 1.1, 'roof-green': 1.1, 'roof-thatch': 1.2, 'roof-dark': 1.1, marble: 0.6, 'ashlar-warm': 0.9, 'ashlar-dark': 0.9,
+  'ashlar-red': 0.9, mud: 0.7,
 };
 
 /** Translucent foliage materials (T52) besides the leaf cards. */
