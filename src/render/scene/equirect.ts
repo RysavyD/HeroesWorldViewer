@@ -1,0 +1,130 @@
+/**
+ * Equirectangular export (T44): the scene is rendered into six cube faces, one at a time, each into a
+ * multisampled 2D render target (three.js cube targets cannot multisample), and every face is then painted
+ * into its part of the 2:1 image. Each face is rendered with a one-pixel margin so that linear filtering never
+ * reaches the face's border: no seams where faces meet.
+ *
+ * Fog in three.js is planar (depth along the view axis), which differs between neighbouring faces and draws
+ * a seam; `useRadialFog()` switches every material to the distance from the eye instead (also steadier
+ * when the live view turns).
+ */
+import * as THREE from 'three';
+
+export interface CubeFace {
+  /** Direction the face camera looks. */
+  forward: THREE.Vector3;
+  /** Camera up vector (perpendicular to `forward`). */
+  up: THREE.Vector3;
+}
+
+/** +X, −X, +Y, −Y, +Z, −Z — the order `faceIndex` in the shader below returns. */
+export const CUBE_FACES: CubeFace[] = [
+  { forward: new THREE.Vector3(1, 0, 0), up: new THREE.Vector3(0, 1, 0) },
+  { forward: new THREE.Vector3(-1, 0, 0), up: new THREE.Vector3(0, 1, 0) },
+  { forward: new THREE.Vector3(0, 1, 0), up: new THREE.Vector3(0, 0, 1) },
+  { forward: new THREE.Vector3(0, -1, 0), up: new THREE.Vector3(0, 0, -1) },
+  { forward: new THREE.Vector3(0, 0, 1), up: new THREE.Vector3(0, 1, 0) },
+  { forward: new THREE.Vector3(0, 0, -1), up: new THREE.Vector3(0, 1, 0) },
+];
+
+/** Face size for an export `width` px wide: 90° of a face ≈ a quarter of the width (same pixel density). */
+export function faceSize(width: number): number {
+  return Math.min(2048, Math.max(256, Math.round(width / 4)));
+}
+
+/**
+ * Vertical field of view (degrees) of a face camera `size` px wide with a one-pixel margin on each side:
+ * the face's 90° fill the inner `size - 2` pixels.
+ */
+export function faceFov(size: number): number {
+  return (2 * Math.atan(size / (size - 2)) * 180) / Math.PI;
+}
+
+/** Texture coordinate (0–1) of a face-plane coordinate `t` (−1–1 = the face's 90°) on a face `size` px wide. */
+export function faceTexCoord(t: number, size: number): number {
+  return (t * ((size - 2) / size) + 1) / 2;
+}
+
+/** Direction (x, y, z) of an equirect pixel at `u`, `v` (0–1, v up) for heading `yaw` (radians, 0 = north, −Z). */
+export function equirectDir(u: number, v: number, yaw: number): [number, number, number] {
+  const lon = (u - 0.5) * Math.PI * 2 - yaw;
+  const lat = (v - 0.5) * Math.PI;
+  return [Math.cos(lat) * Math.sin(lon), Math.sin(lat), -Math.cos(lat) * Math.cos(lon)];
+}
+
+/** Index into `CUBE_FACES` of the face a direction falls on (the same rule as the shader). */
+export function faceIndex(x: number, y: number, z: number): number {
+  const ax = Math.abs(x);
+  const ay = Math.abs(y);
+  const az = Math.abs(z);
+  if (ax >= ay && ax >= az) return x > 0 ? 0 : 1;
+  if (ay >= az) return y > 0 ? 2 : 3;
+  return z > 0 ? 4 : 5;
+}
+
+/** Paints the pixels of one face; the others are discarded (the target keeps what earlier faces painted). */
+export function equirectFaceMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      face: { value: null as THREE.Texture | null },
+      faceIndex: { value: 0 },
+      forward: { value: new THREE.Vector3() },
+      right: { value: new THREE.Vector3() },
+      up: { value: new THREE.Vector3() },
+      scale: { value: 1 },
+      yaw: { value: 0 },
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D face;
+      uniform int faceIndex;
+      uniform vec3 forward;
+      uniform vec3 right;
+      uniform vec3 up;
+      uniform float scale;
+      uniform float yaw;
+      varying vec2 vUv;
+      int faceOf(vec3 d) {
+        vec3 a = abs(d);
+        if (a.x >= a.y && a.x >= a.z) return d.x > 0.0 ? 0 : 1;
+        if (a.y >= a.z) return d.y > 0.0 ? 2 : 3;
+        return d.z > 0.0 ? 4 : 5;
+      }
+      void main() {
+        float lon = (vUv.x - 0.5) * 6.28318530718 - yaw;
+        float lat = (vUv.y - 0.5) * 3.14159265359;
+        vec3 dir = vec3(cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon));
+        if (faceOf(dir) != faceIndex) discard;
+        float f = dot(dir, forward);
+        vec2 t = vec2(dot(dir, right), dot(dir, up)) / f;
+        vec3 c = texture2D(face, (t * scale + 1.0) * 0.5).rgb;
+        // the faces hold linear colours (half float against banding); encode to sRGB here
+        vec3 srgb = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+        gl_FragColor = vec4(srgb, 1.0);
+      }`,
+  });
+}
+
+let radialFog = false;
+
+/**
+ * Makes three.js fog use the distance from the eye instead of the depth along the view axis. Call before the
+ * first material compiles; every built-in material and our shaders with the `fog_*` includes follow. The distance
+ * is taken per fragment from the interpolated view position: interpolating the distance itself would be wrong on
+ * large triangles (the classic look's ground is one quad, fogged from its far corners).
+ */
+export function useRadialFog(): void {
+  if (radialFog) return;
+  radialFog = true;
+  const chunk = THREE.ShaderChunk;
+  const swap = (name: 'fog_pars_vertex' | 'fog_vertex' | 'fog_pars_fragment' | 'fog_fragment', from: string, to: string) => {
+    if (!chunk[name].includes(from)) throw new Error(`three.js ShaderChunk.${name} changed, radial fog needs updating`);
+    chunk[name] = chunk[name].replace(from, to);
+  };
+  swap('fog_pars_vertex', 'varying float vFogDepth;', 'varying vec3 vFogPosition;');
+  swap('fog_vertex', 'vFogDepth = - mvPosition.z;', 'vFogPosition = mvPosition.xyz;');
+  swap('fog_pars_fragment', 'varying float vFogDepth;', 'varying vec3 vFogPosition;');
+  swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tfloat vFogDepth = length( vFogPosition );');
+}

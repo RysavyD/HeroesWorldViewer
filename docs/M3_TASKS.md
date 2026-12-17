@@ -83,7 +83,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T41 ✅ | Bytosti: hrdina na koni a obecná příšera — 2–3 zkušební modely a rozhodnutí | 🧪 + 👤 | T34, T35 | M |
 | T42 ✅ | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
 | ✅ T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
-| T44 | Export 4096 px ve 3D a funkční přepínač „klasický 2D vzhled“ | 🧪 + 🖼️ | T26 | S |
+| T44 ✅ | Export 4096 px ve 3D a funkční přepínač „klasický 2D vzhled“ | 🧪 + 🖼️ | T26 | S |
 | T45 | Uzavření M3: ověření „Hotovo, když“, `ASSETS.md`, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
 
 Pořadí: **T25** (krátce, rozhodnutí s uživatelem) → paralelně **T26, T27** → paralelně **T28, T29, T31, T34, T35**
@@ -454,7 +454,16 @@ a tabulka pro výsledek v `RENDER_3D.md`, „Měření (T43)“.
 
 **Hotovo, když:** referenční pohled drží ≥ 30 FPS na notebooku a build hlídá rozpočet JS.
 
-## T44 — Export a 2D vzhled
+## ✅ T44 — Export a 2D vzhled
+
+**Stav 2026-12-17:** hotovo. Export (`src/render/scene/equirect.ts`) kreslí šest stěn krychle postupně do jednoho
+2D render targetu s **MSAA 4×** (cube target v three.js vyhlazovat neumí), každou stěnu s okrajem 1 px, aby lineární
+filtrování nesahalo přes hranu, a skládá je do obrázku 2:1. Šev na hranách stěn dělala **mlha**: three.js ji počítá
+z hloubky podél osy pohledu, takže na hraně dvou stěn měla jinou hustotu. Mlha je teď radiální (vzdálenost od oka
+po fragmentech, záplata `ShaderChunk` v `useRadialFog()`), platí i pro živý pohled (při otáčení se už nemění).
+Celý export proběhne v jednom kroku, takže animovaná voda je ve snímku zastavená. Demo svět (headless Chromium,
+softwarové WebGL): 3D 4096 px za 2,9 s (PNG 4,8 MB), 2D 1,6 s, z konzole i tlačítkem v UI. Přepínač vzhledu funguje
+oběma směry včetně URL; volba „Herní textura terénu“ je vidět jen ve 3D s načtenými LOD.
 
 - `exportEquirect(4096)` ve 3D scéně: světla, voda a instanced objekty v cube kameře, žádné švy na hranách krychle,
   animovaná voda zastavená ve snímku.

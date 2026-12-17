@@ -57,6 +57,15 @@ let mode: '360' | 'top' = params.get('view') === 'top' ? 'top' : '360';
 let look: Look = params.get('look') === '3d' ? '3d' : '2d';
 lookSelect.value = look;
 eyeHeight.value = String(EYE_HEIGHT[look]);
+
+/** Game terrain texture and sprite fallback are 3D-only options and need the LOD (user decision 2026-12-16): hidden otherwise. */
+function syncLookOptions(): void {
+  for (const box of [gameTexture, spriteFallback]) {
+    box.disabled = !lod.size || look !== '3d';
+    box.closest('label')!.hidden = box.disabled;
+  }
+}
+syncLookOptions();
 const benchBtn = $<HTMLButtonElement>('benchBtn');
 if (params.has('stats') || params.has('bench')) {
   view.enableStats($('stats'));
@@ -319,8 +328,7 @@ function updateLodStatus(): void {
       warn = true;
     }
   }
-  gameTexture.disabled = !lod.size;
-  spriteFallback.disabled = !lod.size;
+  syncLookOptions();
   const status = $('lodStatus');
   status.textContent = lines.join('\n');
   status.style.color = warn ? '#f0b070' : '';
@@ -392,6 +400,7 @@ lookSelect.addEventListener('change', () => {
   look = lookSelect.value === '3d' ? '3d' : '2d';
   eyeHeight.value = String(EYE_HEIGHT[look]);
   syncLabels();
+  syncLookOptions();
   const url = new URL(location.href);
   if (look === '3d') url.searchParams.set('look', '3d');
   else url.searchParams.delete('look');

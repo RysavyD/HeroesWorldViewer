@@ -4,10 +4,14 @@ import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
+import { CUBE_FACES, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
 import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
 import { SKY, groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
+
+// fog by distance from the eye: the same in every direction, so cube faces of the export meet without a seam (T44)
+useRadialFog();
 
 /** Frames `benchmark()` lets pass before measuring. */
 const WARMUP_FRAMES = 10;
@@ -329,57 +333,72 @@ export class PanoramaView {
     return m;
   }
 
-  /** Renders a full equirectangular 360°×180° image (2:1) centred on the current heading. */
+  /**
+   * Renders a full equirectangular 360°×180° image (2:1) centred on the current heading (T44, `equirect.ts`):
+   * six multisampled cube faces from the eye, painted into the image one by one. Everything is drawn in one go,
+   * so animated water stands still in the picture. From the console: `await hwv.view.exportEquirect(4096)`.
+   */
   async exportEquirect(width = 4096): Promise<Blob> {
-    const faceSize = Math.min(2048, Math.max(256, Math.round(width / 4)));
-    // cube holds linear colours (half float to avoid banding); we encode to sRGB ourselves below
-    const cubeRT = new THREE.WebGLCubeRenderTarget(faceSize, { generateMipmaps: false, type: THREE.HalfFloatType });
-    const cubeCam = new THREE.CubeCamera(0.05, 2000, cubeRT);
-    cubeCam.position.copy(this.camera.position);
-    this.scene.add(cubeCam);
-    cubeCam.update(this.renderer, this.scene);
-    this.scene.remove(cubeCam);
-
-    const W = width;
-    const H = width / 2;
-    const rt = new THREE.WebGLRenderTarget(W, H);
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { cube: { value: cubeRT.texture }, yaw: { value: this.yaw } },
-      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-      fragmentShader: `uniform samplerCube cube; uniform float yaw; varying vec2 vUv;
-        void main(){
-          float lon = (vUv.x - 0.5) * 6.28318530718 - yaw;
-          float lat = (vUv.y - 0.5) * 3.14159265359;
-          vec3 dir = vec3(cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon));
-          vec3 c = textureCube(cube, dir).rgb;
-          vec3 srgb = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
-          gl_FragColor = vec4(srgb, 1.0);
-        }`,
-    });
+    const W = Math.round(width / 2) * 2;
+    const H = W / 2;
+    const maxSize = this.renderer.capabilities.maxTextureSize;
+    if (W > maxSize) throw new Error(`Grafická karta zvládne nejvýš ${maxSize} px na šířku`);
+    const N = faceSize(W);
+    const renderer = this.renderer;
+    const faceRT = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false });
+    const rt = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: false });
+    const faceCam = new THREE.PerspectiveCamera(faceFov(N), 1, this.camera.near, this.camera.far);
+    faceCam.position.copy(this.camera.position);
+    const mat = equirectFaceMaterial();
+    mat.uniforms.face.value = faceRT.texture;
+    mat.uniforms.scale.value = (N - 2) / N;
+    mat.uniforms.yaw.value = this.yaw;
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
-    const s = new THREE.Scene();
-    s.add(quad);
-    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    this.renderer.setRenderTarget(rt);
-    this.renderer.render(s, cam);
-    const pixels = new Uint8Array(W * H * 4);
-    this.renderer.readRenderTargetPixels(rt, 0, 0, W, H, pixels);
-    this.renderer.setRenderTarget(null);
-
-    const out = document.createElement('canvas');
-    out.width = W;
-    out.height = H;
-    const ctx = out.getContext('2d')!;
-    const img = ctx.createImageData(W, H);
-    const row = W * 4;
-    for (let y = 0; y < H; y++) img.data.set(pixels.subarray((H - 1 - y) * row, (H - y) * row), y * row);
-    ctx.putImageData(img, 0, 0);
-
-    cubeRT.dispose();
-    rt.dispose();
-    mat.dispose();
-    quad.geometry.dispose();
-    return new Promise((resolve, reject) => out.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png'));
+    quad.frustumCulled = false;
+    const quadScene = new THREE.Scene();
+    quadScene.add(quad);
+    const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const autoClear = renderer.autoClear;
+    try {
+      renderer.setRenderTarget(rt);
+      renderer.clear();
+      for (let i = 0; i < CUBE_FACES.length; i++) {
+        const { forward, up } = CUBE_FACES[i];
+        faceCam.up.copy(up);
+        faceCam.lookAt(faceCam.position.clone().add(forward));
+        faceCam.updateMatrixWorld();
+        renderer.autoClear = true;
+        renderer.setRenderTarget(faceRT);
+        renderer.render(this.scene, faceCam);
+        mat.uniforms.faceIndex.value = i;
+        mat.uniforms.forward.value.copy(forward);
+        mat.uniforms.right.value.crossVectors(forward, up);
+        mat.uniforms.up.value.copy(up);
+        renderer.autoClear = false;
+        renderer.setRenderTarget(rt);
+        renderer.render(quadScene, quadCam);
+      }
+      const pixels = new Uint8Array(W * H * 4);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, pixels);
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      const ctx = out.getContext('2d')!;
+      const img = ctx.createImageData(W, H);
+      const row = W * 4;
+      for (let y = 0; y < H; y++) img.data.set(pixels.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+      ctx.putImageData(img, 0, 0);
+      return await new Promise((resolve, reject) =>
+        out.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png'),
+      );
+    } finally {
+      renderer.autoClear = autoClear;
+      renderer.setRenderTarget(null);
+      faceRT.dispose();
+      rt.dispose();
+      mat.dispose();
+      quad.geometry.dispose();
+    }
   }
 
   dispose(): void {
