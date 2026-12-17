@@ -4,7 +4,8 @@ import type { Hero, World } from './world.ts';
  * Hero type → hero class → adventure-map sprite (`AH00_` … `AH15_`), facts as in VCMI `config/heroes/*.json`.
  * Classes: 0 Knight, 1 Cleric, 2 Ranger, 3 Druid, 4 Alchemist, 5 Wizard, 6 Demoniac, 7 Heretic,
  * 8 Death Knight, 9 Necromancer, 10 Overlord, 11 Warlock, 12 Barbarian, 13 Battle Mage, 14 Beastmaster,
- * 15 Witch, 16 Planeswalker, 17 Elementalist.
+ * 15 Witch, 16 Planeswalker, 17 Elementalist; HotA 18 Captain, 19 Navigator, 20 Mercenary, 21 Artificer,
+ * 22 Chieftain, 23 Elder.
  */
 
 /** Campaign heroes 144–155 (Sir Mullich … Xeron) have their own class. */
@@ -23,11 +24,25 @@ const SPECIAL_CLASSES: Record<number, number> = {
   155: 6, // Xeron
 };
 
-/** Class of a hero type (0–155), undefined for a random hero (0xff) or an unknown id (HotA adds more). */
+/**
+ * HotA heroes 156–214 (T81): class of each, read from the hero records of a HotA 1.7 save (`save-2`, records carry the
+ * class). 18–19 Cove (captain, navigator), 20–21 Factory (mercenary, artificer), 22–23 Bulwark (chieftain, elder);
+ * 175–178 are HotA campaign heroes with SoD classes.
+ */
+// prettier-ignore
+const HOTA_CLASSES = [
+  18, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, // 156 Corkes … 171 Dargem
+  18, 18, 18, 0, 15, 8, 2, // 172 Bidley, Tark, Elmore, 175 Beatrice, Kinkeria, Ranloo, 178 Giselle
+  20, 20, 20, 20, 20, 20, 20, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 20, 20, // 179 Henrietta … 197 Murdoch
+  22, 22, 22, 22, 22, 22, 22, 22, 23, 23, 23, 23, 23, 23, 23, 23, 23, // 198 Dhuin … 214 Haugir
+];
+
+/** Class of a hero type (0–214), undefined for a random hero (0xff) or an unknown id. */
 export function heroClassOfType(heroType: number | undefined): number | undefined {
   if (heroType === undefined || heroType < 0) return undefined;
   if (heroType < 128) return Math.floor(heroType / 8); // 8 heroes per class, in class order
   if (heroType < 144) return heroType < 136 ? 16 : 17; // Conflux
+  if (heroType >= 156) return HOTA_CLASSES[heroType - 156];
   return SPECIAL_CLASSES[heroType];
 }
 
@@ -40,7 +55,7 @@ export function heroMapDef(heroClass: number | undefined): string {
   return `ah${String(heroClass).padStart(2, '0')}_`;
 }
 
-/** Czech class names as in the Czech HoMM3; HotA classes 18+ are shown by number until verified. */
+/** Czech class names as in the Czech HoMM3; HotA 18–23 are working names until checked in the Czech HotA (T82). */
 export const HERO_CLASS_NAMES = [
   'Rytíř',
   'Klerik',
@@ -60,6 +75,13 @@ export const HERO_CLASS_NAMES = [
   'Čarodějnice',
   'Planeswalker',
   'Elementalista',
+  // HotA: Cove, Factory, Bulwark (VCMI hota mod: captain, navigator, mercenary, artificer, chieftain, elder)
+  'Kapitán',
+  'Navigátor',
+  'Žoldnéř',
+  'Artificer',
+  'Náčelník',
+  'Stařešina',
 ];
 
 export function heroClassName(heroClass: number | undefined): string | undefined {

@@ -58,6 +58,6 @@ describe('hero selection (T21)', () => {
   it('labels with class, position and level', () => {
     expect(heroLabel({ ...heroes[3], heroClass: 2 }, true)).toBe('Ivor — Hraničář [21, 1, podzemí] ◄ vybraný ve hře');
     expect(heroLabel(heroes[1])).toBe('Sir Mullich — Rytíř [144, 1]'); // class from the hero type
-    expect(heroLabel({ name: 'Corkes', x: 1, y: 2, z: 0, owner: 0, heroClass: 18 })).toBe('Corkes — třída 18 [1, 2]');
+    expect(heroLabel({ name: 'Corkes', x: 1, y: 2, z: 0, owner: 0, heroClass: 18 })).toBe('Corkes — Kapitán [1, 2]');
   });
 });

@@ -41,8 +41,8 @@ const USAGE = `usage:
   npm run inspect -- objects <mapa> [--class N] [--near x,y,z,r] [--strict] [--json out.json]
   npm run inspect -- templates <mapa> [--strict]
   npm run inspect -- tiles <mapa> [--level 0] [--layer ${TILE_LAYERS.join('|')}]
-  npm run inspect -- stats <složka|soubor> [--md out.md] [--json out.json]
-  npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--json out.json]
+  npm run inspect -- stats <složka|soubor> [--hota|--sod] [--md out.md] [--json out.json]
+  npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--hota|--sod] [--json out.json]
   npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24] [--json out.json]
   npm run inspect -- save map <save>
   npm run inspect -- save diff <save-a> <save-b> [--max 200]
@@ -122,11 +122,17 @@ const bool = new Set<string>();
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (!a.startsWith('--')) die(`neznámý argument ${a}\n${USAGE}`);
-  if (a === '--strict') bool.add('strict');
+  if (a === '--strict' || a === '--hota' || a === '--sod') bool.add(a.slice(2));
   else if (i + 1 < args.length) flags.set(a.slice(2), args[++i]);
   else die(`${a} potřebuje hodnotu`);
 }
 const strict = bool.has('strict');
+
+/** `--hota`: only HotA maps; `--sod`: only RoE/AB/SoD maps (T81). Saves and failed files pass. */
+function gameFilter(report: { version?: string }): boolean {
+  const hota = report.version?.startsWith('HotA') ?? false;
+  return bool.has('hota') ? hota : bool.has('sod') ? !hota : true;
+}
 
 function num(name: string): number | undefined {
   const v = flags.get(name);
@@ -254,6 +260,7 @@ async function stats(): Promise<number> {
   for (const f of listFiles(target!)) {
     const { report, world } = await load(f);
     if (report.kind === 'save') continue; // saves have no objects yet
+    if (!gameFilter(report)) continue;
     if (report.status === 'FAIL') failed++;
     if (world) worlds.push(world);
     else console.log(formatReport(report));
@@ -266,7 +273,9 @@ async function stats(): Promise<number> {
     console.log(`${String(r.count).padStart(6)}  ${((100 * cum) / s.objects).toFixed(1).padStart(5)} %  ${r.category.padEnd(13)} ${r.name} (${r.key})`);
   }
   const md = flags.get('md');
-  if (md) writeOut(md, `# Četnost objektů\n\nVygenerováno \`npm run inspect -- stats\`.\n\n${statsMarkdown(s)}`);
+  const game = bool.has('hota') ? ' — HotA mapy' : bool.has('sod') ? ' — mapy RoE/AB/SoD' : '';
+  const cmd = `npm run inspect -- stats ${target}${bool.has('hota') ? ' --hota' : bool.has('sod') ? ' --sod' : ''}`;
+  if (md) writeOut(md, `# Četnost objektů${game}\n\nVygenerováno \`${cmd}\`.\n\n${statsMarkdown(s)}`);
   const json = flags.get('json');
   if (json) writeOut(json, JSON.stringify(s, null, 2));
   return failed ? 1 : 0;
@@ -277,6 +286,7 @@ async function coverage(): Promise<number> {
   const worlds = [];
   for (const f of listFiles(target!)) {
     const { report, world } = await load(f);
+    if (!gameFilter(report)) continue;
     if (world) worlds.push(world);
     else console.log(formatReport(report));
   }

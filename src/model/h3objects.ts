@@ -249,9 +249,14 @@ const TABLE: Record<number, Entry> = {
   137: ['Pine Trees', 'tree'],
   138: ['Plant', 'terrain-decor'],
   143: ['River Delta', 'water-decor', 'flat'],
-  // HotA containers, meaning by subtype (T81 names them): 144 buildings, 145 pick-ups (lamp, barrels, jetsam, vial), 146 buildings
+  // HotA (T81): containers whose meaning is the subtype (`HOTA_SUBTYPES`); 139–141 decorations, 142 warehouses,
+  // 144/146 visitable buildings, 145 pick-ups
+  139: ['HotA Decoration', 'terrain-decor'],
+  140: ['HotA Landscape', 'terrain-decor'],
+  141: ['HotA Ground Decoration', 'terrain-decor'],
+  142: ['Warehouse', 'visitable'],
   144: ['HotA Visitable', 'visitable'],
-  145: ['HotA Pickup', 'visitable'],
+  145: ['HotA Pickup', 'resource'],
   146: ['HotA Visitable 2', 'visitable'],
   147: ['Rock', 'mountain'],
   148: ['Sand Dune', 'terrain-decor'],
@@ -327,7 +332,41 @@ export function isFlatClass(cls: number): boolean {
 
 const RESOURCES = ['Wood', 'Mercury', 'Ore', 'Sulfur', 'Crystal', 'Gems', 'Gold'];
 const MINES = ['Sawmill', "Alchemist's Lab", 'Ore Pit', 'Sulfur Dune', 'Crystal Cavern', 'Gem Pond', 'Gold Mine'];
-const TOWNS = ['Castle', 'Rampart', 'Tower', 'Inferno', 'Necropolis', 'Dungeon', 'Stronghold', 'Fortress', 'Conflux'];
+const TOWNS = ['Castle', 'Rampart', 'Tower', 'Inferno', 'Necropolis', 'Dungeon', 'Stronghold', 'Fortress', 'Conflux', 'Cove', 'Factory', 'Bulwark'];
+
+/**
+ * Subtypes of the HotA container classes (T81), names from the VCMI HotA mod (`mapObjects`, `mapDecorations`) by the DEF
+ * names seen on the 69 HotA maps; „?“ = not in the mod, named from the DEF / HotA, to check in the editor (T82).
+ * 140:2 and 140:4 are SoD trees (class 199) and rocks (147) moved into the HotA class.
+ */
+// prettier-ignore
+export const HOTA_SUBTYPES: Readonly<Record<number, readonly string[]>> = {
+  139: ['Crate', 'Crates', 'Sack', 'Barrels', 'Jaw', 'Rope', 'Frog', 'Frogs', 'Chicken', 'Rooster', 'Seaweeds', 'Crumbled Camp',
+    'Abandoned Fountain', 'Pig', 'Unknown 14', 'Abandoned Boat', 'Fence', 'Waterfall', 'Fire', 'Crumbled Edifice', 'Carnivorous Plant',
+    'Bridge', 'Bones', 'Unknown 23', 'Puddles', 'Rubble', 'Limestone Puddles', 'Pillars', 'Reed Grass', 'Fissures', 'Abandoned House', 'Stele'],
+  140: ['Stony Sphere', 'Wasteland Stones', 'Trees', 'Ice Block', 'Rocks', 'Snow Hills', 'Barchan Dunes', 'Spruces', 'Limestone Lake',
+    'Sand Walls', 'Sand Stairs', 'Predatory Plant', 'Maples', 'Natural Arch', 'Glacier'],
+  141: ['Ice Floes?', 'Sand Patches?', 'Fields?'],
+  142: ['Wood', 'Mercury', 'Ore', 'Sulfur', 'Crystal', 'Gems', 'Gold'],
+  144: ['Temple of Loyalty', 'Skeleton Transformer', 'Colosseum of the Magi', 'Watering Place', 'Mineral Spring?', "Hermit's Shack?",
+    'Gazebo?', 'Junkman?', 'Derrick?', "Warlock's Lab", 'Prospector?', 'Trailblazer?', 'Trapper Lodge'],
+  145: ['Ancient Lamp', 'Sea Barrel', 'Jetsam', 'Vial of Mana'],
+  146: ['Seafaring Academy', 'Observatory', 'Altar of Mana', 'Town Gate'],
+};
+
+/**
+ * Faction of a creature id (VCMI / HotA numbering, T81): 0 castle … 7 fortress (14 each), 8 conflux, HotA 9 cove
+ * (153–166), 10 factory (171–185), 11 bulwark (186–199); −1 = neutral or war machine.
+ */
+export function creatureFaction(id: number): number {
+  if (id < 0) return -1;
+  if (id < 112) return Math.floor(id / 14);
+  if (id < 132) return 8;
+  if (id >= 153 && id <= 166) return 9;
+  if (id >= 171 && id <= 185) return 10;
+  if (id >= 186 && id <= 199) return 11;
+  return -1;
+}
 
 /** Readable description, with subtype where it matters: "Mine: Ore Pit", "Resource: Gold", "Town: Rampart". */
 export function describeObject(cls: number, sub = 0): string {
@@ -336,6 +375,7 @@ export function describeObject(cls: number, sub = 0): string {
     cls === OBJ.MINE ? MINES[sub]
     : cls === OBJ.RESOURCE ? RESOURCES[sub]
     : cls === OBJ.TOWN ? TOWNS[sub]
+    : HOTA_SUBTYPES[cls] ? (HOTA_SUBTYPES[cls][sub] ?? `#${sub}`)
     : cls >= OBJ.CREATURE_GENERATOR1 && cls <= OBJ.CREATURE_GENERATOR4 ? `#${sub}`
     : undefined;
   return subName ? `${name}: ${subName}` : name;

@@ -4,7 +4,8 @@
 import { describeObject, isHiddenClass } from './h3objects.ts';
 import { PLAYER_NAMES, templateTiles, tileAt, type MapObject, type World } from './world.ts';
 
-export const TERRAIN_NAMES = ['hlína', 'písek', 'tráva', 'sníh', 'bažina', 'pustina', 'podzemí', 'láva', 'voda', 'skála'];
+/** Czech terrain names; rough is „hrbolatina“ so that „pustina“ stays for the HotA wasteland (T81, check in the game: T82). */
+export const TERRAIN_NAMES = ['hlína', 'písek', 'tráva', 'sníh', 'bažina', 'hrbolatina', 'podzemí', 'láva', 'voda', 'skála', 'vysočina', 'pustina'];
 export const RIVER_NAMES = ['', 'čistá řeka', 'ledová řeka', 'bahnitá řeka', 'lávová řeka'];
 export const ROAD_NAMES = ['', 'hliněná cesta', 'štěrková cesta', 'dlážděná cesta'];
 
@@ -54,7 +55,7 @@ export class TileIndex {
 
 export interface DescribeOptions {
   /** True for classes the 3D look shows as a placeholder (no model yet, T30); marks them in the text. */
-  needsFallback?: (cls: number) => boolean;
+  needsFallback?: (cls: number, sub: number) => boolean;
 }
 
 /** Tooltip text for a tile: coordinates, terrain, river/road, objects and heroes. */
@@ -70,7 +71,7 @@ export function describeTile(index: TileIndex, x: number, y: number, opts: Descr
     const where = h.anchor ? '' : ` @${h.object.x},${h.object.y}`;
     const hidden = isHiddenClass(tpl.objClass) ? ' (skrytý)' : '';
     const owner = h.object.owner === undefined ? '' : ` — vlastník: ${PLAYER_NAMES[h.object.owner] ?? 'nikdo'}`;
-    const fallback = opts.needsFallback?.(tpl.objClass) ? ' — 3D: bez modelu (zástupný tvar)' : '';
+    const fallback = opts.needsFallback?.(tpl.objClass, tpl.objSubclass) ? ' — 3D: bez modelu (zástupný tvar)' : '';
     lines.push(`${describeObject(tpl.objClass, tpl.objSubclass)}${hidden}${owner} — ${tpl.defName}, třída ${tpl.objClass}/${tpl.objSubclass}${where} [${flags}]${fallback}`);
   }
   for (const h of world.heroes) {

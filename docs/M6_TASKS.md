@@ -70,7 +70,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 |---|---|---|---|---|
 | T79 ✅ | Průzkum formátu HotA map rev. 10: hlavička, hráči, podmínky, hrdinové, šablony, objekty → `H3M_NOTES.md` | 🗺️ | — | M |
 | T80 ✅ | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK (čtení hotové v T79) | 🧪 + 🗺️ | T79 | M |
-| T81 | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
+| T81 ✅ | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
 | T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
 | T83 | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
 | T84 | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
@@ -141,7 +141,25 @@ Původní zadání:
   s testy větví `h(n)` (hlavička, skripty se skokem na dlaždice, objekty 144–146, banky, úkol typu 10, město s událostí),
   test konce dat, `tests/local/maps.test.ts` rozšířit o HotA mapy, `TownInfo.faction` i pro podtypy 8–11 (dnes jen < 8).
 
-## T81 — Katalog HotA a statistika
+## T81 — Katalog HotA a statistika ✅
+
+**Stav 2026-12-17:** hotovo.
+
+- `Terrain.Highlands = 10`, `Terrain.Wasteland = 11`. Názvy: vysočina, pustina, hrbolatý terén je teď „hrbolatina“ (ověřit T82).
+- `h3objects.ts`: jména tříd 139–142, 144–146 a jejich podtypů (`HOTA_SUBTYPES`) podle VCMI HotA modu, porovnané přes DEF
+  názvy z 69 map. Podtypy bez jména v modu mají „?“ (141:0–2, 144:4–8, 144:10–11). **140:2 jsou staré stromy (199)
+  a 140:4 staré skály (147)** přesunuté do HotA třídy (stejné DEF). Frakce měst 9–11 (Cove, Factory, Bulwark) v `TOWNS`.
+- `creatureFaction(id)`: 0–7 po 14, 8 Soutok, HotA 9 (153–166), 10 (171–185), 11 (186–199), jinak neutrální.
+- `heroes.ts`: třída každého HotA hrdiny 156–214, přečtená ze záznamů hrdinů v `save-2` (záznam nese třídu). České pracovní
+  názvy tříd 18–23: Kapitán, Navigátor, Žoldnéř, Artificer, Náčelník, Stařešina (ověřit T82).
+- Katalog modelů umí pravidla podle `třída:podtyp` (`catalogEntry(cls, sub)`). Coverage a statistika dělí HotA třídy po podtypech.
+- `inspect stats|coverage --hota|--sod`. Statistika HotA map je v [OBJECT_STATS_HOTA.md](OBJECT_STATS_HOTA.md).
+- **Výchozí pokrytí HotA map: 79,1 %** (280 607 svislých objektů). Největší mezery: HotA stromy 140/2 (5,0 %),
+  skály 140/4, rozsedliny 139/29, smrky 140/7, rákos 139/28, kameny pustiny 140/1, třída 141, staré dekorace
+  138/115/160/152/157, které jsou na HotA mapách častější.
+
+Původní zadání:
+
 
 - `world.ts`: `Terrain.Highlands = 10`, `Terrain.Wasteland = 11`; `tileinfo.ts` názvy (viz zjištění 5).
 - `h3objects.ts`: třídy 144–146 s podtypy (jména česky), nové doly a obydlí HotA, frakce 9–11 v `TOWNS`.

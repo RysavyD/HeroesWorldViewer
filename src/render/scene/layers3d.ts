@@ -276,7 +276,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   const viewer = { x: ctx.cx, z: ctx.cz };
   const objs = uprightObjects(ctx);
   const placed: Placed[] = objs.map((o) => {
-    const entry = catalogEntry(o.template.objClass);
+    const entry = catalogEntry(o.template.objClass, o.template.objSubclass);
     return { o, entry, pieces: placeObject(o, entry, { viewer, clearance: 0.6, heightAt: ctx.heightAt }) };
   });
 

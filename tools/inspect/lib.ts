@@ -266,7 +266,8 @@ export interface Stats {
 }
 
 /** Classes whose subtype changes the look a lot — counted per subtype. */
-const SUBTYPED = new Set<number>([OBJ.MINE, OBJ.RESOURCE, OBJ.TOWN]);
+// HotA containers (139–146) are split by subtype too: one class mixes trees, rocks and buildings (T81)
+const SUBTYPED = new Set<number>([OBJ.MINE, OBJ.RESOURCE, OBJ.TOWN, 139, 140, 141, 142, OBJ.HOTA_OBJECT_3, OBJ.HOTA_OBJECT_1, OBJ.HOTA_OBJECT_2]);
 
 /** Object counts over many maps (hidden helpers left out), most frequent first. */
 export function collectStats(worlds: World[]): Stats {

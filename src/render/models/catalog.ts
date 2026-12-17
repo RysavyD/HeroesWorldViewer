@@ -7,7 +7,7 @@
  *
  * Every generator takes at least `FootprintParams` (filled from the placed piece) plus the entry's `params`.
  */
-import { isFlatClass, isHiddenClass, objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
+import { HOTA_SUBTYPES, isFlatClass, isHiddenClass, objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import type { PlacementRule } from './placement.ts';
 import type { ModelCategory } from './types.ts';
 import type { TownInfo } from '../../model/world.ts';
@@ -305,10 +305,22 @@ export const PLACEHOLDER_HEIGHT: Readonly<Record<ObjectCategory, number>> = {
   other: 1.0,
 };
 
+/**
+ * By class and subtype (T81): HotA containers mix unrelated objects in one class (140 = trees, rocks, dunes, ice…),
+ * so their rules are per `class:subtype`. A subtype rule wins over the class rule.
+ */
+const BY_SUBCLASS: Record<string, CatalogEntry> = {};
+
 /** Catalogue entry of an object; classes without a rule get a placeholder over their footprint. */
-export function catalogEntry(cls: number): CatalogEntry {
-  return BY_CLASS[cls] ?? placeholderEntry(objectCategory(cls));
+export function catalogEntry(cls: number, sub?: number): CatalogEntry {
+  return (sub !== undefined ? BY_SUBCLASS[`${cls}:${sub}`] : undefined) ?? BY_CLASS[cls] ?? placeholderEntry(objectCategory(cls));
 }
+
+/** True when the class has rules per subtype or is a HotA container (coverage splits it by subtype). */
+export function hasSubclassRules(cls: number): boolean {
+  return SUBCLASS_CLASSES.has(cls) || cls in HOTA_SUBTYPES;
+}
+const SUBCLASS_CLASSES = new Set(Object.keys(BY_SUBCLASS).map((k) => Number(k.split(':')[0])));
 
 const PLACEHOLDERS = new Map<ObjectCategory, CatalogEntry>();
 function placeholderEntry(category: ObjectCategory): CatalogEntry {
@@ -317,17 +329,22 @@ function placeholderEntry(category: ObjectCategory): CatalogEntry {
   return entry;
 }
 
-/** True when an upright object of this class has a real 3D model (generator); false = placeholder or sprite (T30). */
-export function hasModel(cls: number): boolean {
-  return isAvailable(catalogEntry(cls).generator);
+/** True when an upright object of this class (and subtype) has a real 3D model (generator); false = placeholder (T30). */
+export function hasModel(cls: number, sub?: number): boolean {
+  return isAvailable(catalogEntry(cls, sub).generator);
 }
 
-/** True when the 3D look shows this class as a placeholder: upright, visible, and without a generator. */
-export function needsFallback(cls: number): boolean {
-  return !isFlatClass(cls) && !isHiddenClass(cls) && !hasModel(cls);
+/** True when the 3D look shows this object as a placeholder: upright, visible, and without a generator. */
+export function needsFallback(cls: number, sub?: number): boolean {
+  return !isFlatClass(cls) && !isHiddenClass(cls) && !hasModel(cls, sub);
 }
 
 /** All classes with a rule (for tests and coverage reports). */
 export function catalogClasses(): number[] {
   return Object.keys(BY_CLASS).map(Number);
+}
+
+/** All `class:subtype` rules (for tests). */
+export function catalogSubclasses(): [cls: number, sub: number][] {
+  return Object.keys(BY_SUBCLASS).map((k) => k.split(':').map(Number) as [number, number]);
 }

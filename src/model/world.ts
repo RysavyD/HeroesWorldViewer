@@ -15,6 +15,9 @@ export const Terrain = {
   Lava: 7,
   Water: 8,
   Rock: 9,
+  /** HotA terrains (T81). */
+  Highlands: 10,
+  Wasteland: 11,
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
