@@ -73,7 +73,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T48 ✅ | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
 | T49 ✅ | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
 | T50 ✅ | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
-| T51 | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
+| T51 ✅ (👤 čeká) | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
 | T52 | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
 | T53 | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
 | T54 | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
@@ -175,7 +175,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** hotovo. Zapečené AO v modelech (atribut `occlusion`, `models/ao.ts`) a v terénu (kontaktní stín z pokrytí dlaždic + dutiny, `terrain/occlusion.ts`), shader ztlumí nepřímé světlo; test rozsahu u všech generátorů. GTAO se nedělá. Kontrola 👤 na referenčních pohledech zbývá.
 
-## T51 — PBR materiály terénu
+## T51 — PBR materiály terénu ✅
 
 - Pro každý terén (tráva, hlína, písek, sníh, bažina, pustina, skála, láva, podzemí, dno vody) sada albedo + normála + drsnost
   (+ výška pro přechody), generovaná procedurálně při startu do texturového pole (`DataArrayTexture`, 512–1 024 px podle kvality),
@@ -186,6 +186,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Galerie: nový pohled „terény“ (koule / kousek krajiny s každým terénem a přechody) pro schválení.
 
 **Hotovo, když:** terény jsou schválené v galerii (👤), na referenčních pohledech není vidět opakování dlaždice textury.
+
+**Stav 2026-12-17:** hotovo v kódu, **čeká na schválení v galerii (👤)**: `/gallery.html?mode=terrains`. Procedurálně v shaderu (výška povrchu, drsnost, mikroreliéf, prolínání podle výšky, makro variace, skála na strmých svazích), bez pole textur; CC0 zatím není potřeba.
 
 ## T52 — Materiály a modely první sady v2
 

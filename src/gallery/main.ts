@@ -7,6 +7,7 @@ import { PARAM_CHOICES } from './choices.ts';
 import {
   Box3,
   BoxGeometry,
+  BufferAttribute,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -42,11 +43,15 @@ import { triangleCount, type DetailLevel, type ModelContext, type ModelGenerator
 import { SKY } from '../render/scene/layer.ts';
 import { skyMaterial } from '../render/scene/sky.ts';
 import { bakeModelOcclusion } from '../render/models/ao.ts';
+import { buildHeightfield } from '../render/terrain/heightmap.ts';
+import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../render/terrain/material.ts';
+import { terrainOcclusion } from '../render/terrain/occlusion.ts';
+import { Terrain, blockMasks, type MapObject, type Tile, type World } from '../model/world.ts';
 import { TONE_MAPPINGS, lookFromParams, rigFor, sunColorAt, sunDirection } from '../render/scene/look.ts';
 import { parseAssetStatus } from './status.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
-type Mode = 'grid' | 'detail' | 'materials';
+type Mode = 'grid' | 'detail' | 'materials' | 'terrains';
 type AnyGenerator = ModelGenerator<Record<string, number>>;
 
 /** Reference DEFs from the game per generator (most frequent templates on the reference maps). */
@@ -219,7 +224,12 @@ function frameLoop(): void {
 }
 
 /** Removes the previous scene content; geometries were built for the gallery only, materials are shared. */
+/** GPU resources of the terrain view (textures) freed with the content. */
+let extras: { dispose(): void }[] = [];
+
 function clearContent(): void {
+  for (const e of extras) e.dispose();
+  extras = [];
   content.traverse((o) => {
     const m = o as Mesh;
     if (m.isMesh) {
@@ -448,12 +458,51 @@ function showMaterials(): void {
   frameObject(content, 0.9, new Vector3(0, 0.9, 1));
 }
 
+/**
+ * Terrain view (T51): a strip of land with all ten terrains in bands, a hill, a road and a river, with the scene's terrain
+ * material (height blending, roughness, micro relief, rock on steep slopes) — for approving the terrain look.
+ */
+function showTerrains(): void {
+  clearContent();
+  const size = 34;
+  const tiles: Tile[] = [];
+  const order = [Terrain.Grass, Terrain.Dirt, Terrain.Sand, Terrain.Snow, Terrain.Swamp, Terrain.Rough, Terrain.Subterranean, Terrain.Lava, Terrain.Rock, Terrain.Water];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const band = Math.min(order.length - 1, Math.floor((x - 2) / 3));
+      tiles.push({ terrain: x < 2 ? Terrain.Grass : order[Math.max(0, band)], terrainFrame: 0, river: y === 22 && x < 26 ? 1 : 0, riverFrame: 0, road: y === 12 && x < 26 ? 2 : 0, roadFrame: 0, mirror: 0 });
+    }
+  }
+  const hills: MapObject[] = [6, 15, 24].map((x) => ({ x, y: 7, z: 0, template: { defName: 'hill.def', ...blockMasks(3, 2), objClass: 134, objSubclass: 0, printPriority: 0 } }));
+  const world: World = { source: 'demo', name: 'terény', size, levels: 1, tiles: [tiles], objects: hills, heroes: [], notes: [] };
+  const rect = { x0: 0, y0: 0, w: size, h: size, z: 0 };
+  const hf = buildHeightfield(world, rect, { x: 1, y: 30 });
+  const geo = new PlaneGeometry(size, size, hf.n - 1, hf.n - 1);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) pos.setY(i, hf.heights[i]);
+  geo.computeVertexNormals();
+  geo.setAttribute('occlusion', new BufferAttribute(terrainOcclusion(world, rect, hf), 1));
+  const map = tileMapTexture(world, rect);
+  const mask = networkMaskTexture(world, rect);
+  const mat = terrainMaterial({ tiles: map, mask, rect });
+  mat.userData.own = true;
+  extras.push(map.texture, mask);
+  const mesh = new Mesh(geo, mat);
+  mesh.position.set(size / 2, 0, size / 2);
+  content.add(mesh);
+  const names = ['tráva', 'hlína', 'písek', 'sníh', 'bažina', 'pustina', 'podzemí', 'láva', 'skála', 'voda'];
+  names.forEach((n, i) => addLabel(n, new Vector3(2 + i * 3 + 1.5, 1, 30)));
+  frameObject(content, 0.55, new Vector3(0, 0.8, 1));
+}
+
 function render(): void {
   $('detailPanel').hidden = mode !== 'detail';
   $('spritePanel').hidden = mode !== 'detail';
   for (const b of document.querySelectorAll<HTMLButtonElement>('.tabs button')) b.classList.toggle('active', b.dataset.mode === mode);
   if (mode === 'grid') showGrid();
   else if (mode === 'materials') showMaterials();
+  else if (mode === 'terrains') showTerrains();
   else {
     void showDetail(true);
   }
@@ -596,8 +645,8 @@ async function start(): Promise<void> {
   const initial = generators.find((g) => g.id === q.get('g'));
   renderList();
   if (initial) selectGenerator(initial, Math.trunc(+(q.get('seed') ?? 0)), q);
-  else if (q.get('mode') === 'materials') {
-    mode = 'materials';
+  else if (q.get('mode') === 'materials' || q.get('mode') === 'terrains') {
+    mode = q.get('mode') as Mode;
     render();
   } else render();
   Object.assign(window, { gallery: { renderer, scene, camera, controls, generators, materials } });

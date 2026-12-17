@@ -86,3 +86,19 @@ describe('baked ambient occlusion (T50)', () => {
     for (const v of occ) expect(v).toBeLessThanOrEqual(0.6);
   });
 });
+
+import { terrainMaterial } from '../src/render/terrain/material.ts';
+
+describe('terrain material v2 (T51)', () => {
+  it('every shader patch finds its three.js chunk (roughness, micro relief, albedo, glow, occlusion)', () => {
+    const tex = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+    const mat = terrainMaterial({ tiles: { texture: tex, x0: 0, y0: 0, w: 1, h: 1 }, mask: tex, rect: { x0: 0, y0: 0, w: 1, h: 1, z: 0 } });
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader } as never as THREE.WebGLProgramParametersWithUniforms;
+    mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+    for (const s of ['hwvAlbedo(hwvWorld.xz', 'float roughnessFactor = hwvRough', 'hwvBump(', 'totalEmissiveRadiance += hwvGlow', 'hwvAo']) {
+      expect(shader.fragmentShader, s).toContain(s);
+    }
+    expect(shader.vertexShader).toContain('hwvWorldNormal =');
+    expect(shader.vertexShader).toContain('attribute float occlusion');
+  });
+});

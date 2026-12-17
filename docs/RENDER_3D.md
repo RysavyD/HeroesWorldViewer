@@ -322,6 +322,19 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   + dutiny (vrchol níž než prstenec dlaždici kolem, max 0,3). Kontaktní stín tak funguje i bez shadow mapy (nízká kvalita, T65).
 - GTAO zatím ne: zapečené AO se stíny stačí, GTAO by se zvažovalo až s post-processingem (T59) podle měření.
 
+### Terén v2 (T51)
+
+- **Procedurálně v shaderu** (`terrain/material.ts`), ne jako pole textur generované při startu: deterministické, bez paměti
+  a bez času startu, každý terén je funkce `hwvTerrain(id, p)` → barva, výška povrchu, drsnost, žhnutí. Na snímcích referenčních
+  pohledů obstálo, CC0 textury (rozhodnutí 2026-12-17) zatím nejsou potřeba.
+- **Prolínání podle výšky:** na hranici vyhraje vyšší povrch (tráva prorůstá mezi kameny, písek vyplní prohlubně), místo lineárního
+  prolnutí čtyř dlaždic. **Makro variace** (šum v měřítku ~8 dlaždic) proti viditelnému opakování.
+- **Mikroreliéf:** normála z derivací výšky povrchu v obrazovce (`hwvBump`, perturbNormalArb), slábne mezi 6 a 18 jednotkami od oka
+  proti mihotání. **Drsnost** podle terénu (sníh 0,62, louže v bažině 0,25, mokrý břeh 0,35, hlína 0,92…).
+- **Strmé svahy = skála** s triplanárním vzorem a vrstvami, tón podle terénu (pískovec v poušti, čedič na lávě, šedá jinde):
+  sníh a tráva drží jen na plochách, břehy koryt jsou skalnaté místo šedého pásu.
+- Galerie: pohled **Terény** (`/gallery.html?mode=terrains`) — deset pásů terénů s přechody, kopce, cesta a řeka.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |
