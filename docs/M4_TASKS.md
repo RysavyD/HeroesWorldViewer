@@ -331,7 +331,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Hotovo, když:** 8 frakcí × 4 úrovně opevnění je v galerii schválených, frakce a opevnění se čtou z mapy i savu (test).
 
-**Stav 2026-12-17:** frakce a opevnění, kapitol a cech mágů se čtou z `.h3m` i ze savu (SoD i HotA, ověřeno na 464 městech z 21 savů a shodou neutrálních měst s mapou), generátor `building.town` v novém chunku `towns.ts` s 8 vlastními styly frakcí × 4 úrovně opevnění, kapitol jako dominanta, galerie „Města“. Viz `RENDER_3D.md`, „Města podle frakce (T63)“. **Čeká na schválení v galerii** (`/gallery.html?mode=towns`).
+**Stav 2026-12-17:** frakce a opevnění, kapitol a cech mágů se čtou z `.h3m` i ze savu (SoD i HotA, ověřeno na 464 městech z 21 savů a shodou neutrálních měst s mapou), generátor `building.town` v novém chunku `towns.ts` s 8 vlastními styly frakcí × 4 úrovně opevnění, kapitol jako dominanta, galerie „Města“. Viz `RENDER_3D.md`, „Města podle frakce (T63)“. **Schváleno 2026-12-17** (`/gallery.html?mode=towns`).
 
 ## T64 — Pohled na hrad zvenku
 
