@@ -1,0 +1,212 @@
+# M6 — rozpad na tasky pro vývojáře
+
+Analýza a návrh: 2026-12-17. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m6--hota).
+Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
+Číslování navazuje na M5 (T67–T78).
+
+## Shrnutí analýzy
+
+**Co už máme (stav po T78):**
+
+- **HotA savy ze SoD map fungují celé:** hlavička (0x5A), hrdinové (0x488 B, 215 záznamů včetně hrdinů HotA 156–214),
+  dlaždice, šablony a objekty, hráči (0x95 B), vlastníci, města (s `u16` jménem), posunuté příšery (T23).
+  Ověřeno na `save-2` a `t15/hota/h1a`–`h5` (vše mapa Viking, která je SoD).
+- **HotA mapy (`.h3m` 0x20) se jen rozpoznají:** `h3m.ts` vyhodí chybu, `loader.ts` hlásí `LoadError('hota-map')`.
+- Třídy hrdinů HotA 18–23 (Cove 18–19, Factory 20–21, 22–23 třetí frakce) jsou v savu vidět, v UI jen čísly.
+- `saveTileOk` v `h3save.ts` už pouští terén až do 11 (vysočina, pustina HotA), model `Terrain` v `world.ts` ale končí skálou (9).
+- Snapshot `v1` nové hodnoty unese (terén u8, souhrn bloku 4 bity, třída u8, podtřída u16, frakce u8) → **`v2` netřeba**.
+
+**Zjištění, která mění zadání:**
+
+1. **Všech 69 HotA map v `local/maps/gog` má stejnou revizi: `u32 0x20`, pak `u32 hotaVersion = 10`.** Bajty za ní jsou
+   na všech mapách stejné až na masku obtížností a velikost:
+   `01000000 08000000 01000000 | 00 00 | 0c000000 | 0c000000 | 1f | 00 | 00000000 00 01 | u32 velikost …`.
+   Pravděpodobný význam (podle VCMI `CMapLoaderH3M::readHeader`, větve `levelHOTA*`): podrevize, zrcadlová / arénová
+   mapa, **počet terénů 12** (10 SoD + vysočina + pustina), **počet typů měst 12** (9 Complete + Cove + Factory + třetí
+   frakce, nejspíš Bulwark), maska obtížností, „najímat poražené hrdiny“. Přesné rozložení ověří T79. Pokud VCMI revizi 10
+   ještě nezná, zbytek (objekty HotA) zmapujeme sami z 69 map a z editoru `h3hota_maped.exe`.
+2. **Soutok (Conflux, frakce 8) nemá model města** — `towns.ts` zná jen 8 stylů SoD, Soutok dostane náhodný styl.
+   Rozhodnutí 2026-12-17: dodělá se v M6 spolu s městy HotA (T88).
+3. **Grafika HotA je v zašifrovaném `HotA.lod`** a šifru prolamovat nebudeme (obcházení ochrany, autorská práva).
+   Nové objekty HotA tedy nemají sprite ani jako zálohu (billboard), ani jako referenci v galerii. Reference jsou screeny
+   uživatele z editoru nebo hry v `local/reference/m6/` (do gitu nepatří, rozhodnutí 2026-12-17). Bez 3D modelu se kreslí
+   obecný zástupný tvar → proto je cíl pokrytí přísný.
+4. **Chybí savy z HotA map.** Save `hmap` z M2 (T15) nevznikl, v `local/reference/t15/hota/` jsou jen savy mapy Viking (SoD).
+   Bez nich nejde ověřit terén 10/11, objekty 144–146 ani města HotA v savu → T82 na PC s hrou.
+5. **Názvy terénů:** `TERRAIN_NAMES` už používá „pustina“ pro hrbolatý terén (Rough, 5). Návrh: Rough → „hrbolatina“,
+   HotA Highlands → „vysočina“, HotA Wasteland → „pustina“ (jako česká HotA, ověří T82 ve hře).
+
+**Značky:**
+
+- 🧪 = jen syntetická data / kód, kdekoli
+- 🗺️ = potřebuje HotA mapy nebo savy z `local/` (obě PC, savy z HotA map až po T82)
+- 🎮 = PC s hrou (`C:\Prace`, HotA z GOG a editor map)
+- 👤 = rozhoduje nebo kontroluje člověk
+
+**Rizika:**
+
+1. **Revize 10 je novější, než zná VCMI** → objekty HotA (podtypy 144–146, nové artefakty, příšery, náhodné objekty
+   s parametry) se mapují ručně. Zmírnění: `inspect --strict` nad 69 mapami po každé změně, kontrola konce souboru
+   (parser musí skončit přesně na posledním bajtu), porovnání pozic s editorem.
+2. **Budoucí revize HotA (11+)** → přesná chyba „novější verze HotA, než umíme“ místo pádu uprostřed čtení (T89).
+3. **Pokrytí ≥ 99 % na HotA mapách** znamená desítky nových generátorů (HotA přidává hodně navštěvovatelných objektů,
+   dolů a obydlí). Rozdělené do dvou vln (T85, T86) podle četnosti; nejvzácnější třídy (≤ 0,1 %) jdou na konec.
+4. **Třetí frakce HotA** (12. typ města) — potvrdit ve hře (T82), než se kreslí její město a bytosti.
+5. **Rozpočet JS** (≤ 1 MB gzip): nové generátory přes `import()` po kategoriích jako dosud; hlídá `npm run build`.
+
+**Architektonická rozhodnutí pro M6:**
+
+- **Jeden parser `h3m.ts`** s příznaky podle verze (`features.hota >= n`) jako VCMI, ne kopie loaderu pro HotA.
+- **Herně nezávislý model zůstává:** nové terény jsou `Terrain.Highlands = 10`, `Terrain.Wasteland = 11`; třídy HotA
+  zůstávají čísly z formátu (144–146 + podtyp) v katalogu `h3objects.ts`, frakce 9–11 v `TownInfo.kind`.
+- **Katalog řízený podtypem:** třídy 144–146 jsou „kontejnery“ s mnoha podtypy → katalog `catalog.ts` mapuje `třída:podtyp`
+  na generátor (stejně jako už mapuje doly a obydlí).
+- **Bez HotA grafiky v aplikaci:** `?look=2d` pro objekty HotA kreslí zástupný tvar s popiskem, žádné sprity HotA.
+- **Interiér měst HotA patří do M8** (rozhodnutí 2026-12-17); M6 řeší města jen zvenku.
+
+## Přehled a pořadí
+
+| # | Task | Data | Závisí na | Velikost |
+|---|---|---|---|---|
+| T79 | Průzkum formátu HotA map rev. 10: hlavička, hráči, podmínky, hrdinové, šablony, objekty → `H3M_NOTES.md` | 🗺️ | — | M |
+| T80 | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK | 🧪 + 🗺️ | T79 | L |
+| T81 | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
+| T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
+| T83 | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
+| T84 | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
+| T85 | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
+| T86 | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
+| T87 | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
+| T88 | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
+| T89 | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
+| T90 | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
+
+Doporučené pořadí: **T82 hned** (jen PC s hrou, nic neblokuje) souběžně s T79 → T80 → T81, pak paralelně
+T83 / T84 / T85 / T87, nakonec T86, T88, T89 a T90.
+
+---
+
+## T79 — Průzkum formátu HotA map rev. 10
+
+- Hlavička za `hotaVersion` (viz zjištění 1): ověřit význam každého pole proti VCMI (`MapFormatFeatures`, `levelHOTA0`–`levelHOTA9`
+  nebo novější) a na mapách s odlišnými hodnotami (maska obtížností `10`/`1c`/`1f`, bool `01` u 4 map).
+- Dál po sekcích jako u SoD (`H3M_NOTES.md`): hráči (12 typů měst → maska povolených měst je 2 B?), vítězné a prohrané podmínky
+  (HotA přidává nové), týmy, povolení hrdinové (rozsah 0–214+), události, artefakty a kouzla (rozšířené seznamy),
+  vlastnosti hrdinů, terén (12 typů), šablony, objekty a jejich těla podle tříd, globální události.
+- Nástroj: `npm run inspect -- local/maps/gog/<HotA mapa> --dump` a hledání sekcí; zapsat, kde se HotA liší od SoD.
+- **Hotovo, když:** `H3M_NOTES.md` má sekci „HotA rev. 10“ s pořadím a velikostmi všech sekcí a seznam tříd objektů s tělem
+  odlišným od SoD; otevřené body jsou vyjmenované.
+
+## T80 — Parser `.h3m` 0x20
+
+- `h3m.ts`: příznaky podle `hotaVersion` (rev. < 10 číst tam, kde je to zadarmo; neznámá vyšší revize → typovaná chyba).
+- Nové terény v dlaždicích, třídy 144–146 a jejich těla, rozšířená těla měst, hrdinů, příšer, pandořiných skříněk, událostí,
+  náhodných dolů/obydlí (12 frakcí), seznamy artefaktů a kouzel.
+- `tests/builders.ts`: syntetická HotA mapa (hlavička rev. 10, aspoň město frakce 9, objekt třídy 144, dlaždice terénu 10 a 11);
+  test čtení a test, že parser skončí přesně na konci dat.
+- `npm run inspect -- local/maps --strict` → HotA 69 OK (a dál 207 Complete OK); tabulka v `H3M_NOTES.md` přepsaná.
+- **Hotovo, když:** všech 276 map z `local/maps` projde `--strict` bez FAIL i SKIP a testy projdou.
+
+## T81 — Katalog HotA a statistika
+
+- `world.ts`: `Terrain.Highlands = 10`, `Terrain.Wasteland = 11`; `tileinfo.ts` názvy (viz zjištění 5).
+- `h3objects.ts`: třídy 144–146 s podtypy (jména česky), nové doly a obydlí HotA, frakce 9–11 v `TOWNS`.
+- `creatures.ts`: frakce bytostí HotA (id podle T79), `heroes.ts`: třídy 18–23 s českými jmény.
+- `npm run inspect -- stats local/maps/gog --hota --md docs/OBJECT_STATS.md` → nová sekce „HotA mapy“ (četnost tříd i podtypů);
+  `coverage` hlásí výchozí stav pokrytí pro HotA mapy.
+- **Hotovo, když:** `OBJECT_STATS.md` má seřazenou tabulku HotA objektů a `coverage` nad HotA mapami vypíše výchozí pokrytí
+  (cíl ≥ 99 %).
+
+## T82 — Referenční sada HotA (PC s hrou) 👤
+
+Udělá uživatel na `C:\Prace` (HotA z GOG), výsledek zkopírovat i na `C:\Dusan` do `local/reference/m6/` (gitem ignorováno).
+
+| Co | Jak |
+|---|---|
+| verze HotA | z hlavního menu (vpravo dole) zapsat do `notes.txt` |
+| `hm1a` | nová hra na HotA mapě s **vysočinou nebo pustinou a podzemím**, za frakci Cove, hned 1. den |
+| `hm1b` | po pár tazích: hrdina popojde, obsadí důl, sebere objekt (zapsat co a kde) |
+| `hm2` | jiná HotA mapa, za Factory (případně třetí frakci HotA, pokud je ve verzi), město s pár budovami |
+| screeny objektů | editor `h3hota_maped.exe`: snímky nových objektů HotA (seznam podle T81), města Cove / Factory / třetí frakce i Soutoku zvenku, terény vysočina a pustina |
+| pozice | u 3–5 objektů na HotA mapě zapsat souřadnice z editoru (kritérium M1 „objekty na správných dlaždicích“) |
+
+- Screeny slouží jen uživateli ke srovnání v galerii, nikam se nenahrávají, do gitu nejdou.
+- Ověřit české názvy terénů a frakcí ve hře (zjištění 5) a zda existuje 12. typ města.
+- **Hotovo, když:** v `local/reference/m6/` jsou aspoň `hm1a`, `hm1b`, `hm2`, screeny a `notes.txt` s verzí a pozicemi, na obou PC.
+
+## T83 — HotA savy z HotA map
+
+- `h3save.ts`: dlaždice s terénem 10/11 (kontrola `saveTileOk` na skutečných datech), šablony a objekty tříd 144–146, města
+  frakcí 9–11 (záznam města, budovy, opevnění), vlastníci nových dolů a obydlí, posun příšer (T23) i na HotA mapě.
+- `loader.ts`: spojení HotA savu s jeho HotA mapou (dnes chyba `hota-map`), kontrola názvu mapy.
+- Syntetické testy pro každou novou sekci, lokální test nad `hm*`; `SAVEGAME_FORMAT.md` doplnit a odškrtat řádek
+  „HotA: nové terény a objekty“.
+- **Hotovo, když:** `hm1a`, `hm1b`, `hm2` se načtou, hrdinové stojí na pozicích ze screenů, sebraný objekt v `hm1b` chybí,
+  obsazený důl má vlastníka, terén ze savu sedí s mapou na 100 % dlaždic.
+
+## T84 — Terény vysočina a pustina
+
+- `terrain/heightmap.ts` (vysočina: zvlněné travnaté kopce s výchozy skály; pustina: suchá rozpraskaná pláň, nízké duny/terasy),
+  `material.ts` (vlastní vrstvy a přechody k sousedům), `scatter3d.ts` (vřes a balvany / suché trsy a kamení),
+  barvy v `minimap.ts`, `ground.ts` (2D a pohled shora), horizont, galerie Terény.
+- Vzhled podle screenů z T82, vlastní procedurální textury (žádná herní data).
+- **Hotovo, když:** uživatel v galerii schválí oba terény a přechody k trávě, hlíně a písku; mapa s nimi nemá díry ani švy.
+
+## T85 — Modely objektů HotA, 1. vlna
+
+- Podle tabulky četnosti z T81 od nejčastějších: nové doly a obydlí, navštěvovatelné budovy a drobné objekty HotA, nové
+  dekorace (pokud mají třídy mimo dosavadní katalog), nové artefakty (sdílí `visitables.ts`).
+- Generátory do existujících souborů podle kategorie (`buildings.ts`, `landmarks.ts`, `visitables.ts`, `features.ts`), katalog
+  `třída:podtyp` v `catalog.ts`, `ASSETS.md` stav, galerie se screenem z T82 vedle (lokální soubor, ne sprite).
+- **Hotovo, když:** `coverage local/maps/gog` ≥ 95 % výskytů a uživatel schválí nové modely v galerii.
+
+## T86 — Modely objektů HotA, 2. vlna
+
+- Zbytek tříd až do ≥ 99 % (vzácné objekty, příšery stojící na mapě s modelem podle frakce z T87).
+- Zbylé třídy Complete bez modelu z `PROGRESS.md` (chýše věštce, aréna, bóje, labutí jezírko, hraniční stráž, oko mágů,
+  hradiště, stáje) tady přirozeně zapadnou — vyskytují se i na HotA mapách.
+- **Hotovo, když:** `coverage local/maps/gog` ≥ 99 % výskytů, Complete mapy neklesnou pod 99,1 %, modely schválené v galerii.
+
+## T87 — Bytosti a hrdinové HotA
+
+- `creatures.ts`: frakce 9–11 pro procedurální příšery (barevnost, silueta: piráti a mořské bytosti / mechanické a pouštní…),
+  GLB podle manifestu dál volitelné (postup v `ASSETS.md`).
+- Hrdina na koni pro třídy 18–23 (výbava a barvy podle frakce), české názvy tříd v `heroes.ts` a v UI.
+- **Hotovo, když:** příšery a hrdinové HotA mají model podle frakce (žádná náhodná frakce) a uživatel je schválí v galerii.
+
+## T88 — Města frakcí 8–11
+
+- `towns.ts`: styly pro Soutok (Conflux, 8), Přístav (Cove, 9), Továrnu (Factory, 10) a třetí frakci HotA (11, jen pokud ji T82
+  potvrdí) × 4 stupně opevnění, kapitol, cech mágů; `FACTION_NAMES` ve `viewpoint.ts`.
+- Data z mapy (T80) i savu (T83), natočení na bránu (`townview.ts`, T64) funguje i pro nové frakce; náhodné město bere 12 frakcí.
+- Galerie: všechny frakce vedle sebe, srovnání se screeny z T82.
+- **Hotovo, když:** všechny 4 nové frakce mají vlastní město zvenku ve všech stupních opevnění, schválené v galerii,
+  a pohled „na hrad zvenku“ funguje na HotA mapě i v `hm2`.
+
+## T89 — UI a texty
+
+- `errors.ts`: zrušit `hota-map`, přidat „novější revize HotA (n), než umíme (≤ 10)“; `README.md`: HotA mapy podporované.
+- Názvy terénů, frakcí a tříd v UI, dlaždicové info (`tileinfo.ts`), minimapa.
+- Snapshot `v1`: test s HotA světem (terén 10/11, třída 144, frakce 9–11) — dekodér nesmí nic z toho odmítnout; formát se nemění.
+- `inspect -- snapshot local/maps/gog` — velikost odkazů pro HotA mapy pod 8 kB.
+- **Hotovo, když:** HotA mapa i save jdou načíst, sdílet a otevřít odkazem bez chyb a texty jsou česky.
+
+## T90 — Uzavření M6
+
+- Kritéria na reálných datech (`hm1a`, `hm1b`, `hm2` + jejich mapy):
+  - **M1:** 3+ HotA mapy (jedna s podzemím) bez chyby, objekty na dlaždicích z editoru (T82), statistika četnosti (T81).
+  - **M2:** všichni hrdinové na pozicích, sebrané objekty zmizí, vlastnictví sedí, otevřené otázky HotA v `SAVEGAME_FORMAT.md` uzavřené.
+  - **M4:** 3 referenční pohledy HotA (vysočina, pustina, město Cove nebo Factory) bez rušivého zástupného tvaru,
+    export 8 192 px, ≥ 30 FPS na střední kvalitě; zapsat do `RENDER_3D.md`.
+- Odškrtat M6 v `ROADMAP.md`, `PROGRESS.md` přepnout na další milník.
+- **Hotovo, když:** uživatel potvrdí tabulku ověření.
+
+---
+
+## Rozhodnutí uživatele (2026-12-17)
+
+- **Soutok (Conflux) do M6** — město Soutoku chybí od T63, dělá se spolu s městy HotA (T88).
+- **Reference pro HotA modely = screeny uživatele** v `local/reference/m6/` (jen pro srovnání v galerii, nikdy do gitu);
+  `HotA.lod` se nedešifruje.
+- **Cíl pokrytí HotA map ≥ 99 % výskytů** (stejně jako Complete).
+- **Interiér měst HotA patří do M8**, M6 řeší města jen zvenku.

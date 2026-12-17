@@ -247,11 +247,17 @@ uživatel; tabulka v [M5_TASKS.md](M5_TASKS.md), T78.
 
 ## M6 — HotA
 
-- [ ] Parser `.h3m` verze 0x20 (rozšířená hlavička, nové objekty a terény)
-- [ ] Průzkum HotA savů — odlišnosti od Complete, zapsat do `SAVEGAME_FORMAT.md` (hlavička a hrdinové hotovo 2026-12-15, zbývá terén/objekty)
-- [ ] 3D modely a materiály pro nové HotA terény a objekty
+Rozpad na tasky T79–T90: [M6_TASKS.md](M6_TASKS.md) (2026-12-17).
+Rozhodnutí 2026-12-17 ([M6_TASKS.md](M6_TASKS.md#rozhodnutí-uživatele-2026-12-17)): Soutok (Conflux) do M6, reference
+= screeny uživatele v `local/` (`HotA.lod` se nedešifruje), pokrytí HotA map ≥ 99 %, interiér měst HotA až v M8.
+
+- [ ] Parser `.h3m` verze 0x20 (rozšířená hlavička, nové objekty a terény) — všech 69 HotA map je revize 10 — T79, T80, T81
+- [ ] Průzkum HotA savů — odlišnosti od Complete, zapsat do `SAVEGAME_FORMAT.md` (hlavička, hrdinové, dlaždice a objekty
+      savů ze SoD map hotovo; zbývají savy z HotA map) — T82, T83
+- [ ] 3D modely a materiály pro nové HotA terény a objekty (pokrytí ≥ 99 % výskytů na HotA mapách) — T84–T87
 - [ ] **Hrady z HotA** (přidáno 2026-12-15) — nové frakce (Cove, Factory, …): rozpoznat v mapě i savu,
-      3D modely měst zvenku (navazuje na „pohled na hrad zvenku“ z M4) a případně interiér (M8)
+      3D modely měst zvenku (navazuje na „pohled na hrad zvenku“ z M4); i chybějící Soutok; interiér v M8 — T88
+- [ ] UI, hlášky, README a sdílený odkaz s HotA daty — T89; uzavření — T90
 
 **Hotovo, když:** reálná HotA mapa a HotA save splní kritéria M1, M2 a M4.
 
