@@ -116,7 +116,7 @@ na nízké kvalitě (`low` všude, 3 segmenty terénu), takže limity M3 ho nesv
 | Paměť GPU | ≤ 512 MB | procedurální textury až 1 024 px u terénu a skal, jinak 256–512 px, sdílené |
 | Úvodní JS | ≤ 1 MB gzip | pevné (ROADMAP); dnes 153 kB gzip vč. Three.js, generátory v chuncích |
 | Chunk kategorie generátorů | ≤ 200 kB gzip | |
-| Export 4096 px | ≤ 8 s | cube kamera 1 024 px na stěnu |
+| Export 4096 px | ≤ 8 s | 6 stěn po 1 024 px s MSAA 4× (T44), demo 2,9 s v softwarovém WebGL |
 
 Rezerva pro M4: na referenčním pohledu má M3 skončit kolem **45+ FPS** na notebooku, aby stíny a post-processing
 vešly do 30 FPS. Když to nevyjde, nejdřív se zmenší `low` detail a dohled pro `high` (10 → 7 dlaždic), ne počet objektů.
@@ -178,6 +178,16 @@ src/render/
 
 Vrstva = `build(world, viewpoint, ctx) → Object3D` + `dispose()`. `PanoramaView.show()` sestaví vrstvy podle
 zvoleného vzhledu (`3d` / `2d`), export bere celou scénu.
+
+## Export 360° (T44)
+
+`exportEquirect(width)` (`scene/equirect.ts`): stěna krychle = `width / 4` px (max 2 048), kreslí se po jedné
+do 2D render targetu s MSAA 4× (half float, lineární barvy) kamerou s FOV o 1 px širším na každou stranu; shader pak
+do obrázku 2:1 namaluje jen pixely, jejichž směr padá na tuto stěnu, a převede barvy do sRGB. Okraj 1 px znamená,
+že bilineární filtr nikdy nesáhne za hranu stěny → žádné švy. Mlha je **radiální** (`useRadialFog()`: vzdálenost od oka
+počítaná ve fragmentu z interpolované pozice, ne z hloubky; s hloubkou měla každá stěna na hraně jinou hustotu mlhy).
+Všech šest stěn se nakreslí synchronně bez `update()` vrstev, takže voda je ve snímku zastavená. Šířka nad
+`maxTextureSize` karty skončí srozumitelnou chybou.
 
 ## Testy
 

@@ -122,6 +122,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   kontrola rozpočtu JS při buildu (`tools/budget.ts`), pixel ratio ≤ 1,5. Postup v `RENDER_3D.md`, „Měření (T43)“.
 - 2026-12-17 — **T43 hotové:** změřeno na notebooku (GTX 1660 Ti): 119,7 FPS ⌀, GPU 2,4 ms, draw cally ≤ 48. Zásek 1,6 s
   při první otočce (nahrání textur) řeší zahřátí scény do 4 směrů po stavbě — ověřit dalším měřením. Na notebooku `C:\Prace` git pull potřebuje `http.sslBackend schannel`.
+- 2026-12-17 — **T44 hotové:** export 360° po stěnách krychle s MSAA 4× a okrajem 1 px (bez švů), radiální mlha
+  (šev na hranách stěn dělala mlha z hloubky; platí i pro živý pohled). 4096 px ze 3D i 2D projde z UI i z konzole,
+  demo 3D 2,9 s. Volba „Herní textura terénu“ jen ve 3D s LOD. Ověřit na notebooku s LOD a referenčním savem.
 
 ## Další kroky
 
@@ -133,7 +136,7 @@ Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
 Pořadí pro příští session:
 
 1. Příšery z GLB podle potřeby (`creature.<id>`, stejný postup v `ASSETS.md`).
-   Další: **T44** (export 4096 px ve 3D, 2D vzhled), pak T45; **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
+   Další: **T45** (uzavření M3), **T30** (záloha) kdykoli. Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
    `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
 2. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek,
    bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).
