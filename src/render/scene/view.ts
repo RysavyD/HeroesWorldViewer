@@ -4,6 +4,7 @@ import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { horizonLayer, lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { scatterLayer } from './scatter3d.ts';
+import { ANIM } from '../models/shading.ts';
 import { caveLayer } from './cave3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
 import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
@@ -80,8 +81,12 @@ export class PanoramaView {
     let since = performance.now();
     const loop = () => {
       this.raf = requestAnimationFrame(loop);
-      const t = performance.now() / 1000;
-      this.benchHook?.(t * 1000);
+      const now0 = performance.now();
+      this.benchHook?.(now0);
+      // one animation clock (T58): water, clouds, wind, flags, fire; `?anim=0` / low quality stands still
+      const t = this.look.animate ? now0 / 1000 : 0;
+      ANIM.hwvTime.value = t;
+      ANIM.hwvWind.value = this.look.animate ? 1 : 0;
       for (const l of this.layers) l.update?.(t);
       if (this.skyMat) this.skyMat.uniforms.time.value = t;
       this.renderer.render(this.scene, this.camera);

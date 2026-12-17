@@ -414,6 +414,19 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - **Neudělané:** vlastníci loděnic a posádek v savu — hledání rozdílovými savy (jako T19) potřebuje uložené hry z běžící hry;
   do té doby platí vlastník z mapy (u savu může být zastaralý).
 
+### Animace (T58)
+
+- Jeden čas pro všechno: `ANIM` (`models/shading.ts`, uniformy `hwvTime`, `hwvWind`), sdílený objekt uniform ve všech
+  shaderech — smyčka živého pohledu ho nastaví jednou za snímek, galerie taky. Voda a mraky dál přes `update(t)` vrstev.
+- **Vítr ve vertex shaderu** (`injectWind`): koruny a jehličí (`WIND_FOLIAGE`, karty listí taky) se kývají s druhou mocninou
+  výšky vrcholu (0,015 · h²), fáze podle polohy instance (`batchingMatrix` / `instanceMatrix`) — poryvy jdou přes mapu;
+  lístky se chvějí podél normály. Tráva z T53 má vlastní kývání špiček na stejných uniformách.
+- **Vlajky:** látka (`flag`) se vlní podél délky (vlna běží od žerdi). **Oheň** bliká (emisní ×0,8–1,0), **láva** pomalu pulzuje.
+- Žádná práce na CPU po instancích. Stínová mapa je statická (vítr ji nemění — rozdíl je pod rozlišením stínu).
+- **Export i benchmark** jsou okamžik: renderují s časem posledního snímku, nic se nerozmaže. `?anim=0` (a nízká kvalita
+  v T65, `look.animate`) zastaví čas i vítr.
+- Mlýny a vodní kola přijdou s modely v T61 (rotace v shaderu stejným časem).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

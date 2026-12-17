@@ -2,12 +2,12 @@
  * Scattered ground detail layer (T53): one InstancedMesh per kind (grass tufts, reeds, dry grass, pebbles) from
  * `terrain/scatter.ts`. Tufts are tapered blades (no alpha, so no sorting or overdraw), lit with up-facing normals
  * like the ground under them, darker at the base; per-instance colour from the terrain and a little variation.
- * Wind sways the blade tips (`hwvWind`, T58; the export freezes the time).
+ * Wind sways the blade tips (shared `ANIM` clock, T58; the export freezes the time).
  */
 import * as THREE from 'three';
 import { Terrain } from '../../model/world.ts';
 import { createMaterial } from '../models/materials.ts';
-import { injectTranslucency } from '../models/shading.ts';
+import { ANIM, injectTranslucency } from '../models/shading.ts';
 import { scatterPieces, type ScatterKind } from '../terrain/scatter.ts';
 import { groundRect, type Layer } from './layer.ts';
 
@@ -82,13 +82,11 @@ export function tuftGeometry(shape: TuftShape, seed = 1): THREE.BufferGeometry {
   return g;
 }
 
-/** Shared wind uniforms of all scatter materials (T58 drives the time; strength 0 = still). */
-export const WIND = { hwvTime: { value: 0 }, hwvWind: { value: 1 } };
 
 function grassMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 });
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, WIND);
+    Object.assign(shader.uniforms, ANIM);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float sway;\nuniform float hwvTime;\nuniform float hwvWind;')
       .replace(
@@ -155,8 +153,5 @@ export const scatterLayer: Layer = async (ctx) => {
     object: group,
     dispose: () => owned.forEach((o) => o.dispose()),
     stats: { scatter: count },
-    update: (t) => {
-      WIND.hwvTime.value = t;
-    },
   };
 };

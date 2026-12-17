@@ -118,6 +118,9 @@ export const BUMP: Partial<Record<MaterialKey, number>> = {
 const FOLIAGE = new Set<MaterialKey>(['leaves', 'needles', 'leaves-dead', 'leaves-autumn', 'needles-snow', 'kelp', 'petals']);
 export const isTranslucent = (key: MaterialKey) => FOLIAGE.has(key) || !!MATERIALS[key].translucent;
 
+/** Crowns and needles that sway in the wind (T58); kelp and petals stay still. */
+export const WIND_FOLIAGE = new Set<MaterialKey>(['leaves', 'needles', 'leaves-dead', 'leaves-autumn', 'needles-snow', 'leaf-card', 'leaf-card-autumn', 'leaf-card-dead']);
+
 const textures = new Map<TextureKind, DataTexture>();
 
 /** Shared GPU texture of a kind (generated on first request, ~10–20 ms at 256 px). */
@@ -178,7 +181,7 @@ function applyTriplanar(m: MeshStandardMaterial, tex: DataTexture, scale: number
 }
 
 import { withOcclusion } from './ao.ts';
-import { BUMP_GLSL, injectTranslucency } from './shading.ts';
+import { BUMP_GLSL, injectFlicker, injectTranslucency, injectWind } from './shading.ts';
 import { generateLeafCard } from './textures.ts';
 
 /** Bump strength per unit of `BUMP` (luminance is the height; derivatives are per pixel). */
@@ -261,6 +264,10 @@ export function createMaterial(key: MaterialKey, tint?: string): MeshStandardMat
     if (!tint) m.color = meanColor(d.card);
   }
   if (isTranslucent(key)) chain(m, 'hwv-leaf', injectTranslucency);
+  // animation (T58): foliage sways, flags wave, fire flickers, lava pulses
+  if (WIND_FOLIAGE.has(key)) chain(m, 'hwv-wind', (s) => injectWind(s, 'foliage'));
+  if (key === 'flag') chain(m, 'hwv-flag', (s) => injectWind(s, 'flag'));
+  if (key === 'fire' || key === 'lava') chain(m, `hwv-${key}`, (s) => injectFlicker(s, key));
   // baked ambient occlusion from the geometry's `occlusion` attribute (T50); none = unoccluded
   return withOcclusion(m);
 }

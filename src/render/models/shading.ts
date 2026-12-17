@@ -58,3 +58,58 @@ export function injectTranslucency(shader: THREE.WebGLProgramParametersWithUnifo
       #include <opaque_fragment>`,
     );
 }
+
+/**
+ * One animation clock for every animated shader (T58): `hwvTime` in seconds (the live view advances it, the export
+ * and benchmark leave it standing), `hwvWind` = wind strength (0 = still, low quality / `?anim=0`).
+ */
+export const ANIM = { hwvTime: { value: 0 }, hwvWind: { value: 1 } };
+
+const ORIGIN_GLSL = `
+  vec3 hwvOrigin = vec3(0.0);
+  #ifdef USE_BATCHING
+    hwvOrigin += batchingMatrix[3].xyz;
+  #endif
+  #ifdef USE_INSTANCING
+    hwvOrigin += instanceMatrix[3].xyz;
+  #endif
+  hwvOrigin = (modelMatrix * vec4(hwvOrigin, 1.0)).xyz;
+  // gusts travel across the map: phase from where the instance stands
+  float hwvPhase = hwvTime * 1.3 + hwvOrigin.x * 0.6 + hwvOrigin.z * 0.4;`;
+
+/** Vertex motion per kind: whole crowns sway with height, leaves flutter, flag cloth waves along its length. */
+export type WindKind = 'foliage' | 'flag';
+
+export function injectWind(shader: THREE.WebGLProgramParametersWithUniforms, kind: WindKind): void {
+  Object.assign(shader.uniforms, ANIM);
+  const motion =
+    kind === 'foliage'
+      ? `{
+          float h = max(transformed.y, 0.0);
+          float sway = hwvWind * 0.015 * h * h;
+          transformed.x += (sin(hwvPhase) * 0.7 + sin(hwvPhase * 2.1) * 0.3) * sway;
+          transformed.z += cos(hwvPhase * 0.8) * 0.5 * sway;
+          // leaf flutter
+          transformed += normal * sin(hwvTime * 4.0 + dot(transformed, vec3(9.0, 7.0, 8.0))) * 0.008 * hwvWind;
+        }`
+      : `{
+          float w = sin(transformed.x * 14.0 - hwvTime * 7.0 + hwvPhase) + 0.4 * sin(transformed.x * 23.0 - hwvTime * 11.0);
+          transformed.z += w * 0.018 * hwvWind;
+          transformed.y += w * 0.004 * hwvWind;
+        }`;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float hwvTime;\nuniform float hwvWind;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${ORIGIN_GLSL}\n${motion}`);
+}
+
+/** Flickering glow (fire) or slow pulse (lava) of the emissive light. */
+export function injectFlicker(shader: THREE.WebGLProgramParametersWithUniforms, kind: 'fire' | 'lava'): void {
+  Object.assign(shader.uniforms, ANIM);
+  const k =
+    kind === 'fire'
+      ? '0.8 + 0.12 * sin(hwvTime * 13.0) + 0.08 * sin(hwvTime * 29.0 + 1.3)'
+      : '0.88 + 0.12 * sin(hwvTime * 1.1)';
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float hwvTime;')
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= ${k};`);
+}

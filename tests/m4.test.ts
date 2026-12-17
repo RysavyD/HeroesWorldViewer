@@ -347,3 +347,24 @@ describe('player colours on flagged objects (T57)', () => {
     expect(f.parts[1].geometry.getAttribute('position').count).toBeGreaterThan(4);
   });
 });
+
+import { ANIM } from '../src/render/models/shading.ts';
+
+describe('animation (T58)', () => {
+  it('foliage sways, flags wave, fire flickers — all on the one shared clock', () => {
+    const leaves = compile(createMaterial('leaf-card'));
+    expect(leaves.vertexShader).toContain('hwvPhase');
+    expect(leaves.uniforms.hwvTime).toBe(ANIM.hwvTime);
+    const flag = compile(createMaterial('flag', '#e02020'));
+    expect(flag.vertexShader).toContain('transformed.z += w *');
+    const fire = compile(createMaterial('fire'));
+    expect(fire.fragmentShader).toContain('totalEmissiveRadiance *=');
+    expect(compile(createMaterial('stone')).vertexShader).not.toContain('hwvPhase');
+    expect(createMaterial('leaves').customProgramCacheKey()).toContain('hwv-wind');
+  });
+
+  it('on by default, still with ?anim=0', () => {
+    expect(LOOK_T53.animate).toBe(true);
+    expect(lookFromParams(new URLSearchParams('anim=0')).animate).toBe(false);
+  });
+});

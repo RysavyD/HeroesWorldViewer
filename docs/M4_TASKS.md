@@ -80,7 +80,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T55 ✅ | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
 | T56 ✅ | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
 | T57 ✅ | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
-| T58 | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
+| T58 ✅ | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
 | T59 | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
 | T60 | Katalog: artefakty a malé navštěvovatelné objekty (obelisk, kámen moudrosti, studna, svatyně…) | 🧪 + 👤 | T52 | M |
 | T61 | Katalog: navštěvovatelné budovy (banky bytostí, mlýny, chýše, brány, monolity, loděnice…) | 🧪 + 👤 | T52 | L |
@@ -260,7 +260,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** mapa dává počátečního vlastníka měst, dolů, obydlí, loděnic, majáků a posádek; objekty s vlastníkem bez vlastní vlajky dostanou samostatnou vlajku barvy hráče (`models/flag.ts`). Viz `RENDER_3D.md`, „Barvy hráčů (T57)“. **Zbývá:** vlastníci loděnic a posádek v savu (rozdílové savy z hry) — zatím platí vlastník z mapy.
 
-## T58 — Animace
+## T58 — Animace ✅
 
 - Jeden čas `uTime` (sdílený uniform), shadery: vítr ve stromech a trávě (ohyb podle výšky vrcholu), vlnění vlajek, voda (už je),
   otáčení mlýnů a vodních kol (T61), plápolání táboráku a pulzování lávy.
@@ -268,6 +268,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Kontrola výkonu: animace ve vertex shaderu, žádná práce na CPU po instancích.
 
 **Hotovo, když:** živý pohled „žije“ (stromy, vlajky, voda, mlýny), export je statický snímek bez rozmazání.
+
+**Stav 2026-12-17:** jeden sdílený čas `ANIM` pro vítr ve stromech a trávě, vlnění vlajek, blikání ohně a pulz lávy (vše ve vertex/fragment shaderu), voda a mraky jako dřív; export statický; `?anim=0`. Viz `RENDER_3D.md`, „Animace (T58)“. Mlýny až s modely T61.
 
 ## T59 — Post-processing
 

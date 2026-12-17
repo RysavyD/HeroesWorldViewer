@@ -47,7 +47,7 @@ import { buildHeightfield } from '../render/terrain/heightmap.ts';
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../render/terrain/material.ts';
 import { terrainOcclusion } from '../render/terrain/occlusion.ts';
 import { Terrain, blockMasks, type MapObject, type Tile, type World } from '../model/world.ts';
-import { setFoliageSun, TRANSLUCENCY } from '../render/models/shading.ts';
+import { ANIM, setFoliageSun, TRANSLUCENCY } from '../render/models/shading.ts';
 import { TONE_MAPPINGS, lookFromParams, rigFor, sunColorAt, sunDirection } from '../render/scene/look.ts';
 import { parseAssetStatus } from './status.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
@@ -208,6 +208,7 @@ function prepareShadows(): void {
 
 function frameLoop(): void {
   controls.update();
+  ANIM.hwvTime.value = performance.now() / 1000; // wind, flags, fire (T58)
   prepareShadows();
   renderer.render(scene, camera);
   const w = canvas.clientWidth;
