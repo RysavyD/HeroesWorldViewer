@@ -11,6 +11,7 @@ import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
+import { formatAt, heroStation, parseAt, townStations, type Station } from './model/viewpoint.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -135,8 +136,10 @@ let assets = new AssetProvider();
 let saveWorld: World | undefined;
 let mapWorld: World | undefined;
 let world: World | undefined;
-/** Viewpoint picked by clicking in the top view (heroSelect value "custom"). */
-let customPos: Pick<Hero, 'x' | 'y' | 'z'> | undefined;
+/** Tile picked by the user (top view, minimap, grid movement, `?at=`): heroSelect value "custom" (T67). */
+let customPos: Station | undefined;
+/** The world came from a URL (`?open=`), so the viewpoint and direction are kept in the URL and survive a reload. */
+let urlBacked = false;
 const params = new URLSearchParams(location.search);
 let mode: '360' | 'top' = params.get('view') === 'top' ? 'top' : '360';
 // 3D is the default since M3 closed (T45); `?look=2d` keeps the classic sprite look
@@ -163,6 +166,7 @@ let autoBench = params.has('bench');
 
 const COMPASS = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
 view.onViewChange = (yaw, pitch, fov) => {
+  syncUrl();
   hud.textContent = `${COMPASS[Math.round(yaw / 45) % 8]} ${yaw.toFixed(0)}°  ·  sklon ${pitch.toFixed(0)}°  ·  FOV ${fov.toFixed(0)}°`;
 };
 
@@ -181,11 +185,30 @@ function options(): ViewOptions {
   return { ...DEFAULT_VIEW, look, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked, gameTexture: gameTexture.checked, spriteFallback: spriteFallback.checked };
 }
 
-function selectedHero(): Pick<Hero, 'x' | 'y' | 'z'> | undefined {
+/** The current viewpoint (T67): a hero, a town (`t:<object index>`) or a custom tile, from the station list. */
+function currentStation(): Station | undefined {
   if (!world) return undefined;
-  if (heroSelect.value === 'custom' && customPos) return customPos;
-  const i = +heroSelect.value;
-  return world.heroes[i] ?? { x: Math.floor(world.size / 2), y: Math.floor(world.size / 2), z: 0 };
+  const v = heroSelect.value;
+  if (v === 'custom' && customPos) return customPos;
+  if (v.startsWith('t:')) return townStations(world).find((t) => t.index === +v.slice(2)) ?? heroStation(world, 0);
+  return heroStation(world, +v);
+}
+
+/** Keeps `?at=x,y,z&yaw=&pitch=` in the URL for worlds opened by URL, so a reload shows the same view (T67). */
+let urlTimer: ReturnType<typeof setTimeout> | undefined;
+function syncUrl(): void {
+  if (!urlBacked) return;
+  clearTimeout(urlTimer);
+  urlTimer = setTimeout(() => {
+    const s = currentStation();
+    if (!s) return;
+    const url = new URL(location.href);
+    url.searchParams.set('at', formatAt(s));
+    const d = view.direction();
+    url.searchParams.set('yaw', d.yaw.toFixed(0));
+    url.searchParams.set('pitch', d.pitch.toFixed(0));
+    history.replaceState(null, '', url);
+  }, 400);
 }
 
 // ---------------------------------------------------------------- town gate (T64)
@@ -217,7 +240,7 @@ function aimAtTown(hero: Pick<Hero, 'x' | 'y' | 'z'>): void {
 }
 
 townBtn.addEventListener('click', () => {
-  const hero = selectedHero();
+  const hero = currentStation();
   if (!world || !hero) return;
   if (beforeTown) {
     view.setDirection(beforeTown.yaw, beforeTown.pitch);
@@ -234,7 +257,7 @@ townBtn.addEventListener('click', () => {
 
 let renderToken = 0;
 async function render(): Promise<void> {
-  const hero = selectedHero();
+  const hero = currentStation();
   if (!world || !hero) return;
   const token = ++renderToken;
   if (mode !== 'top') aimAtTown(hero);
@@ -349,7 +372,7 @@ topEl.addEventListener('click', (e) => {
 
 /** Viewpoint on any tile (top-view click or `?at=x,y,z`), shown as the first entry of the hero list. */
 function setCustomPos(pos: Pick<Hero, 'x' | 'y' | 'z'>): void {
-  const t = (customPos = pos);
+  const t = (customPos = { x: pos.x, y: pos.y, z: pos.z, kind: 'custom' });
   let opt = heroSelect.querySelector<HTMLOptionElement>('option[value="custom"]');
   if (!opt) {
     opt = document.createElement('option');
@@ -392,6 +415,18 @@ function setWorld(w: World): void {
       o.value = String(i);
       o.textContent = heroLabel(h, g.current && turn?.selectedHero === h.heroType);
       o.style.color = 'initial';
+      group.appendChild(o);
+    }
+    heroSelect.appendChild(group);
+  }
+  const towns = townStations(w);
+  if (towns.length) {
+    const group = document.createElement('optgroup');
+    group.label = 'Města';
+    for (const t of towns) {
+      const o = document.createElement('option');
+      o.value = `t:${t.index}`;
+      o.textContent = t.label;
       group.appendChild(o);
     }
     heroSelect.appendChild(group);
@@ -489,6 +524,7 @@ worldInput.addEventListener('change', async () => {
   if (!f) return;
   try {
     const w = await loadWorldFile(f.name, await readFile(f));
+    forgetUrlWorld();
     if (w.source === 'h3m') {
       mapWorld = w;
       saveWorld = undefined;
@@ -515,9 +551,22 @@ mapInput.addEventListener('change', async () => {
   }
 });
 
+/** Worlds from files cannot be reopened by a reload: drop the viewpoint parameters of a previous URL world. */
+function forgetUrlWorld(): void {
+  urlBacked = false;
+  const url = new URL(location.href);
+  for (const k of ['open', 'map', 'at', 'yaw', 'pitch']) url.searchParams.delete(k);
+  history.replaceState(null, '', url);
+}
+
 $('demoBtn').addEventListener('click', () => {
   saveWorld = undefined;
   mapWorld = undefined;
+  forgetUrlWorld();
+  const url = new URL(location.href);
+  url.searchParams.set('open', 'demo');
+  history.replaceState(null, '', url);
+  urlBacked = true;
   setWorld(demoWorld());
 });
 
@@ -526,7 +575,10 @@ const syncLabels = () => {
   $('radiusVal').textContent = radius.value;
 };
 syncLabels();
-heroSelect.addEventListener('change', () => void render());
+heroSelect.addEventListener('change', () => {
+  void render();
+  syncUrl();
+});
 for (const el of [eyeHeight, radius]) {
   el.addEventListener('input', syncLabels);
   el.addEventListener('change', () => void render());
@@ -613,24 +665,32 @@ async function openFromUrl(): Promise<void> {
       assets = new AssetProvider(lod);
       updateLodStatus();
     }
-    if (open === 'demo') return setWorld(demoWorld());
+    if (open === 'demo') {
+      urlBacked = true;
+      setWorld(demoWorld());
+    }
     if (map) mapWorld = await load(map);
-    if (open) {
+    if (open && open !== 'demo') {
       const w = await load(open);
       if (w.source === 'h3m') mapWorld = w;
       else saveWorld = w;
     }
-    if (open || map) rebuildWorld();
-    const at = params.get('at')?.split(',').map(Number);
-    if (world && at && at.length >= 2 && at.every(Number.isInteger)) {
-      setCustomPos({ x: at[0], y: at[1], z: at[2] ?? 0 });
+    if ((open && open !== 'demo') || map) rebuildWorld();
+    urlBacked = !!(open || map);
+    const at = parseAt(params.get('at'));
+    if (world && at) {
+      const hero = world.heroes.findIndex((h) => h.x === at.x && h.y === at.y && h.z === at.z);
+      const town = townStations(world).find((t) => t.x === at.x && t.y === at.y && t.z === at.z);
+      if (hero >= 0) heroSelect.value = String(hero);
+      else if (town) heroSelect.value = `t:${town.index}`;
+      else setCustomPos(at);
       void render();
     }
     if (params.has('yaw')) {
       // an explicit direction wins over the turn to a town gate (T64)
       view.setDirection(+params.get('yaw')!, +(params.get('pitch') ?? 0));
       beforeTown = undefined;
-      const hero = selectedHero();
+      const hero = currentStation();
       if (hero) updateTownButton(hero);
     }
   } catch (err) {

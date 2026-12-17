@@ -1,4 +1,5 @@
 /** Helpers that build synthetic Heroes III binaries for tests (no copyrighted data needed). */
+import { Terrain, type MapObject, type Tile, type World } from '../src/model/world.ts';
 
 const CP1250 = new Map<string, number>();
 {
@@ -539,4 +540,15 @@ export function buildSave(s: TestSave): Uint8Array {
   if (s.date) w.bytes(saveDateBlock(s.date.month, s.date.week, s.date.day));
   w.zeros(64);
   return w.build();
+}
+
+// ---------------------------------------------------------------- synthetic worlds (T67+)
+
+const tile = (terrain: number = Terrain.Grass): Tile => ({ terrain, terrainFrame: 0, river: 0, riverFrame: 0, road: 0, roadFrame: 0, mirror: 0 });
+
+/** size×size grass world, one level, with objects; `water` tiles are water. */
+export function grassWorld(size: number, objects: MapObject[] = [], water: [number, number][] = []): World {
+  const tiles = Array.from({ length: size * size }, () => tile());
+  for (const [x, y] of water) tiles[y * size + x] = tile(Terrain.Water);
+  return { source: 'demo', name: 't', size, levels: 1, tiles: [tiles], objects, heroes: [], notes: [] };
 }

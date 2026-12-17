@@ -69,7 +69,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T67 | Stanoviště jako jeden stav `Viewpoint`, města jako stanoviště, synchronizace s URL | 🧪 + 🗺️ | — | S–M |
+| T67 ✅ | Stanoviště jako jeden stav `Viewpoint`, města jako stanoviště, synchronizace s URL | 🧪 + 🗺️ | — | S–M |
 | T68 | Pohyb po mapě po gridu: 8 směrů, šipky a numerická klávesnice, nadzemí/podzemí, neprůchodné nepustit | 🧪 + 🗺️ | T67 | M |
 | T69 | Minimapa v rohu 360° pohledu: stanoviště, výseč směru pohledu, klik/ťuk = přesun | 🧪 + 🗺️ | T67 | M |
 | T70 | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
@@ -90,7 +90,7 @@ a T74 (iOS: povolení gyroskopu, celá obrazovka, výkon) — T74 začít ověř
 
 ---
 
-## T67 — Stanoviště jako jeden stav
+## T67 — Stanoviště jako jeden stav ✅
 
 - Typ `Viewpoint { x, y, z, yaw, pitch, source: 'hero' | 'town' | 'custom', id? }` (`src/model/viewpoint.ts`, bez DOM).
   `main.ts` přestane držet `customPos` a výběr hrdiny odděleně; 360° pohled, URL i (později) minimapa a snapshot čtou jeden stav.
@@ -102,6 +102,12 @@ a T74 (iOS: povolení gyroskopu, celá obrazovka, výkon) — T74 začít ověř
 
 **Hotovo, když:** v seznamu jsou hrdinové, města a vlastní místo; výběr města postaví kameru před bránu a natočí ji na ni;
 obnovení stránky s URL vrátí stejný pohled.
+
+**Stav 2026-12-17:** `model/viewpoint.ts` — `Station` (hrdina / město / vlastní), průchodnost `blockReason()` s českým názvem
+překážky, `townStations()` (3 dlaždice před branou, jinak blíž a do stran; kamera se pak natočí na bránu přes T64).
+V seznamu stanovišť skupina „Města“ (frakce, brána, vlastník). U světa otevřeného odkazem (`?open=`, demo `?open=demo`)
+se `?at=&yaw=&pitch=` drží v URL a obnovení stránky vrátí stejný pohled; u souborů se parametry z URL smažou (soubory
+po obnovení nejsou). Ověřeno na save-1 (Bašta [6, 68]). Testy `tests/viewpoint.test.ts`.
 
 ## T68 — Pohyb po mapě po gridu
 
