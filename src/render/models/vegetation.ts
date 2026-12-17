@@ -5,7 +5,7 @@
  * Shapes after the game sprites: twisted bare dead trees (AVLdead*), brown mushroom clusters (AVLms*),
  * sprawling green mandrake (AVLman*), patches of mixed blossoms (AVLfl*), earth mounds (AVLmd*).
  */
-import { CircleGeometry, CylinderGeometry, IcosahedronGeometry, SphereGeometry, type BufferGeometry } from 'three';
+import { CircleGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, SphereGeometry, type BufferGeometry } from 'three';
 import { fitToFootprint, lumpyBlob, merge, parts, splitBySlope, T, tube, waveNoise } from './geom.ts';
 import type { MaterialKey, ModelGenerator, ModelParts } from './types.ts';
 
@@ -249,4 +249,86 @@ export const log: ModelGenerator<VegetationParams> = {
 };
 
 /** All generators of this chunk (registry.ts). */
-export const generators: ModelGenerator<any>[] = [shrub, deadTree, stump, flowers, mushrooms, mandrake, mound, log];
+/**
+ * Reeds (HotA 139/28, T85): dense tufts of thin leaning blades with brown cattail heads, a few dry blades among them.
+ * Stands at the water's edge and in the swamp.
+ */
+export const reeds: ModelGenerator<VegetationParams> = {
+  id: 'vegetation.reeds',
+  category: 'vegetation',
+  defaults: { w: 1, h: 1, height: 0.7 },
+  meta,
+  build(p, rng, ctx) {
+    const high = ctx.detail === 'high';
+    const tufts = high ? 4 + rng.int(3) : 2;
+    const green: BufferGeometry[] = [], dry: BufferGeometry[] = [], heads: BufferGeometry[] = [];
+    const R = Math.min(p.w, p.h) / 2;
+    for (let t = 0; t < tufts; t++) {
+      const a = rng.range(0, Math.PI * 2), d = R * Math.sqrt(rng.next()) * 0.75;
+      const cx = Math.sin(a) * d, cz = Math.cos(a) * d;
+      const blades = high ? 7 : 4;
+      for (let i = 0; i < blades; i++) {
+        const h = p.height * rng.range(0.55, 1);
+        const lean = rng.range(0, 0.25) * h, dir = rng.range(0, Math.PI * 2);
+        const base: [number, number, number] = [cx + rng.range(-0.04, 0.04), 0, cz + rng.range(-0.04, 0.04)];
+        const tip: [number, number, number] = [base[0] + Math.sin(dir) * lean, h, base[2] + Math.cos(dir) * lean];
+        (rng.next() < 0.2 ? dry : green).push(tube(base, tip, 0.012, 0.002, 3));
+        if (i === 0 && rng.next() < 0.7) {
+          // a cattail: a stiff stalk with a brown head below the tip
+          const top: [number, number, number] = [base[0] + Math.sin(dir) * lean * 0.5, h * 1.05, base[2] + Math.cos(dir) * lean * 0.5];
+          green.push(tube(base, top, 0.008, 0.006, 3));
+          heads.push(new CylinderGeometry(0.022, 0.022, h * 0.14, high ? 6 : 4).translate(top[0], top[1] - h * 0.12, top[2]));
+        }
+      }
+    }
+    const list: [BufferGeometry, MaterialKey][] = [[merge(green), 'leaves'], [merge(heads), 'bark']];
+    if (dry.length) list.push([merge(dry), 'leaves-dead']);
+    return fit(parts(list), p);
+  },
+};
+
+/**
+ * Carnivorous plant (HotA 140/11 predatory plant, 139/20, T85): a thick curved stem from a leaf rosette, crowned with an
+ * open trap of two jaw lobes lined with pale teeth.
+ */
+export const carnivore: ModelGenerator<VegetationParams> = {
+  id: 'vegetation.carnivore',
+  category: 'vegetation',
+  defaults: { w: 1, h: 1, height: 1 },
+  meta,
+  build(p, rng, ctx) {
+    const high = ctx.detail === 'high';
+    const H = p.height;
+    const heads = high && Math.min(p.w, p.h) >= 1.5 ? 2 : 1;
+    const stems: BufferGeometry[] = [], lobes: BufferGeometry[] = [], teeth: BufferGeometry[] = [], leaves: BufferGeometry[] = [];
+    for (let k = 0; k < heads; k++) {
+      const a = (k / heads) * Math.PI * 2 + rng.range(0, 1);
+      const off = heads > 1 ? Math.min(p.w, p.h) * 0.22 : 0;
+      const bx = Math.sin(a) * off, bz = Math.cos(a) * off;
+      const h = H * (k === 0 ? 0.75 : rng.range(0.45, 0.65));
+      const bend = rng.range(0.1, 0.2) * H;
+      const mid: [number, number, number] = [bx + Math.sin(a) * bend, h * 0.55, bz + Math.cos(a) * bend];
+      const top: [number, number, number] = [bx + Math.sin(a) * bend * 0.4, h, bz + Math.cos(a) * bend * 0.4];
+      stems.push(tube([bx, 0, bz], mid, H * 0.05, H * 0.04, high ? 6 : 3), tube(mid, top, H * 0.04, H * 0.035, high ? 6 : 3));
+      // two half-sphere jaws opened apart
+      const r = H * 0.16;
+      const segs = high ? 7 : 5;
+      for (const s of [-1, 1]) {
+        // a shallow cup per jaw, opened back like a clam: the red inside faces the viewer and the sky
+        const jaw = new SphereGeometry(r, segs, high ? 3 : 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(s < 0 ? Math.PI - 0.9 : 0.9);
+        lobes.push(jaw.translate(top[0], top[1] + r * 0.6, top[2] + s * r * 0.45));
+        if (high) for (let i = 0; i < 4; i++) {
+          const t = (i / 4) * Math.PI * 2;
+          teeth.push(new ConeGeometry(r * 0.08, r * 0.3, 3).translate(top[0] + Math.cos(t) * r * 0.9, top[1] + r * 0.6 + s * r * 0.3, top[2] + Math.sin(t) * r * 0.9));
+        }
+      }
+      for (let i = 0; i < (high ? 3 : 2); i++) {
+        const t = rng.range(0, Math.PI * 2);
+        leaves.push(new SphereGeometry(H * 0.12, high ? 5 : 4, 2).scale(1, 0.18, 0.45).rotateY(t).translate(bx + Math.cos(t) * H * 0.12, H * 0.02, bz - Math.sin(t) * H * 0.12));
+      }
+    }
+    return fit(parts([[merge(stems), 'leaves'], [merge(leaves), 'leaves'], [merge(lobes), 'gem-red'], ...(teeth.length ? ([[merge(teeth), 'bone']] as [BufferGeometry, MaterialKey][]) : [])]), p);
+  },
+};
+
+export const generators: ModelGenerator<any>[] = [shrub, deadTree, stump, flowers, mushrooms, mandrake, mound, log, reeds, carnivore];

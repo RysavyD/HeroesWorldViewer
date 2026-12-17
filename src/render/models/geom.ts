@@ -7,7 +7,7 @@ import type { Rng } from './rng.ts';
 import type { MaterialKey, ModelPart, ModelParts } from './types.ts';
 
 /** Terrain ids (model/world.ts `Terrain`) used for variants. */
-export const T = { dirt: 0, sand: 1, grass: 2, snow: 3, swamp: 4, rough: 5, subterranean: 6, lava: 7 } as const;
+export const T = { dirt: 0, sand: 1, grass: 2, snow: 3, swamp: 4, rough: 5, subterranean: 6, lava: 7, highlands: 10, wasteland: 11 } as const;
 
 /**
  * Smooth noise in −1..1 as a function of position only (sum of random plane waves), so duplicated vertices
@@ -144,6 +144,7 @@ export function fitToFootprint(model: ModelParts, w: number, h: number, height: 
 /** Rock material for a terrain (sandstone in the desert, lava rock, dark stone underground). */
 export function rockMaterial(terrain: number | undefined, rng: Rng): MaterialKey {
   if (terrain === T.sand) return 'sand-stone';
+  if (terrain === T.wasteland) return 'stone-rust'; // ochre rock of the HotA wasteland (T85)
   if (terrain === T.lava) return 'lava-rock';
   if (terrain === T.subterranean) return 'stone-dark';
   return rng.next() < 0.7 ? 'stone' : 'stone-dark';
@@ -152,7 +153,7 @@ export function rockMaterial(terrain: number | undefined, rng: Rng): MaterialKey
 /** What grows on flatter rock faces: snow, sand, moss — or nothing (bare rock). */
 export function coverMaterial(terrain: number | undefined): MaterialKey | undefined {
   if (terrain === T.snow) return 'snow';
-  if (terrain === T.sand) return undefined;
+  if (terrain === T.sand || terrain === T.wasteland) return undefined;
   if (terrain === T.lava || terrain === T.subterranean) return undefined;
   return 'moss';
 }

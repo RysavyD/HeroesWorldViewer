@@ -44,6 +44,7 @@ export type MaterialKey =
   | 'leaf-card-dead'
   | 'needles-snow'
   | 'snow'
+  | 'ice'
   | 'moss'
   | 'wood'
   | 'plaster'

@@ -278,6 +278,7 @@ const TABLE: Record<number, Entry> = {
   164: ['Random Monster 7', 'monster'],
   177: ['Lake', 'water-decor', 'flat'],
   199: ['Trees', 'tree'],
+  204: ['Yucca Tree', 'tree'], // HotA maps place AVLyuc* yuccas under this class (T85)
   206: ['Desert Hills', 'mountain'],
   207: ['Dirt Hills', 'mountain'],
   208: ['Grass Hills', 'mountain'],

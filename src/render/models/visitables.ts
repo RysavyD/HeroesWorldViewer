@@ -253,6 +253,195 @@ export const refugeeCamp = gen('visitable.camp', { w: 1.8, h: 1.2, height: 0.9 }
   return [[merge(tents), 'hide-light'], [logs, 'wood'], [fire, 'fire']];
 });
 
+// ---------- HotA decorations (T85) ----------
+
+export interface KindParams extends VisitableParams {
+  kind: number;
+}
+
+/** Fence (HotA 139/16): posts and two rails along the longer side of the footprint, a post or two leaning. */
+export const fence = gen('visitable.fence', { w: 2, h: 1, height: 0.5 }, (p, rng, ctx) => {
+  const along = p.w >= p.h;
+  const L = Math.max(p.w, p.h) - 0.2;
+  const n = Math.max(2, Math.round(L / 0.45) + 1);
+  const posts: BufferGeometry[] = [], rails: BufferGeometry[] = [];
+  const at = (u: number, y: number): [number, number, number] => (along ? [u, y, 0] : [0, y, u]);
+  const tops: [number, number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const u = -L / 2 + (i / (n - 1)) * L;
+    const lean = rng.next() < 0.2 ? rng.range(-0.12, 0.12) : 0;
+    const top = at(u + lean, p.height);
+    posts.push(tube(at(u, 0), top, 0.03, 0.025, seg(ctx, 5, 3)));
+    tops.push(top);
+  }
+  for (const k of [0.45, 0.85]) for (let i = 0; i + 1 < n; i++) {
+    if (rng.next() < 0.08) continue; // a missing rail
+    const a = tops[i], b = tops[i + 1];
+    rails.push(tube([a[0], a[1] * k, a[2]], [b[0], b[1] * k, b[2]], 0.015, 0.015, 3));
+  }
+  return [[merge(posts), 'wood'], [merge(rails), 'wood']];
+});
+
+/**
+ * Cargo (HotA 139/0 crate, 139/1 crates, 139/2 sack, 139/3 barrels, 139/5 rope): `kind` 0 one crate, 1 a stack of crates,
+ * 2 sacks, 3 barrels with iron hoops, 4 a coil of rope.
+ */
+export const cargo = gen<KindParams>('visitable.cargo', { w: 1, h: 1, height: 0.5, kind: 1 }, (p, rng, ctx) => {
+  const H = p.height;
+  const list: Part[] = [];
+  const k = Math.round(p.kind);
+  if (k === 0 || k === 1) {
+    const g: BufferGeometry[] = [];
+    const n = k === 0 ? 1 : 3 + rng.int(2);
+    for (let i = 0; i < n; i++) {
+      const sz = H * (k === 0 ? 0.8 : rng.range(0.4, 0.55));
+      const up = k === 1 && i === n - 1 ? H * 0.45 : 0;
+      g.push(new BoxGeometry(sz, sz, sz).rotateY(rng.range(-0.5, 0.5)).translate(k === 0 ? 0 : rng.range(-0.25, 0.25), up + sz / 2, k === 0 ? 0 : rng.range(-0.2, 0.2)));
+    }
+    list.push([merge(g), 'wood']);
+  } else if (k === 2) {
+    const g: BufferGeometry[] = [];
+    for (let i = 0; i < 2 + rng.int(2); i++) g.push(lump(rng.fork(i), seg(ctx, 1, 0), [rng.range(-0.2, 0.2), H * 0.3, rng.range(-0.2, 0.2)], H * 0.35, 1.1));
+    list.push([merge(g), 'cloth']);
+  } else if (k === 3) {
+    const staves: BufferGeometry[] = [], hoops: BufferGeometry[] = [];
+    const n = 2 + rng.int(3);
+    for (let i = 0; i < n; i++) {
+      const r = H * 0.28, h = H * 0.8;
+      const x = (i - (n - 1) / 2) * r * 2.1 + rng.range(-0.03, 0.03), z = rng.range(-0.15, 0.15);
+      const lying = i === n - 1 && n > 2;
+      const barrel = new CylinderGeometry(r * 0.9, r * 0.9, h, seg(ctx, 10, 6)).scale(1.08, 1, 1.08);
+      const rings = merge([0.2, 0.8].map((v) => new TorusGeometry(r * 0.98, 0.012, 3, seg(ctx, 10, 6)).rotateX(Math.PI / 2).translate(0, (v - 0.5) * h, 0)));
+      for (const [g, out] of [[barrel, staves], [rings, hoops]] as const) {
+        if (lying) g.rotateZ(Math.PI / 2).translate(x, r, z + 0.3);
+        else g.translate(x, h / 2, z);
+        out.push(g);
+      }
+    }
+    list.push([merge(staves), 'wood'], [merge(hoops), 'metal']);
+  } else {
+    const coil: BufferGeometry[] = [];
+    const t = Math.max(0.025, H * 0.08);
+    for (let i = 0; i < 4; i++) coil.push(new TorusGeometry(H * (0.5 - i * 0.06), t, 4, seg(ctx, 14, 8)).rotateX(Math.PI / 2).translate(0, H * (0.08 + i * 0.14), 0));
+    list.push([merge(coil), 'hide-light']);
+  }
+  return list;
+});
+
+/** Farm and pond animals (HotA 139/6 frog, 139/7 frogs, 139/8 chicken, 139/9 rooster, 139/13 pig): `kind` 0 frog, 1 frogs, 2 hen, 3 rooster, 4 pig. */
+export const critter = gen<KindParams>('visitable.critter', { w: 0.6, h: 0.6, height: 0.3, kind: 2 }, (p, rng, ctx) => {
+  const k = Math.round(p.kind);
+  const H = p.height;
+  const s = seg(ctx, 8, 5);
+  if (k <= 1) {
+    const body: BufferGeometry[] = [], eyes: BufferGeometry[] = [];
+    const n = k === 0 ? 1 : 3;
+    for (let i = 0; i < n; i++) {
+      const x = n === 1 ? 0 : rng.range(-0.25, 0.25), z = n === 1 ? 0 : rng.range(-0.25, 0.25), a = rng.range(0, Math.PI * 2);
+      const r = H * (n === 1 ? 0.5 : 0.45);
+      body.push(new SphereGeometry(r, s, Math.max(3, s / 2)).scale(1, 0.6, 1.2).rotateY(a).translate(x, r * 0.55, z));
+      for (const e of [-1, 1]) eyes.push(new SphereGeometry(r * 0.22, 4, 3).translate(x + Math.cos(a) * e * r * 0.45 + Math.sin(a) * r * 0.8, r * 0.95, z - Math.sin(a) * e * r * 0.45 + Math.cos(a) * r * 0.8));
+    }
+    return [[merge(body), 'leaves'], [merge(eyes), 'gold']];
+  }
+  if (k === 4) {
+    const body = new SphereGeometry(H * 0.36, s, Math.max(3, s / 2)).scale(1, 0.85, 1.5).translate(0, H * 0.5, 0);
+    const snout = new CylinderGeometry(H * 0.1, H * 0.12, H * 0.1, s).rotateX(Math.PI / 2).translate(0, H * 0.52, H * 0.58);
+    const ears = merge([-1, 1].map((sx) => new ConeGeometry(H * 0.07, H * 0.14, 3).translate(sx * H * 0.15, H * 0.82, H * 0.35)));
+    const legs = merge([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => new CylinderGeometry(H * 0.06, H * 0.06, H * 0.22, 4).translate(sx * H * 0.18, H * 0.11, sz * H * 0.3)));
+    return [[merge([body, snout, ears, legs]), 'skin']];
+  }
+  const rooster = k === 3;
+  const body = new SphereGeometry(H * 0.32, s, Math.max(3, s / 2)).scale(1, 0.9, 1.3).translate(0, H * 0.45, 0);
+  const head = new SphereGeometry(H * 0.15, s, Math.max(3, s / 2)).translate(0, H * 0.82, H * 0.32);
+  const tail = new ConeGeometry(H * 0.18, H * (rooster ? 0.5 : 0.3), 5).rotateX(-0.9).translate(0, H * 0.65, -H * 0.38);
+  const comb = new BoxGeometry(0.02, H * (rooster ? 0.16 : 0.08), H * 0.14).translate(0, H * 0.98, H * 0.32);
+  const beak = new ConeGeometry(H * 0.05, H * 0.12, 4).rotateX(Math.PI / 2).translate(0, H * 0.8, H * 0.5);
+  const legs = merge([-1, 1].map((sx) => tube([sx * H * 0.1, 0, 0], [sx * H * 0.1, H * 0.25, 0], 0.012, 0.012, 3)));
+  return [[merge([body, head]), rooster ? 'hide' : 'feathers'], [tail, rooster ? 'hide-dark' : 'feathers'], [comb, 'gem-red'], [merge([beak, legs]), 'gold']];
+});
+
+/**
+ * Ruins and structures (HotA 139/25 rubble, 139/27 pillars, 139/31 stele, 139/21 bridge, 139/17 waterfall, 140/13 natural
+ * arch, SoD 63 pyramid): `kind` 0 broken columns, 1 a carved stele, 2 a stepped pyramid, 3 a stone bridge with a timber
+ * deck, 4 a waterfall over rocks, 5 a natural rock arch, 6 a heap of rubble.
+ */
+export const ruin = gen<KindParams>('visitable.ruin', { w: 2, h: 1, height: 1, kind: 0 }, (p, rng, ctx) => {
+  const k = Math.round(p.kind);
+  const H = p.height;
+  const s = seg(ctx, 10, 6);
+  const W = p.w - 0.2, D = p.h - 0.2;
+  if (k === 0) {
+    const cols: BufferGeometry[] = [];
+    const n = Math.max(2, Math.round(W / 0.5));
+    for (let i = 0; i < n; i++) {
+      const x = -W / 2 + 0.2 + (i / Math.max(1, n - 1)) * (W - 0.4);
+      const h = H * (rng.next() < 0.4 ? rng.range(0.3, 0.6) : 1);
+      cols.push(new BoxGeometry(0.26, 0.08, 0.26).translate(x, 0.04, 0), new CylinderGeometry(0.09, 0.1, h - 0.08, s).translate(x, 0.08 + (h - 0.08) / 2, 0));
+      if (h === H) cols.push(new BoxGeometry(0.24, 0.07, 0.24).translate(x, h - 0.035, 0));
+    }
+    const drum = new CylinderGeometry(0.1, 0.1, 0.3, s).rotateZ(Math.PI / 2).rotateY(rng.range(0, 3)).translate(rng.range(-0.3, 0.3), 0.1, D * 0.3);
+    return [[merge([...cols, drum]), 'marble']];
+  }
+  if (k === 1) return [plinth(0.3, H * 0.12, 1), [new BoxGeometry(0.4, H * 0.85, 0.12).translate(0, H * 0.12 + H * 0.425, 0), 'stone-dark'], [new BoxGeometry(0.28, 0.06, 0.13).translate(0, H * 0.75, 0.002), 'gold']];
+  if (k === 2) {
+    const steps: BufferGeometry[] = [];
+    const n = seg(ctx, 6, 4);
+    const half = Math.min(W, D) / 2;
+    for (let i = 0; i < n; i++) steps.push(new BoxGeometry(half * 2 * (1 - i / n), H / n, half * 2 * (1 - i / n)).translate(0, (i + 0.5) * (H / n), 0));
+    return [[merge(steps), 'sand-stone'], [new BoxGeometry(0.16, H * 0.18, 0.04).translate(0, H * 0.09, half + 0.01), 'shadow']];
+  }
+  if (k === 3) {
+    const along = p.w >= p.h;
+    const L = along ? W : D;
+    const piers = merge([-1, 1].map((sx) => new BoxGeometry(0.3, H * 0.7, 0.5).translate(sx * (L / 2 - 0.15), H * 0.35, 0)));
+    const deck = new BoxGeometry(L, 0.06, 0.45).translate(0, H * 0.72, 0);
+    const rails = merge([-1, 1].map((sz) => new BoxGeometry(L, 0.04, 0.03).translate(0, H * 0.9, sz * 0.21)));
+    const rot = (g: BufferGeometry) => (along ? g : g.rotateY(Math.PI / 2));
+    return [[rot(piers), 'stone'], [rot(deck), 'wood'], [rot(rails), 'wood']];
+  }
+  const rock = rng.next() < 0.6 ? 'stone' : 'stone-dark';
+  if (k === 4) {
+    const rocks: BufferGeometry[] = [];
+    for (let i = 0; i < 4; i++) rocks.push(lump(rng.fork(i), seg(ctx, 1, 0), [(i - 1.5) * W * 0.22, H * (i === 1 || i === 2 ? 0.45 : 0.25), -D * 0.2], H * (i === 1 || i === 2 ? 0.45 : 0.3), 1));
+    const fall = new BoxGeometry(W * 0.3, H * 0.85, 0.05).translate(0, H * 0.43, -D * 0.2 + H * 0.38);
+    const pool = new CylinderGeometry(W * 0.3, W * 0.32, 0.03, s).scale(1, 1, 0.6).translate(0, 0.015, D * 0.2);
+    return [[merge(rocks), rock], [merge([fall, pool]), 'water-still']];
+  }
+  if (k === 5) {
+    const legs = merge([-1, 1].map((sx) => lump(rng.fork(`l${sx}`), seg(ctx, 1, 0), [sx * W * 0.32, H * 0.4, 0], Math.min(W, D) * 0.25, (H / (Math.min(W, D) * 0.25)) * 0.5)));
+    const span: BufferGeometry[] = [];
+    const n = seg(ctx, 11, 6);
+    for (let i = 0; i < n; i++) {
+      const t = (i / (n - 1)) * Math.PI;
+      span.push(lump(rng.fork(`s${i}`), 0, [-Math.cos(t) * W * 0.32, H * 0.55 + Math.sin(t) * H * 0.3, 0], Math.min(W, D) * 0.24, 0.9));
+    }
+    return [[merge([legs, ...span]), rock]];
+  }
+  // rubble: broken blocks heaped up to about the given height, the biggest in the middle
+  const heap: BufferGeometry[] = [];
+  const n = seg(ctx, 9, 4);
+  for (let i = 0; i < n; i++) {
+    const c = i === 0 ? 0 : 1;
+    const sz = H * (i === 0 ? 0.55 : rng.range(0.25, 0.4));
+    const piece = rng.next() < 0.5 || i === 0 ? new BoxGeometry(sz * 1.3, sz, sz).rotateY(rng.range(0, 3)).rotateX(rng.range(-0.3, 0.3)) : lump(rng.fork(i), 0, [0, 0, 0], sz * 0.6, 0.7);
+    heap.push(piece.translate(c * rng.range(-0.38, 0.38) * W, sz * (i === 0 ? 0.6 : 0.4), c * rng.range(-0.38, 0.38) * D));
+  }
+  return [[merge(heap), rock]];
+});
+
+/** Buoy (11): a floating red-and-white float with a small light on a pole (catalog `float`). */
+export const buoy = gen('visitable.buoy', { w: 0.8, h: 0.8, height: 0.9 }, (p, _rng, ctx) => {
+  const H = p.height;
+  const s = seg(ctx, 10, 6);
+  const float = new CylinderGeometry(0.22, 0.28, H * 0.3, s).translate(0, H * 0.15, 0);
+  const band = new CylinderGeometry(0.2, 0.22, H * 0.1, s).translate(0, H * 0.35, 0);
+  const pole = new CylinderGeometry(0.03, 0.04, H * 0.45, 5).translate(0, H * 0.6, 0);
+  const lamp = new SphereGeometry(0.07, 6, 4).translate(0, H * 0.87, 0);
+  return [[merge([float]), 'gem-red'], [band, 'plaster'], [pole, 'metal'], [lamp, 'fire']];
+});
+
 export const generators: ModelGenerator<any>[] = [
   artifact, obelisk, learningStone, magicWell, idol, starAxis, shrine, fountain, sign, corpse, rallyFlag, skull, treeOfKnowledge, refugeeCamp,
+  fence, cargo, critter, ruin, buoy,
 ];

@@ -4,7 +4,7 @@ import { creatureFaction, describeObject, HOTA_SUBTYPES, objectClass } from '../
 import { heroClassName, heroClassOfType } from '../src/model/heroes.ts';
 import { TERRAIN_NAMES } from '../src/model/tileinfo.ts';
 import { Terrain } from '../src/model/world.ts';
-import { catalogEntry, hasSubclassRules } from '../src/render/models/catalog.ts';
+import { catalogEntry, hasModel, hasSubclassRules } from '../src/render/models/catalog.ts';
 
 describe('HotA catalogue (T81)', () => {
   it('knows the HotA terrains', () => {
@@ -55,6 +55,18 @@ describe('HotA catalogue (T81)', () => {
     expect(hasSubclassRules(140)).toBe(true);
     expect(hasSubclassRules(134)).toBe(false);
     expect(catalogEntry(134, 5)).toBe(catalogEntry(134));
+  });
+
+  it('every known HotA subtype has a 3D model (T85), the subtype picks the variant', () => {
+    for (const [cls, names] of Object.entries(HOTA_SUBTYPES)) {
+      names.forEach((name, sub) => expect(hasModel(+cls, sub), `${cls}:${sub} ${name}`).toBe(true));
+    }
+    expect(catalogEntry(140, 2).generator).toBe('tree.broadleaf');
+    expect(catalogEntry(140, 7).generator).toBe('tree.conifer');
+    expect(catalogEntry(142, 6)).toMatchObject({ generator: 'landmark.warehouse', params: { kind: 6 } });
+    expect(catalogEntry(139, 29)).toMatchObject({ generator: 'feature.fissure', params: { kind: 0 } });
+    // SoD classes frequent on HotA maps
+    for (const cls of [138, 115, 160, 204, 152, 157, 83, 6, 9, 212, 11, 159, 117]) expect(hasModel(cls), String(cls)).toBe(true);
   });
 });
 

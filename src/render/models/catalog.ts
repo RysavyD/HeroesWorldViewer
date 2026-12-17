@@ -63,6 +63,8 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'vegetation.mandrake': 'vegetation',
   'vegetation.mound': 'vegetation',
   'vegetation.log': 'vegetation',
+  'vegetation.reeds': 'vegetation',
+  'vegetation.carnivore': 'vegetation',
   'resource.pile': 'resource',
   'resource.chest': 'resource',
   'resource.flotsam': 'resource',
@@ -81,6 +83,8 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'feature.dune': 'terrain-feature',
   'feature.hole': 'terrain-feature',
   'feature.moss': 'terrain-feature',
+  'feature.fissure': 'terrain-feature',
+  'feature.ice': 'terrain-feature',
   'visitable.artifact': 'visitable',
   'visitable.obelisk': 'visitable',
   'visitable.learning-stone': 'visitable',
@@ -95,6 +99,11 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'visitable.skull': 'visitable',
   'visitable.tree-of-knowledge': 'visitable',
   'visitable.camp': 'visitable',
+  'visitable.fence': 'visitable',
+  'visitable.cargo': 'visitable',
+  'visitable.critter': 'visitable',
+  'visitable.ruin': 'visitable',
+  'visitable.buoy': 'visitable',
   'landmark.bank': 'landmark',
   'landmark.windmill': 'landmark',
   'landmark.water-wheel': 'landmark',
@@ -127,6 +136,7 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'landmark.sand-pit': 'landmark',
   'landmark.freelancers-guild': 'landmark',
   'landmark.quest-guard': 'landmark',
+  'landmark.warehouse': 'landmark',
 };
 
 export function isAvailable(generator: string): boolean {
@@ -282,6 +292,46 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   24: e('landmark.shipwreck', 'single', 1.3, { rotation: 'fixed', scale: [1, 1] }),
   87: e('landmark.shipyard', 'single', 1.5, { rotation: 'fixed', scale: [1, 1] }),
   31: e('visitable.fountain', 'single', 1.1),
+  // T85: SoD classes rare on SoD maps but frequent on HotA maps (the HotA editor offers them), reusing the generators above
+  138: e('vegetation.shrub', 'scatter', 0.6, { density: 1.2, scale: [0.7, 1.2] }), // plant
+  115: e('vegetation.shrub', 'scatter', 0.7, { density: 1.3, scale: [0.7, 1.2] }), // bush
+  114: e('vegetation.shrub', 'scatter', 0.5, { density: 1.5, scale: [0.6, 1.1] }), // brush
+  122: e('vegetation.shrub', 'scatter', 0.6, { density: 2, size: 0.7, scale: [0.8, 1.1] }), // hedge
+  159: e('tree.swamp', 'scatter', 1.6, { density: 1.2, size: 1.1 }), // willows
+  160: e('feature.cactus', 'scatter', 1.2, { density: 1, size: 0.9, scale: [0.8, 1.3] }), // yuccas
+  204: e('feature.cactus', 'scatter', 1.2, { density: 1, size: 0.9, scale: [0.8, 1.3] }), // yucca (HotA AVLyuc*)
+  152: e('rock.outcrop', 'single', 1.1, { rotation: 'random', scale: [0.8, 1] }), // stalagmites
+  157: e('feature.volcano', 'single', 0.5, { rotation: 'random', scale: [0.8, 1] }), // volcanic vent
+  117: e('feature.fissure', 'single', 0.3, { rotation: 'fixed', scale: [1, 1], params: { kind: 2 } }), // canyon
+  154: e('feature.fissure', 'single', 0.1, { rotation: 'random', params: { kind: 4 } }), // tar pit
+  14: e('feature.fissure', 'single', 0.1, { rotation: 'random', params: { kind: 1 } }), // swan pond
+  6: e('resource.chest', 'single', 0.5, { rotation: 'random' }), // pandora's box
+  83: e('landmark.witch-hut', 'single', 1.3, { rotation: 'fixed', scale: [1, 1] }), // seer's hut
+  37: e('landmark.witch-hut', 'single', 1.3, { rotation: 'fixed', scale: [1, 1] }), // hut of the magi
+  27: e('visitable.idol', 'single', 1.2), // eye of the magi
+  92: e('visitable.idol', 'single', 1.2), // sirens
+  9: e('landmark.garrison', 'single', 1.5, { rotation: 'fixed', scale: [1, 1], gateParam: true }), // border guard
+  212: e('landmark.garrison', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], gateParam: true, params: { kind: 1 } }), // border gate
+  11: e('visitable.buoy', 'single', 0.9, { rotation: 'random', float: -0.1 }),
+  4: e('landmark.temple', 'single', 1.5, { rotation: 'fixed', scale: [1, 1] }), // arena
+  80: e('landmark.temple', 'single', 1.6, { rotation: 'fixed', scale: [1, 1] }), // sanctuary
+  56: e('visitable.fountain', 'single', 0.9), // oasis
+  110: e('visitable.fountain', 'single', 0.8), // watering hole
+  48: e('visitable.fountain', 'single', 1.0), // magic spring
+  94: e('building.dwelling', 'single', 1.5, { rotation: 'fixed', scale: [1, 1], gateParam: true }), // stables
+  35: e('building.dwelling', 'single', 1.6, { rotation: 'fixed', scale: [1, 1], gateParam: true }), // hill fort
+  95: e('building.dwelling', 'single', 1.5, { rotation: 'fixed', scale: [1, 1], gateParam: true }), // tavern
+  41: e('landmark.school', 'single', 1.6, { rotation: 'fixed', scale: [1, 1], params: { kind: 1 } }), // library of enlightenment
+  104: e('landmark.school', 'single', 1.7, { rotation: 'fixed', scale: [1, 1], params: { kind: 0 } }), // university
+  52: e('creature.monster', 'single', 1.0, { rotation: 'viewer', params: { creature: 153 } }), // mermaid: the cove nymph
+  220: e('building.mine', 'single', 1.5, { rotation: 'fixed', scale: [1, 1], gateParam: true, params: { kind: 2 } }), // abandoned mine
+  63: e('visitable.ruin', 'single', 1.6, { rotation: 'fixed', scale: [1, 1], params: { kind: 2 } }), // pyramid
+  39: e('visitable.camp', 'single', 0.8), // lean-to
+  59: e('resource.flotsam', 'single', 0.2, { rotation: 'random', float: -0.05 }), // ocean bottle
+  13: e('landmark.tower', 'single', 2.0, { rotation: 'fixed', scale: [1, 1], params: { kind: 0 } }), // cartographer
+  // heroes on the map are drawn from `World.heroes` (layers3d); the entry only marks them as modelled
+  34: e('creature.hero', 'single', 1.5, { rotation: 'viewer' }),
+  70: e('creature.hero', 'single', 1.5, { rotation: 'viewer' }),
 };
 
 /**
@@ -309,7 +359,95 @@ export const PLACEHOLDER_HEIGHT: Readonly<Record<ObjectCategory, number>> = {
  * By class and subtype (T81): HotA containers mix unrelated objects in one class (140 = trees, rocks, dunes, ice…),
  * so their rules are per `class:subtype`. A subtype rule wins over the class rule.
  */
-const BY_SUBCLASS: Record<string, CatalogEntry> = {};
+const BY_SUBCLASS: Record<string, CatalogEntry> = hotaRules();
+
+/** HotA container rules (T85): names in `HOTA_SUBTYPES`; existing generators where the shape fits, new ones otherwise. */
+function hotaRules(): Record<string, CatalogEntry> {
+  const kind = (k: number) => ({ params: { kind: k } });
+  const flat = (generator: string, height: number, more: Partial<CatalogEntry> = {}) => e(generator, 'single', height, { rotation: 'random', ...more });
+  const fixed = (generator: string, height: number, more: Partial<CatalogEntry> = {}) => e(generator, 'single', height, { rotation: 'fixed', scale: [1, 1], ...more });
+  const r: Record<string, CatalogEntry> = {
+    // 139 decorations
+    '139:0': flat('visitable.cargo', 0.4, kind(0)),
+    '139:1': flat('visitable.cargo', 0.5, kind(1)),
+    '139:2': flat('visitable.cargo', 0.35, kind(2)),
+    '139:3': flat('visitable.cargo', 0.45, kind(3)),
+    '139:4': flat('visitable.skull', 0.4), // jaw
+    '139:5': flat('visitable.cargo', 0.15, kind(4)),
+    '139:6': flat('visitable.critter', 0.15, kind(0)),
+    '139:7': flat('visitable.critter', 0.15, kind(1)),
+    '139:8': e('visitable.critter', 'single', 0.3, { rotation: 'viewer', params: { kind: 2 } }),
+    '139:9': e('visitable.critter', 'single', 0.35, { rotation: 'viewer', params: { kind: 3 } }),
+    '139:10': e('feature.kelp', 'scatter', 0.06, { density: 1.5, size: 0.9, float: 0.03 }), // seaweeds
+    '139:11': fixed('visitable.ruin', 0.5, kind(6)), // crumbled camp
+    '139:12': e('visitable.fountain', 'single', 0.9), // abandoned fountain
+    '139:13': e('visitable.critter', 'single', 0.35, { rotation: 'viewer', params: { kind: 4 } }), // pig
+    '139:14': fixed('visitable.ruin', 0.8, kind(6)),
+    '139:15': fixed('landmark.shipwreck', 0.9), // abandoned boat
+    '139:16': fixed('visitable.fence', 0.5),
+    '139:17': fixed('visitable.ruin', 1.2, kind(4)), // waterfall
+    '139:18': flat('resource.campfire', 0.45), // fire
+    '139:19': fixed('visitable.ruin', 1.0, kind(0)), // crumbled edifice
+    '139:20': e('vegetation.carnivore', 'single', 0.8, { rotation: 'random', scale: [0.8, 1.1] }),
+    '139:21': fixed('visitable.ruin', 0.6, kind(3)), // bridge
+    '139:22': flat('visitable.skull', 0.3), // bones
+    '139:23': flat('visitable.skull', 0.3),
+    '139:24': flat('feature.fissure', 0.06, kind(1)), // puddles
+    '139:25': fixed('visitable.ruin', 0.35, kind(6)), // rubble
+    '139:26': flat('feature.fissure', 0.08, kind(3)), // limestone puddles
+    '139:27': fixed('visitable.ruin', 1.3, kind(0)), // pillars
+    '139:28': e('vegetation.reeds', 'scatter', 0.7, { density: 1.4, size: 0.9, scale: [0.8, 1.2] }),
+    '139:29': fixed('feature.fissure', 0.12, kind(0)), // fissures
+    '139:30': fixed('landmark.witch-hut', 1.2), // abandoned house
+    '139:31': e('visitable.ruin', 'single', 1.0, { params: { kind: 1 } }), // stele
+    // 140 landscape
+    '140:0': e('rock.boulder', 'scatter', 0.5, { density: 0.8, size: 0.7, scale: [0.6, 1.2] }),
+    '140:1': e('rock.boulder', 'scatter', 0.4, { density: 0.8, size: 0.6, scale: [0.6, 1.2] }), // wasteland stones
+    '140:2': BY_CLASS[199], // trees (the SoD tree sprites)
+    '140:3': fixed('feature.ice', 0.9, kind(0)), // ice block
+    '140:4': BY_CLASS[147], // rocks
+    '140:5': e('rock.boulder', 'scatter', 0.3, { density: 0.5, size: 0.5, scale: [0.6, 1.2] }), // snow hills: stones on the mound
+    '140:6': fixed('feature.dune', 0.45), // barchan dunes
+    '140:7': BY_CLASS[137], // spruces
+    '140:8': fixed('feature.fissure', 0.1, kind(3)), // limestone lake
+    '140:9': e('rock.outcrop', 'single', 0.9, { rotation: 'random', scale: [0.85, 1] }), // sand walls
+    '140:10': e('rock.outcrop', 'single', 0.8, { rotation: 'random', scale: [0.85, 1] }), // sand stairs
+    '140:11': e('vegetation.carnivore', 'single', 1.0, { rotation: 'random', scale: [0.85, 1.1] }), // predatory plant
+    '140:12': BY_CLASS[135], // maples
+    '140:13': fixed('visitable.ruin', 1.4, kind(5)), // natural arch
+    '140:14': fixed('feature.ice', 1.2, kind(1)), // glacier
+    // 141 ground decorations (low)
+    '141:0': flat('feature.ice', 0.05, kind(2)), // ice floes
+    '141:1': fixed('feature.dune', 0.15), // sand patches
+    '141:2': e('vegetation.flowers', 'scatter', 0.3, { density: 1.5, size: 0.8 }), // fields
+    // 142 warehouses: the resource from the subtype
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((k) => [`142:${k}`, fixed('landmark.warehouse', 1.4, kind(k))])),
+    // 144, 146 visitable buildings
+    '144:0': fixed('landmark.temple', 1.5), // temple of loyalty
+    '144:1': fixed('landmark.altar', 1.1), // skeleton transformer
+    '144:2': fixed('landmark.temple', 1.6), // colosseum of the magi
+    '144:3': e('visitable.fountain', 'single', 0.8), // watering place
+    '144:4': e('visitable.fountain', 'single', 0.9), // mineral spring
+    '144:5': fixed('landmark.witch-hut', 1.2), // hermit's shack
+    '144:6': e('visitable.shrine', 'single', 1.3, { params: { level: 1 } }), // gazebo
+    '144:7': fixed('landmark.black-market', 1.0), // junkman
+    '144:8': fixed('landmark.tower', 1.8, kind(2)), // derrick
+    '144:9': fixed('landmark.tower', 2.0, kind(1)), // warlock's lab
+    '144:10': e('visitable.camp', 'single', 0.8), // prospector
+    '144:11': e('visitable.camp', 'single', 0.8), // trailblazer
+    '144:12': fixed('landmark.witch-hut', 1.2), // trapper lodge
+    '146:0': fixed('landmark.school', 1.6, kind(0)), // seafaring academy
+    '146:1': fixed('landmark.observatory', 2.4), // observatory
+    '146:2': fixed('landmark.altar', 1.1), // altar of mana
+    '146:3': fixed('landmark.garrison', 1.7, { gateParam: true, params: { kind: 1 } }), // town gate
+    // 145 pick-ups
+    '145:0': flat('visitable.artifact', 0.5), // ancient lamp
+    '145:1': flat('resource.flotsam', 0.3, { float: -0.05 }), // sea barrel
+    '145:2': flat('resource.flotsam', 0.25, { float: -0.05 }), // jetsam
+    '145:3': flat('visitable.artifact', 0.5), // vial of mana
+  };
+  return r;
+}
 
 /** Catalogue entry of an object; classes without a rule get a placeholder over their footprint. */
 export function catalogEntry(cls: number, sub?: number): CatalogEntry {

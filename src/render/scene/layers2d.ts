@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { TILE_PX, makeCanvas, type Sprite } from '../assets.ts';
 import { paintGround } from '../ground.ts';
 import { PLAYER_COLORS, type Hero, type MapObject } from '../../model/world.ts';
-import { isFlatClass, isHiddenClass } from '../../model/h3objects.ts';
+import { isFlatClass, isHiddenClass, OBJ } from '../../model/h3objects.ts';
 import { heroClassOfType } from '../../model/heroes.ts';
 import { Disposer, groundRect, nearViewpoint, type Layer, type LayerContext } from './layer.ts';
 
@@ -111,13 +111,18 @@ export function otherHeroes(ctx: LayerContext): Hero[] {
   return ctx.world.heroes.filter((h) => h.z === vp.z && !(h.x === vp.x && h.y === vp.y) && nearViewpoint(h, vp, R, 0));
 }
 
-/** Objects that stand up (not flat, not hidden) within the built area. */
+/**
+ * Objects that stand up (not flat, not hidden) within the built area. Hero objects (34, 70) are left out: heroes are
+ * drawn from `World.heroes` (`otherHeroes`), the map object would add a second figure next to each (T85).
+ */
 export function uprightObjects(ctx: LayerContext): MapObject[] {
   const R = Math.round(ctx.opts.radius);
   return ctx.world.objects.filter(
-    (o) => !isFlatClass(o.template.objClass) && !isHiddenClass(o.template.objClass) && nearViewpoint(o, ctx.viewpoint, R),
+    (o) => !isFlatClass(o.template.objClass) && !isHiddenClass(o.template.objClass) && !isHeroObject(o.template.objClass) && nearViewpoint(o, ctx.viewpoint, R),
   );
 }
+
+const isHeroObject = (cls: number) => cls === OBJ.HERO || cls === OBJ.RANDOM_HERO;
 
 /** Objects and other heroes as billboards (classic look). */
 export const billboardLayer: Layer = async (ctx) => {

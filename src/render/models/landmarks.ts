@@ -910,9 +910,30 @@ export const wagon = gen('landmark.wagon', { w: 2, h: 1, height: 0.9 }, (p, rng,
   return out;
 });
 
+/**
+ * Warehouse (HotA 142, T85): a stone-footed timber storehouse with a wide door, crates beside it and a heap of its
+ * resource in front — `kind` 0 wood, 1 mercury, 2 ore, 3 sulfur, 4 crystal, 5 gems, 6 gold (the subtype).
+ */
+export const warehouse = gen('landmark.warehouse', { w: 2, h: 2, height: 1.4 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  const r = { x0: -p.w / 2 + 0.1, x1: p.w / 2 - 0.1, z0: -p.h / 2 + 0.1, z1: p.h / 2 - 0.55 };
+  const wallH = p.height * 0.5;
+  out.push([box(r.x0, r.x1, 0, 0.12, r.z0, r.z1), 'stone']);
+  out.push([box(r.x0 + 0.03, r.x1 - 0.03, 0.12, wallH, r.z0 + 0.03, r.z1 - 0.03), 'wood']);
+  out.push([gableRoof({ x0: r.x0 + 0.03, x1: r.x1 - 0.03, z0: r.z0 + 0.03, z1: r.z1 - 0.03 }, wallH, p.height * 0.35), 'roof-thatch']);
+  dark.push(opening(-0.22, 0.22, 0.12, wallH * 0.85, r.z1 - 0.03 + 0.004));
+  crates(r.x0 + 0.25, r.z1 + 0.2, 3, rng.fork('c'), out);
+  const kind = Math.max(0, Math.min(6, Math.round(p.kind)));
+  for (const [g, m] of resourceHeap(kind, 0.5, p.height * 0.3, rng.fork('r'), ctx)) out.push([g.translate(0.35, 0, r.z1 + 0.25), m]);
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
 /** All generators of this chunk (registry.ts). */
 export const generators: ModelGenerator<any>[] = [
   bank, windmill, waterWheel, witchHut, scholar, survivor, mercCamp, keyTent, faerieRing, tomb,
   subGate, monolith, garrison, towerLandmark, observatory, school, temple, shipwreck, shipyard,
   boat, whirlpool, altar, coverDarkness, denThieves, blackMarket, pillarFire, prison, tradingPost, sandPit, freelancersGuild, questGuard, wagon,
+  warehouse,
 ];

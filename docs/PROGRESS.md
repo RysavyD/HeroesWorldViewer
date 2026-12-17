@@ -186,6 +186,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T87:** bytosti HotA 151–199 s modelem podle frakce (Přístav / Továrna / Bulwark), hrdinové s třídou z mapy i pro HotA typy; galerie má HotA bytosti; čeká na schválení.
 - 2026-12-17 — **T88:** města Soutoku, Přístavu, Továrny a Bulwarku (styl, opevnění, kapitol), galerie Města má 12 frakcí; čeká na schválení.
 - 2026-12-17 — **T89:** HotA mapy se načtou v aplikaci (chyba jen pro revizi > 10), README, snapshot v1 s HotA daty, `inspect snapshot --hota`.
+- 2026-12-17 — **T85 + T86:** pokrytí 3D modely 100,0 % na HotA mapách (z 79,1 %) i na SoD (z 99,1 %); 10 nových generátorů (rákos, masožravá rostlina, praskliny/louže, led, plot, náklad, zvířata, ruiny, bóje, sklad), pravidla po podtypech HotA; oprava zdvojeného hrdiny; čeká na schválení v galerii.
 
 ## Další kroky
 

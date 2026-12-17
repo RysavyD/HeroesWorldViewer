@@ -74,8 +74,8 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
 | T83 | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
 | T84 ✅ | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
-| T85 | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
-| T86 | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
+| T85 ✅ | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
+| T86 ✅ | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
 | T87 ✅ | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
 | T88 ✅ | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
 | T89 ✅ | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
@@ -232,6 +232,27 @@ Původní zadání:
 - Zbylé třídy Complete bez modelu z `PROGRESS.md` (chýše věštce, aréna, bóje, labutí jezírko, hraniční stráž, oko mágů,
   hradiště, stáje) tady přirozeně zapadnou — vyskytují se i na HotA mapách.
 - **Hotovo, když:** `coverage local/maps/gog` ≥ 99 % výskytů, Complete mapy neklesnou pod 99,1 %, modely schválené v galerii.
+
+**Stav T85 + T86 (2026-12-17):** hotovo naráz, čeká na schválení nových modelů v galerii a srovnání se screeny z T82.
+- `coverage local/maps --hota`: 79,1 % → **100,0 %** (280 555 z 280 607 stojících objektů; zbývá třída 40, 2×).
+  `--sod`: 99,1 % → **100,0 %** (zbývá třída 50, 2×).
+- Největší díra nebyla v HotA objektech, ale v třídách SoD, které jsou na mapách SoD vzácné a HotA editor je nabízí běžně:
+  rostlina 138, keř 115, křoví 114, živý plot 122, vrby 159, juky 160 (a 204, pod kterou HotA dává `AVLyuc*`), stalagmity 152,
+  sopečný průduch 157, kaňon 117, dehtová jáma 154, chýše věštce 83, Pandořina skříňka 6, hraniční stráž a brána 9, 212, bóje 11…
+  Ty dostaly pravidla v `BY_CLASS` (převážně existující generátory).
+- Kontejnery HotA mají pravidla po podtypech (`BY_SUBCLASS` = `hotaRules()` v `catalog.ts`): stromy, skály a smrky 140/2, 4, 7
+  sdílejí pravidla SoD tříd 199, 147, 137; ostatní existující generátory, kde tvar sedí.
+- Nové generátory (👀 v `ASSETS.md`): `vegetation.reeds`, `vegetation.carnivore`, `feature.fissure` (praskliny, louže, kaňon,
+  vápencové terasy, dehet), `feature.ice` (kvádry, ledovec, kry; materiál `ice`), `visitable.fence`, `visitable.cargo` (bedny,
+  pytle, sudy, lano), `visitable.critter` (žáby, slepice, kohout, prase), `visitable.ruin` (sloupy, stéla, pyramida, most,
+  vodopád, skalní oblouk, sutiny), `visitable.buoy`, `landmark.warehouse` (sklad se surovinou podle podtypu).
+- Skála na pustině je rezavá (`rockMaterial`), bez mechu.
+- Oprava: objekty hrdinů (34, 70) se ve 3D i 2D kreslily navíc k hrdinovi ze seznamu (zástupný kužel hned vedle
+  každého hrdiny, i vedle stanoviště). `uprightObjects` je vynechává, v katalogu mají `creature.hero` jen kvůli pokrytí.
+- Test: každý pojmenovaný podtyp HotA má model (`hota-catalog.test.ts`), všechny varianty nových generátorů drží rozpočet
+  a stopu (`models.test.ts`).
+- Mnoho objektů HotA zatím sdílí obecný model (chrám pro koloseum, studnu pro napajedlo…). Vlastní modely pro ně patří
+  do kola úprav po screenech z T82.
 
 ## T87 — Bytosti a hrdinové HotA
 

@@ -8,8 +8,8 @@
  * (AVLca*), dunes ridged sand mounds (AVLdun*). Crater, lava flow and dunes are low heightfields over the terrain
  * rather than terrain edits (T31 keeps the heightmap per tile; these features are smaller than a tile's relief).
  */
-import { BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
-import { fitToFootprint, lump, merge, parts, T, tube, waveNoise } from './geom.ts';
+import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
+import { fitToFootprint, lump, merge, parts, rockMaterial, T, tube, waveNoise } from './geom.ts';
 import type { MaterialKey, ModelContext, ModelGenerator } from './types.ts';
 
 export interface FeatureParams {
@@ -402,4 +402,149 @@ export const moss: ModelGenerator<FeatureParams> = {
   },
 };
 
-export const generators = [crater, lavaFlow, volcano, reef, kelp, cactus, dune, hole, moss];
+// ---------- HotA ground features (T85) ----------
+
+export interface KindParams extends FeatureParams {
+  kind: number;
+}
+
+/** Distance from (x, z) to a polyline. */
+function polyDist(pts: [number, number][], x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return best;
+}
+
+/** A jagged line across the footprint with a branch or two. */
+function cracks(p: FeatureParams, rng: { range(a: number, b: number): number; next(): number }, n: number): [number, number][][] {
+  const lines: [number, number][][] = [];
+  const along = p.w >= p.h;
+  for (let k = 0; k < n; k++) {
+    const pts: [number, number][] = [];
+    const steps = 6;
+    const off = rng.range(-0.25, 0.25);
+    for (let i = 0; i <= steps; i++) {
+      const u = (i / steps - 0.5) * 0.9 * (k === 0 ? 1 : 0.55) + (k === 0 ? 0 : rng.range(-0.2, 0.2));
+      const v = off + rng.range(-0.12, 0.12);
+      pts.push(along ? [u * p.w, v * p.h] : [v * p.w, u * p.h]);
+    }
+    lines.push(pts);
+  }
+  return lines;
+}
+
+/**
+ * Ground features (HotA 139/29 fissures, 139/24 puddles, 139/26 limestone puddles, 140/8 limestone lake, SoD 117 canyon,
+ * 154 tar pit, 14 swan pond): `kind` 0 fissures — dark jagged cracks with a raised broken rim; 1 puddles — irregular
+ * patches of still water with a muddy edge; 2 canyon — a deep wide gorge between rock walls; 3 limestone — a pale terraced
+ * basin with turquoise water; 4 tar — a black glossy pool.
+ */
+export const fissure: ModelGenerator<KindParams> = {
+  id: 'feature.fissure',
+  category: 'terrain-feature',
+  defaults: { w: 2, h: 1, height: 0.15, kind: 0 },
+  meta,
+  build(p, rng, ctx) {
+    const noise = waveNoise(rng.fork('n'), 5, [2, 5]);
+    const rock = rockMaterial(ctx.terrain, rng.fork('m'));
+    if (p.kind === 0 || p.kind === 2) {
+      const canyon = p.kind === 2;
+      const lines = cracks(p, rng.fork('c'), canyon ? 1 : 2 + (p.w * p.h > 2 ? 1 : 0));
+      const width = canyon ? Math.min(p.w, p.h) * 0.16 : 0.07;
+      const g = field(p, segments(p, ctx, canyon ? 1800 : 1600), (x, z) => {
+        const d = Math.min(...lines.map((l) => polyDist(l, x, z))) / (width * (1 + 0.4 * noise(x, 0, z)));
+        // a low broad lip of broken ground on both sides; the gap itself stays at the ground
+        const rim = d < 1 ? 0 : Math.exp(-((d - 1.9) ** 2) / 1.6) * Math.min(1, (d - 1) * 2);
+        return (0.008 + p.height * rim * (0.7 + 0.4 * noise(x, 1, z))) * edgeFade(p, x, z, 0.15);
+      });
+      const [gap, edge] = classify(g, 2, (x, y, z) => {
+        const d = Math.min(...lines.map((l) => polyDist(l, x, z))) / (width * (1 + 0.4 * noise(x, 0, z)));
+        if (d > 3.6) return -1;
+        return d < 1.1 && y < p.height * 0.5 ? 0 : 1;
+      });
+      const list: Part[] = [[gap, 'shadow'], [edge, rock]];
+      if (canyon || ctx.detail === 'high') {
+        const stones: BufferGeometry[] = [];
+        for (let i = 0; i < (canyon ? 8 : 4); i++) {
+          const l = lines[rng.int(lines.length)], q = l[1 + rng.int(l.length - 2)];
+          stones.push(lump(rng.fork(i), 0, [q[0] + rng.range(-1, 1) * width * 2.2, 0.02, q[1] + rng.range(-1, 1) * width * 2.2], rng.range(0.03, 0.07) * (canyon ? 2 : 1), 0.6));
+        }
+        list.push([merge(stones), rock]);
+      }
+      return out(list, p);
+    }
+    // pools: still water inside an irregular outline, a raised rim around it
+    const rx = p.w / 2 - 0.1, rz = p.h / 2 - 0.1;
+    const blobs = p.kind === 1 ? 1 + rng.int(3) : 1;
+    const centres = Array.from({ length: blobs }, () => (blobs === 1 ? [0, 0] : [rng.range(-0.5, 0.5) * rx, rng.range(-0.4, 0.4) * rz]) as [number, number]);
+    const shape = (x: number, z: number) => Math.min(...centres.map(([cx, cz]) => Math.hypot((x - cx) / (rx * (blobs === 1 ? 1 : 0.5)), (z - cz) / (rz * (blobs === 1 ? 1 : 0.55))))) * (1 + 0.18 * noise(x, 0, z));
+    const terraces = p.kind === 3;
+    const g = field(p, segments(p, ctx, 900), (x, z) => {
+      const d = shape(x, z);
+      const rim = terraces ? (d > 0.75 && d < 1.15 ? 0.6 + 0.4 * Math.round(Math.sin(d * 18) * 0.5 + 0.5) : 0) : Math.exp(-((d - 1) ** 2) / 0.02) * 0.5;
+      return (0.006 + p.height * rim) * edgeFade(p, x, z, 0.1);
+    });
+    const [water, rim] = classify(g, 2, (x, _y, z) => {
+      const d = shape(x, z);
+      if (d > 1.2) return -1;
+      return d < (terraces ? 0.75 : 0.95) ? 0 : 1;
+    });
+    const waterMat: MaterialKey = p.kind === 4 ? 'shadow' : 'water-still';
+    const rimMat: MaterialKey = terraces ? 'marble' : p.kind === 4 ? 'lava-rock' : ctx.terrain === T.snow ? 'snow' : 'soil';
+    return out([[water, waterMat], [rim, rimMat]], p);
+  },
+};
+
+/**
+ * Ice (HotA 140/3 ice block, 140/14 glacier, 141/0 ice floes, T85): `kind` 0 a few big faceted blocks leaning together;
+ * 1 glacier — a long cracked ridge of ice with snow on top; 2 floes — flat plates of ice on the ground or water.
+ */
+export const ice: ModelGenerator<KindParams> = {
+  id: 'feature.ice',
+  category: 'terrain-feature',
+  defaults: { w: 2, h: 1, height: 0.8, kind: 0 },
+  meta,
+  build(p, rng, ctx) {
+    const high = ctx.detail === 'high';
+    if (p.kind === 2) {
+      const plates: BufferGeometry[] = [];
+      const n = Math.max(2, Math.round(p.w * p.h * (high ? 3 : 1.5)));
+      for (let i = 0; i < n; i++) {
+        const r = rng.range(0.15, 0.32);
+        plates.push(new CylinderGeometry(r, r * 1.05, 0.04, high ? 7 : 5).scale(1, 1, rng.range(0.6, 1)).rotateY(rng.range(0, 3)).translate(rng.range(-0.5, 0.5) * (p.w - 0.4), 0.02, rng.range(-0.5, 0.5) * (p.h - 0.4)));
+      }
+      return out([[merge(plates), 'ice']], p);
+    }
+    const blocks: BufferGeometry[] = [];
+    const snow: BufferGeometry[] = [];
+    if (p.kind === 1) {
+      const n = Math.max(3, Math.round(Math.max(p.w, p.h) * (high ? 3 : 2)));
+      const along = p.w >= p.h;
+      for (let i = 0; i < n; i++) {
+        const u = (i / (n - 1) - 0.5) * (Math.max(p.w, p.h) - 0.5);
+        const r = rng.range(0.28, 0.42) * Math.min(p.w, p.h);
+        const h = p.height * rng.range(0.55, 1) * (1 - Math.abs(u) / Math.max(p.w, p.h));
+        const c: [number, number, number] = along ? [u, h * 0.5, rng.range(-0.1, 0.1)] : [rng.range(-0.1, 0.1), h * 0.5, u];
+        blocks.push(lump(rng.fork(i), 0, c, r, (h / r) * 0.6));
+        snow.push(lump(rng.fork(`s${i}`), 0, [c[0], h * 0.92, c[2]], r * 0.6, 0.25));
+      }
+    } else {
+      const n = high ? 3 + rng.int(3) : 3;
+      for (let i = 0; i < n; i++) {
+        const r = Math.min(p.w, p.h) * rng.range(0.18, 0.3);
+        const h = p.height * (i === 0 ? 1 : rng.range(0.4, 0.8));
+        blocks.push(new BoxGeometry(r * 1.4, h, r).rotateZ(rng.range(-0.25, 0.25)).rotateY(rng.range(0, 3)).translate(rng.range(-0.3, 0.3) * p.w, h / 2, rng.range(-0.3, 0.3) * p.h));
+      }
+    }
+    const list: Part[] = [[merge(blocks), 'ice']];
+    if (snow.length) list.push([merge(snow), 'snow']);
+    return out(list, p);
+  },
+};
+
+export const generators = [crater, lavaFlow, volcano, reef, kelp, cactus, dune, hole, moss, fissure, ice];

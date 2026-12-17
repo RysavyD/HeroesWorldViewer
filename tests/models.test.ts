@@ -379,3 +379,28 @@ describe('towns of conflux and HotA (T88)', () => {
     expect(mats(0)).not.toContain('gem-blue');
   });
 });
+
+// T85: generators for HotA decorations and the SoD classes frequent on HotA maps, every kind and a few footprints
+import { reeds, carnivore } from '../src/render/models/vegetation.ts';
+import { fissure, ice } from '../src/render/models/features.ts';
+checkGenerator(reeds);
+checkGenerator(reeds, { w: 2, h: 1, height: 0.7 });
+checkGenerator(carnivore);
+checkGenerator(carnivore, { w: 2, h: 2, height: 1 });
+for (let kind = 0; kind <= 4; kind++) {
+  checkGenerator(fissure, { ...fissure.defaults, kind });
+  checkGenerator(fissure, { w: 3, h: 2, height: 0.12, kind });
+}
+for (let kind = 0; kind <= 2; kind++) {
+  checkGenerator(ice, { ...ice.defaults, kind, height: kind === 2 ? 0.05 : 0.8 });
+  checkGenerator(ice, { w: 3, h: 1, height: kind === 2 ? 0.05 : 1.2, kind });
+}
+const vis = (id: string) => visitables.find((g) => g.id === `visitable.${id}`)!;
+for (let kind = 0; kind <= 4; kind++) checkGenerator(vis('cargo'), { ...vis('cargo').defaults, kind });
+for (let kind = 0; kind <= 4; kind++) checkGenerator(vis('critter'), { ...vis('critter').defaults, kind });
+for (let kind = 0; kind <= 6; kind++) {
+  checkGenerator(vis('ruin'), { ...vis('ruin').defaults, kind });
+  checkGenerator(vis('ruin'), { w: 1, h: 2, height: 1.2, kind });
+}
+checkGenerator(vis('fence'), { w: 1, h: 3, height: 0.5 });
+for (let kind = 0; kind <= 6; kind++) checkGenerator(lm('warehouse'), { ...lm('warehouse').defaults, kind });

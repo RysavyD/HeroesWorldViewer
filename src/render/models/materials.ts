@@ -60,6 +60,8 @@ export const MATERIALS: Record<MaterialKey, MaterialDef> = {
   'leaf-card-autumn': { color: '#c07a2a', roughness: 0.85, card: 'leaves-autumn', doubleSide: true, translucent: true },
   'leaf-card-dead': { color: '#7a6a45', roughness: 0.95, card: 'leaves-dead', doubleSide: true, translucent: true },
   snow: { color: '#eef3f8', roughness: 0.8, texture: 'snow', scale: 0.8 },
+  // T85 HotA ice blocks, glaciers and floes: pale blue glassy facets
+  ice: { color: '#bfe0ee', roughness: 0.12, metalness: 0.1, flatShading: true, texture: 'facets', scale: 1.2, tinted: true },
   moss: { color: '#4e7a2e', roughness: 1, texture: 'moss', scale: 1 },
   wood: { color: '#8a6440', roughness: 0.9, texture: 'wood', scale: 1 },
   plaster: { color: '#d8cdb8', roughness: 0.95, texture: 'plaster', scale: 0.7 },
