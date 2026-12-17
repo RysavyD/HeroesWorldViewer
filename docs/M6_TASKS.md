@@ -77,7 +77,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T85 | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
 | T86 | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
 | T87 ✅ | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
-| T88 | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
+| T88 ✅ | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
 | T89 | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
 | T90 | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
 
@@ -256,6 +256,14 @@ Původní zadání:
 - Galerie: všechny frakce vedle sebe, srovnání se screeny z T82.
 - **Hotovo, když:** všechny 4 nové frakce mají vlastní město zvenku ve všech stupních opevnění, schválené v galerii,
   a pohled „na hrad zvenku“ funguje na HotA mapě i v `hm2`.
+
+**Stav (2026-12-17):** hotovo v kódu, čeká na schválení v galerii (záložka Města má 12 řádků) a na srovnání se screeny z T82.
+- `towns.ts`: styly a kapitoly pro Soutok (mramor, modré krystaly, vznášející se koule se čtyřmi drahokamy živlů),
+  Přístav (pískovec, červené tašky, rybník, maják se stěžněm a plachtou), Továrnu (rezavé zdivo, kovové jehlany,
+  hala s komíny a ozubeným kolem) a Bulwark (šedý kámen se sněhem na cimbuří, roubené domy s mechovou střechou,
+  kamenná síň s rohy a zasněžená věž). Dřív se Soutok (8) i HotA frakce kreslily jako náhodná frakce SoD.
+- Náhodné město vybírá z 12 frakcí. Natočení na bránu (`townview.ts`) frakci neřeší, platí pro všechny.
+- Ověření pohledu na město na HotA mapě v aplikaci až s T89 (UI do té doby HotA mapy odmítá).
 
 ## T89 — UI a texty
 

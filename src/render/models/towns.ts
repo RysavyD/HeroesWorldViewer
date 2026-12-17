@@ -1,13 +1,13 @@
 /**
- * Towns by faction (T63): the 8 SoD factions, each with its own architecture and materials, walls and towers by the
+ * Towns by faction (T63, HotA T88): the 8 SoD factions, conflux and the HotA cove, factory and bulwark, each with its own architecture and materials, walls and towers by the
  * fortification level (village / fort / citadel / castle), the capitol as the dominant and a mage guild tower with one
  * drum per level. An original composition from simple shapes, not a copy of the game sprites (CLAUDE.md).
  *
- * Params come from the map or the save (`MapObject.town`, catalog `townParam`): `kind` faction 0–7 (−1 = random town,
+ * Params come from the map or the save (`MapObject.town`, catalog `townParam`): `kind` faction 0–11 (−1 = random town,
  * picked by the seed), `fort` 0–3, `capitol` 0/1, `guild` 0–5. Like the other buildings the town faces south (+Z) and
  * keeps the passage at the gate (`gate` = local x of the entrance): a hero standing in the gate looks out of the town.
  */
-import { ConeGeometry, CylinderGeometry, OctahedronGeometry, SphereGeometry, type BufferGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, SphereGeometry, type BufferGeometry } from 'three';
 import { box, gableRoof, opening, PASSAGE, type Rect } from './buildings.ts';
 import { flag } from './flag.ts';
 import { fitToFootprint, lump, merge, parts, tube } from './geom.ts';
@@ -19,7 +19,8 @@ export interface TownParams {
   h: number;
   height: number;
   gate: number;
-  /** Faction: 0 castle, 1 rampart, 2 tower, 3 inferno, 4 necropolis, 5 dungeon, 6 stronghold, 7 fortress; −1 random. */
+  /** Faction: 0 castle, 1 rampart, 2 tower, 3 inferno, 4 necropolis, 5 dungeon, 6 stronghold, 7 fortress, 8 conflux,
+   * HotA 9 cove, 10 factory, 11 bulwark (T88); −1 random. */
   kind: number;
   /** 0 village (no walls), 1 fort, 2 citadel, 3 castle. */
   fort: number;
@@ -28,7 +29,7 @@ export interface TownParams {
   guild: number;
 }
 
-export const FACTIONS = ['hrad', 'bašta', 'věž', 'peklo', 'nekropole', 'kobka', 'pevnost', 'tvrz'] as const;
+export const FACTIONS = ['hrad', 'bašta', 'věž', 'peklo', 'nekropole', 'kobka', 'pevnost', 'tvrz', 'soutok', 'přístav', 'továrna', 'bulwark'] as const;
 
 type RoofKind = 'cone' | 'dome' | 'spike' | 'pyramid' | 'crystal' | 'tent';
 type BodyKind = 'round' | 'square' | 'timber';
@@ -66,6 +67,14 @@ const STYLES: Style[] = [
   { wall: 'wood', trim: 'mud', body: 'timber', roof: 'tent', roofMat: 'hide', houseWall: 'mud', houseRoof: 'hide', palisade: true, huts: true, tall: 0.95 },
   // fortress: palisade in the swamp, timber towers with thatch, a pond
   { wall: 'wood', trim: 'moss', body: 'timber', roof: 'cone', roofMat: 'roof-thatch', houseWall: 'wood', houseRoof: 'roof-thatch', palisade: true, huts: false, tall: 1 },
+  // conflux (T88): white marble, slender towers crowned with blue crystals, a floating orb as the capitol
+  { wall: 'marble', trim: 'crystal', body: 'round', roof: 'crystal', roofMat: 'gem-blue', houseWall: 'marble', houseRoof: 'roof-slate', palisade: false, huts: false, tall: 1.2 },
+  // cove: a harbour town of sandstone and timber with red tile roofs, a lighthouse as the capitol
+  { wall: 'sand-stone', trim: 'sand-stone', body: 'round', roof: 'cone', roofMat: 'roof-tiles', houseWall: 'plaster', houseRoof: 'roof-tiles', palisade: false, huts: false, tall: 1 },
+  // factory: rusty iron and brick, square towers with iron pyramid roofs, chimneys and a gear on the capitol
+  { wall: 'stone-rust', trim: 'metal', body: 'square', roof: 'pyramid', roofMat: 'metal', houseWall: 'stone-rust', houseRoof: 'metal', palisade: false, huts: false, tall: 1.05 },
+  // bulwark: rough grey stone in the north, snowy trim, timber longhouses with moss roofs
+  { wall: 'stone', trim: 'snow', body: 'square', roof: 'cone', roofMat: 'roof-dark', houseWall: 'wood', houseRoof: 'moss', palisade: false, huts: false, tall: 0.95 },
 ];
 
 class Builder {
@@ -287,6 +296,64 @@ function capitol(b: Builder, faction: number, s: Style, x: number, z: number, hw
       b.add('bone', new SphereGeometry(0.07, b.high ? 8 : 4, b.high ? 6 : 3).translate(x + hw * 0.3, top * 0.95, z + hw * 0.85));
       return h;
     }
+    case 8: {
+      // conflux: a marble pedestal, a great floating crystal orb and four elemental gems around it
+      const h = top * 0.45;
+      b.add(s.wall, new CylinderGeometry(hw * 0.32, hw * 0.62, h, seg).translate(x, h / 2, z));
+      b.add('gold', new CylinderGeometry(hw * 0.4, hw * 0.34, top * 0.04, seg).translate(x, h + top * 0.02, z));
+      const R = Math.min(hw * 0.5, (top - h) * 0.3);
+      b.add('crystal', new SphereGeometry(R, seg, Math.max(4, seg / 2)).translate(x, top - R, z));
+      const gems: MaterialKey[] = ['gem-red', 'gem-blue', 'gem-green', 'gem-yellow'];
+      gems.forEach((g, i) => {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const gy = h + (top - h) * (0.35 + 0.1 * (i % 2));
+        b.add(g, new OctahedronGeometry(hw * 0.14, 0).scale(1, 1.6, 1).translate(x + Math.sin(a) * hw * 0.85, gy, z + Math.cos(a) * hw * 0.85));
+      });
+      return h;
+    }
+    case 9: {
+      // cove: a lighthouse, white with red bands, a lantern with a fire and a mast with a sail beside it
+      const h = top * 0.8;
+      b.add('plaster', new CylinderGeometry(hw * 0.32, hw * 0.5, h, seg).translate(x, h / 2, z));
+      for (const v of [0.3, 0.6]) b.add('roof-tiles', new CylinderGeometry(hw * (0.5 - 0.18 * v) + 0.01, hw * (0.5 - 0.18 * (v - 0.08)) + 0.01, h * 0.08, seg).translate(x, h * v, z));
+      b.add('fire', new CylinderGeometry(hw * 0.22, hw * 0.22, top * 0.07, seg).translate(x, h + top * 0.035, z));
+      b.add('roof-tiles', new ConeGeometry(hw * 0.36, top - h - top * 0.07, seg).translate(x, h + top * 0.07 + (top - h - top * 0.07) / 2, z));
+      const mx = x - hw * 1.05, mh = top * 0.7;
+      b.add('wood', tube([mx, 0, z], [mx, mh, z], 0.03, 0.02, b.high ? 5 : 3));
+      b.add('wood', tube([mx - hw * 0.35, mh * 0.75, z], [mx + hw * 0.35, mh * 0.75, z], 0.015, 0.015, 3));
+      b.add('sail', new BoxGeometry(hw * 0.65, mh * 0.4, 0.01).translate(mx, mh * 0.53, z + 0.03));
+      return h;
+    }
+    case 10: {
+      // factory: a brick works hall with an iron roof, two tall chimneys and a big gear on the front
+      const h = top * 0.36;
+      b.add(s.wall, box(x - hw * 0.8, x + hw * 0.8, 0, h, z - hw * 0.6, z + hw * 0.6));
+      b.add('metal', gableRoof({ x0: x - hw * 0.8, x1: x + hw * 0.8, z0: z - hw * 0.6, z1: z + hw * 0.6 }, h, hw * 0.4, 0.04));
+      for (const [dx, f] of [[-0.5, 1], [0.45, 0.85]]) {
+        const ch = top * f;
+        b.add('stone-rust', new CylinderGeometry(hw * 0.1, hw * 0.15, ch, b.high ? 8 : 5).translate(x + dx * hw, ch / 2, z - hw * 0.25));
+        b.add('metal', new CylinderGeometry(hw * 0.13, hw * 0.13, top * 0.03, b.high ? 8 : 5).translate(x + dx * hw, ch, z - hw * 0.25));
+      }
+      const gr = hw * 0.32;
+      b.add('wheel', new CylinderGeometry(gr, gr, 0.05, b.high ? 16 : 8).rotateX(Math.PI / 2).translate(x, h * 0.62, z + hw * 0.62));
+      if (b.high) for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        b.add('metal', box(-0.03, 0.03, -0.03, 0.03, -0.03, 0.03).translate(x + Math.sin(a) * gr * 1.08, h * 0.62 + Math.cos(a) * gr * 1.08, z + hw * 0.62));
+      }
+      return h;
+    }
+    case 11: {
+      // bulwark: a stone mead hall with a steep timber roof and carved horns, a snowy round watch tower behind
+      const h = top * 0.38;
+      b.add('stone', box(x - hw * 0.75, x + hw * 0.75, 0, h, z - hw * 0.55, z + hw * 0.55));
+      const rh = top * 0.32;
+      b.add('wood', gableRoof({ x0: x - hw * 0.75, x1: x + hw * 0.75, z0: z - hw * 0.55, z1: z + hw * 0.55 }, h, rh, 0.05));
+      for (const sx of [-1, 1]) b.add('bone', new ConeGeometry(0.04, 0.22, 4).rotateZ(sx * 0.5).translate(x + sx * (hw * 0.75 + 0.03), h + rh + 0.06, z));
+      const th = top * 0.72, tr = hw * 0.28;
+      b.add('stone', new CylinderGeometry(tr, tr * 1.1, th, seg).translate(x + hw * 0.55, th / 2, z - hw * 0.5));
+      b.add('snow', new ConeGeometry(tr * 1.25, top - th, seg).translate(x + hw * 0.55, th + (top - th) / 2, z - hw * 0.5));
+      return h;
+    }
     default: {
       // stone base, timber tower, steep thatch roof
       const base = top * 0.25;
@@ -306,7 +373,7 @@ export const town: ModelGenerator<TownParams> = {
   meta: (p) => ({ footprint: { w: p.w, h: p.h }, height: p.height }),
   build(given, rng, ctx: ModelContext) {
     const p = { ...town.defaults, ...given };
-    const faction = p.kind >= 0 && p.kind < 8 ? Math.floor(p.kind) : rng.fork('faction').int(8);
+    const faction = p.kind >= 0 && p.kind < STYLES.length ? Math.floor(p.kind) : rng.fork('faction').int(STYLES.length);
     const s = STYLES[faction];
     const fort = Math.max(0, Math.min(3, Math.round(p.fort)));
     const guild = Math.max(0, Math.min(5, Math.round(p.guild)));
@@ -422,7 +489,7 @@ export const town: ModelGenerator<TownParams> = {
     // faction details in the yard (behind the houses, out of the passage)
     const yardZ = (kz + keepD / 2 + courtZ0) / 2;
     if (faction === 1) for (const sx of [-1, 1]) tree(b, kx + sx * (keepW / 2 + 0.15), yardZ, H * 0.3, rng.fork(`yt${sx}`));
-    if (faction === 3 || faction === 7) {
+    if (faction === 3 || faction === 7 || faction === 9) {
       const px = kx + (kx > gx ? -1 : 1) * (keepW / 2 + 0.05);
       b.add(faction === 3 ? 'lava' : 'water-still', new CylinderGeometry(0.28, 0.28, 0.03, b.seg).scale(1, 1, 0.6).translate(px, 0.02, yardZ));
     }

@@ -124,8 +124,8 @@ for (const f of [{ w: 2, h: 1, gate: 0.5 }, { w: 2, h: 1, gate: -0.5 }, { w: 3, 
   checkGenerator(dwelling, { ...f, height: 1.7 });
 }
 checkGenerator(town);
-// T63: every faction at every fortification level, with and without the capitol, the mage guild up to 5
-for (let kind = 0; kind < 8; kind++) {
+// T63, T88: every faction (8 conflux, HotA 9–11) at every fortification level, with and without the capitol, the mage guild up to 5
+for (let kind = 0; kind < 12; kind++) {
   for (let fort = 0; fort < 4; fort++) checkGenerator(town, { ...town.defaults, kind, fort, capitol: fort === 3 ? 1 : 0, guild: fort + 1 });
   checkGenerator(town, { ...town.defaults, kind, fort: 0, capitol: 1, guild: 5, gate: 1 });
 }
@@ -163,7 +163,7 @@ describe('buildings keep the entrance passable (hero standing on the visitable t
     ['dwelling 2×1 right', dwelling, { w: 2, h: 1, gate: 0.5, height: 1.7 }],
     ['dwelling 2×1 left', dwelling, { w: 2, h: 1, gate: -0.5, height: 1.7 }],
     ['dwelling 2×2', dwelling, { w: 2, h: 2, gate: 0.5, height: 1.7 }],
-    ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((kind) => [0, 1, 2, 3].map((fort): [string, ModelGenerator<any>, BuildingParams & { kind?: number }] => [`town ${kind} fort ${fort}`, town, { w: 5, h: 3, gate: kind % 2 ? 0 : 1, height: 3.4, kind, fort, capitol: fort % 2, guild: 5 } as BuildingParams])),
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].flatMap((kind) => [0, 1, 2, 3].map((fort): [string, ModelGenerator<any>, BuildingParams & { kind?: number }] => [`town ${kind} fort ${fort}`, town, { w: 5, h: 3, gate: kind % 2 ? 0 : 1, height: 3.4, kind, fort, capitol: fort % 2, guild: 5 } as BuildingParams])),
   ];
   for (const [name, gen, params] of cases) {
     it(name, () => {
@@ -367,3 +367,15 @@ checkGenerator(hole);
 checkGenerator(moss);
 checkGenerator(moss, { w: 2, h: 1, height: 0.06 });
 for (const terrain of [1, 3, 7]) it(`hole rim on terrain ${terrain}`, () => expect(hole.build(hole.defaults, createRng(1), { detail: 'high', terrain }).parts.length).toBeGreaterThan(1));
+
+describe('towns of conflux and HotA (T88)', () => {
+  const mats = (kind: number) => new Set(town.build({ ...town.defaults, kind, fort: 3, capitol: 1, guild: 3 }, createRng(1), { detail: 'high' }).parts.map((p) => p.material));
+  it('each new faction has its own materials, none falls back to a random one', () => {
+    expect(mats(8)).toContain('gem-blue'); // conflux crystals
+    expect(mats(9)).toContain('roof-tiles'); // cove harbour
+    expect(mats(9)).toContain('sail');
+    expect(mats(10)).toContain('wheel'); // factory gear
+    expect(mats(11)).toContain('snow'); // bulwark
+    expect(mats(0)).not.toContain('gem-blue');
+  });
+});

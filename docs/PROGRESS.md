@@ -184,6 +184,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T81:** katalog HotA (terény 10/11, jména podtypů 139–146, frakce bytostí, třídy hrdinů 156–214 ze savu), katalog modelů podle `třída:podtyp`, `OBJECT_STATS_HOTA.md`; pokrytí HotA map 79,1 %.
 - 2026-12-17 — **T84:** terény vysočina a pustina (shader, reliéf, drobnosti, barvy, galerie 12 pásů); čeká na schválení v galerii.
 - 2026-12-17 — **T87:** bytosti HotA 151–199 s modelem podle frakce (Přístav / Továrna / Bulwark), hrdinové s třídou z mapy i pro HotA typy; galerie má HotA bytosti; čeká na schválení.
+- 2026-12-17 — **T88:** města Soutoku, Přístavu, Továrny a Bulwarku (styl, opevnění, kapitol), galerie Města má 12 frakcí; čeká na schválení.
 
 ## Další kroky
 
