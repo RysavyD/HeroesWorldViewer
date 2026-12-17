@@ -165,6 +165,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T62:** plochá a terénní: jezera v reliéfu, magické a prokleté pole v terénu, díra a mech, pokrytí 98,6 %; čeká na schválení.
 - 2026-12-17 — **T63:** města podle frakce — budovy z mapy i savu, 8 stylů × 4 opevnění, kapitol, cech mágů; čeká na schválení.
 - 2026-12-17 — **T64:** pohled na hrad zvenku — natočení na bránu, přepínač v UI.
+- 2026-12-17 — **T65:** kvalita nízká / střední / vysoká, automatická volba, export 8 192 px; FPS předvoleb na notebooku.
 
 ## Další kroky
 
@@ -175,7 +176,7 @@ v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 Pořadí pro příští session:
 
 1. T49–T62 **schváleny** (2026-12-17). Na notebooku změřit `?bench` po T53 (tráva), T55 (voda v2) a T59 (bloom) — snímky se na tomto PC počítaly ve skrytém panelu.
-2. T63 schváleno, T64 hotovo (2026-12-17). Dál **T65** (kvalita, export 8 192 px), pak T66.
+2. T63 schváleno, T64 a T65 hotové (2026-12-17). Na notebooku změřit FPS předvoleb (`?bench&quality=low|medium|high`) a export 8 192 px z UI; pak **T66** (uzavření M4).
 3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 98,6 %): doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11,
    labutí jezírko 14, tržiště 99, hraniční stráž 9, oltář 2, oko mágů 27 — kdykoli do `visitables.ts` / `landmarks.ts`.
 4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).

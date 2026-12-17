@@ -524,6 +524,35 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - **Ověřeno:** Ivor v save-1 → 104° na bránu bašty (mezi ním a branou ale stojí strom z mapy, takže je vidět hlavně jeho
   koruna); ve Vikingovi Adelaide [131, 113] → 108° na baštu, Calid stojí v bráně kobky [121, 41] a dívá se do nádvoří.
 
+### Nastavení kvality a export 8 192 px (T65)
+
+- `look.ts`: `QUALITY_PRESETS` (nízká / střední / vysoká) podle tabulky „Předvolby kvality“ a `withQuality(look, kvalita)`.
+  Předvolby se nesčítají: `withQuality` vychází vždy z původního vzhledu (`look.base`).
+
+  | | Nízká | Střední | Vysoká |
+  |---|---|---|---|
+  | Shadow mapa | ne (kontaktní stín zůstává) | 2 048 px | 4 096 px |
+  | Tráva a kamínky | ne | 0,5 | 1 |
+  | Bloom (líný chunk `post`) | ne | ano | ano |
+  | Animace | ne | ano | ano |
+  | Pixel ratio | 1 | ≤ 1,25 | ≤ 1,5 |
+  | Dosah detailu `high` | 7 | 10 | 12 (města vždy do 12) |
+  | Osvětlení z oblohy | ne, hemisférické světlo převezme `env` | PMREM 128 px | PMREM 256 px |
+  | Světla v podzemí | 0 | ≤ 4 | ≤ 8 |
+
+  Segmenty terénu a velikost textur terénu se zatím nemění (všude jako vysoká).
+- **Volba:** `?quality=low|medium|high` > uložená volba (`localStorage` `hwv.quality`) > automatika. Jednotlivé `?shadows=`,
+  `?grass=`, `?anim=`, `?bloom=` předvolbu přebijí.
+- **Automatika** při prvním spuštění: `guessQuality` podle řetězce GPU (`WEBGL_debug_renderer_info`), `maxTextureSize`
+  a dotykového zařízení — Intel/Iris/UHD, Radeon Graphics a Apple M → střední, mobilní GPU, software a < 8 192 px → nízká,
+  ostatní vysoká. Po první 3D scéně se změří 40 snímků; medián nad 38 ms sníží kvalitu o stupeň (`downgradeFor`). Výsledek
+  se uloží, takže se měří jen jednou. Ve skryté kartě se neměří.
+- **Export** vždy ve vysoké kvalitě: při nižší živé kvalitě se scéna před exportem postaví ve vysoké a potom vrátí
+  (+2 stavby scény). `maxTextureSize`, nedostatek paměti na pixely a `OUT_OF_MEMORY` dávají českou hlášku. UI ukáže čas a velikost.
+- **Změřeno** na tomto PC (Intel UHD, živá střední/vysoká, panel viditelný): export 4 096 px 7,2 s (5,5 MB),
+  8 192 px 8,4 s (16,4 MB); z nízké živé kvality 8 192 px 9,6 s včetně dvou staveb. Stavba scény na vysoké 0,5–1,7 s.
+  FPS jednotlivých předvoleb se nepodařilo změřit (prohlížeč brzdí snímky ve skrytém panelu) — na notebooku `?bench&quality=…`.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |
@@ -612,8 +641,8 @@ function lookFor(world, viewpoint, quality, overrides?): LookParams & QualityPre
 | Světla v podzemí (T56) | zapečené, 0 dynamických | ≤ 4 | ≤ 8 | ≤ 8 |
 | Animace (T58) | ne | ano | ano | zastavené |
 
-Nízká ≈ dnešní vzhled M3 + tone mapping, obloha a kontaktní stíny. Výchozí kvalita do T65 je **vysoká** (měří se na notebooku),
-automatická volba přijde v T65.
+Nízká ≈ vzhled M3 + tone mapping, obloha a kontaktní stíny. Výchozí kvalitu od T65 volí automatika (viz „Nastavení kvality
+a export 8 192 px (T65)“).
 
 ## Rozpočet M4
 

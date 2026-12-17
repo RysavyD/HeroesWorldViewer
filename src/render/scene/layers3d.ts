@@ -357,7 +357,8 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
         addGlb(glb, pieceMatrix(p, false), o.owner);
         modelled++;
       } else if (gen) {
-        const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= (entry.townParam ? TOWN_HIGH_DETAIL_DISTANCE : HIGH_DETAIL_DISTANCE) ? 'high' : 'low';
+        const near = ctx.highDetail ?? HIGH_DETAIL_DISTANCE;
+        const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= (entry.townParam ? Math.max(near, TOWN_HIGH_DETAIL_DISTANCE) : near) ? 'high' : 'low';
         const params = pieceParams(entry, p, o.template.objSubclass, o.town);
         // terrain under the piece picks variants (snowy pines, sandstone rocks…)
         const mctx = { detail, terrain: tileAt(ctx.world, Math.floor(p.x), Math.floor(p.z), o.z)?.terrain };
@@ -392,7 +393,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
       continue;
     }
     if (!heroGen) continue;
-    const detail: DetailLevel = Math.hypot(x - ctx.cx, z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
+    const detail: DetailLevel = Math.hypot(x - ctx.cx, z - ctx.cz) <= (ctx.highDetail ?? HIGH_DETAIL_DISTANCE) ? 'high' : 'low';
     const params = { ...heroGen.defaults, magic: (h.heroClass ?? 0) % 2 };
     const v = variantIndex((h.heroType ?? 0) * 7 + h.x * 31 + h.y);
     const mctx = { detail };

@@ -87,7 +87,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T62 ✅ | Plochá a terénní: jezera, lávová jezera, díra, magické a prokleté pole, mech → ≥ 95 % | 🧪 + 🗺️ | T51 | S–M |
 | T63 ✅ | Města podle frakce: frakce a opevnění z mapy i savu, 8 frakcí SoD, schválení v galerii | 🗺️ + 💾 + 👤 | T52 | L |
 | T64 ✅ | Pohled na hrad zvenku: kamera natočená na bránu, když stanoviště sousedí se vstupem města | 🧪 + 🗺️ | T63 | S |
-| T65 | Nastavení kvality (nízká / střední / vysoká), automatická volba, export 8 192 px | 🧪 + 👤 | T49–T59 | M |
+| T65 ✅ | Nastavení kvality (nízká / střední / vysoká), automatická volba, export 8 192 px | 🧪 + 👤 | T49–T59 | M |
 | T66 | Uzavření M4: tři referenční pohledy, export 8 192 px, ≥ 30 FPS na střední, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
 
 Pořadí: **T46** (krátce, rozhodnutí s uživatelem) → **T47** → paralelně **T48, T51, T52, T57** → T49 → T50 →
@@ -344,7 +344,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** nové stanoviště do 4 dlaždic od vstupu města natočí kameru na bránu (`model/townview.ts`), tlačítko „Zpět na výchozí směr“ / „Natočit na město“ (brána do 12 dlaždic), města do 12 dlaždic ve vysokém detailu; test z 8 sousedů i z Ivorovy vzdálenosti. Ověřeno u Ivora (save-1) a ve Vikingovi (Adelaide, Calid). Viz `RENDER_3D.md`, „Pohled na hrad zvenku (T64)“.
 
-## T65 — Nastavení kvality a export 8 192 px
+## T65 — Nastavení kvality a export 8 192 px ✅
 
 - Předvolby z T46 v `look.ts`, přepínač v UI (nízká / střední / vysoká), `?quality=` v URL, uložení volby (localStorage).
 - **Automatická volba** při prvním spuštění: podle `renderer.capabilities` a krátkého měření prvních snímků (`bench.ts`) — integrovaná
@@ -353,6 +353,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
   paměť (half float targety), čas exportu a velikost PNG; srozumitelná hláška, když karta nestačí.
 
 **Hotovo, když:** přepínač mění vzhled i FPS podle tabulky, export 8 192 px projde z UI i z konzole na notebooku.
+
+**Stav 2026-12-17:** předvolby nízká / střední / vysoká v `look.ts` (stíny, tráva, bloom, animace, pixel ratio, dosah detailu, IBL, světla v podzemí), přepínač v UI, `?quality=`, `localStorage`, automatická volba podle GPU a měření prvních snímků; export vždy ve vysoké kvalitě, 8 192 px ověřen z konzole (8,4 s, 16 MB). Viz `RENDER_3D.md`, „Nastavení kvality a export 8 192 px (T65)“. **Zbývá** změřit FPS předvoleb a export z UI na notebooku.
 
 ## T66 — Uzavření M4
 

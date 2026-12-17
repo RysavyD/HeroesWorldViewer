@@ -51,7 +51,7 @@ export const caveLayer: Layer = async (ctx) => {
       post.position.set(l.x, y, l.z);
       group.add(flame, post);
     }
-    if (dynamic < MAX_CAVE_LIGHTS) {
+    if (dynamic < Math.min(MAX_CAVE_LIGHTS, ctx.caveLights ?? MAX_CAVE_LIGHTS)) {
       const c = CAVE_LIGHT[l.kind];
       const light = new THREE.PointLight(c.color, c.intensity * l.power, c.distance, 2);
       light.position.set(l.x, y + (l.kind === 'torch' ? 0.15 : 0), l.z);

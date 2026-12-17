@@ -8,7 +8,7 @@ import { ANIM } from '../models/shading.ts';
 import type { PostChain } from './post.ts';
 import { caveLayer } from './cave3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
-import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
+import { DEFAULT_LOOK, EXPORT_QUALITY, M3_LOOK, TONE_MAPPINGS, lookFor, withQuality, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
 import { skyMaterial, type SkyParams } from './sky.ts';
 import { CUBE_FACES, atmosphereFog, bloomGuard, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
 import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
@@ -326,6 +326,9 @@ export class PanoramaView {
     this.scene.add(this.root);
   }
 
+  /** Arguments of the last `show()`: the export rebuilds the scene at the export quality from them (T65). */
+  private shown?: { world: World; viewpoint: Viewpoint; assets: AssetProvider; opts: ViewOptions };
+
   /** Look of the 3D scene (tone mapping, exposure, lights; `scene/look.ts`); takes effect on the next `show()`. */
   look: LookParams = lookFor(DEFAULT_LOOK.toneMapping);
 
@@ -352,7 +355,15 @@ export class PanoramaView {
       sun: this.lookFor3d(opts).sun,
       shadowMapSize: this.lookFor3d(opts).shadowMapSize,
       scatter: this.lookFor3d(opts).scatter,
+      highDetail: this.lookFor3d(opts).highDetail,
+      caveLights: this.lookFor3d(opts).caveLights,
     };
+    this.shown = { world, viewpoint, assets, opts };
+    const ratio = Math.min(window.devicePixelRatio, this.lookFor3d(opts).pixelRatio);
+    if (this.renderer.getPixelRatio() !== ratio) {
+      this.renderer.setPixelRatio(ratio);
+      this.resize();
+    }
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];
     for (const layer of LOOKS[opts.look]) built.push(await layer(ctx));
@@ -402,7 +413,7 @@ export class PanoramaView {
       const envScene = new THREE.Scene();
       envScene.add(new THREE.Mesh(sky.geometry, sky.material));
       const pmrem = new THREE.PMREMGenerator(this.renderer);
-      const env = pmrem.fromScene(envScene, 0, 1, 1500, { size: 128 });
+      const env = pmrem.fromScene(envScene, 0, 1, 1500, { size: this.lookFor3d(opts).envSize || 128 });
       pmrem.dispose();
       this.skyParts.push(env);
       this.scene.environment = env.texture;
@@ -446,9 +457,26 @@ export class PanoramaView {
    */
   async exportEquirect(width = 4096): Promise<Blob> {
     const W = Math.round(width / 2) * 2;
-    const H = W / 2;
     const maxSize = this.renderer.capabilities.maxTextureSize;
-    if (W > maxSize) throw new Error(`Grafická karta zvládne nejvýš ${maxSize} px na šířku`);
+    if (W > maxSize) throw new Error(`Grafická karta zvládne nejvýš ${maxSize} px na šířku (export ${W} px nejde, zkus menší).`);
+    // the export always uses the highest preset (T65): a lower live quality is rebuilt for it and restored afterwards
+    const shown = this.shown;
+    if (shown && shown.opts.look === '3d' && this.look.quality !== EXPORT_QUALITY) {
+      const live = this.look;
+      this.look = withQuality(live, EXPORT_QUALITY);
+      try {
+        await this.show(shown.world, shown.viewpoint, shown.assets, shown.opts);
+        return await this.exportFaces(W);
+      } finally {
+        this.look = live;
+        await this.show(shown.world, shown.viewpoint, shown.assets, shown.opts);
+      }
+    }
+    return this.exportFaces(W);
+  }
+
+  private async exportFaces(W: number): Promise<Blob> {
+    const H = W / 2;
     const N = faceSize(W);
     const renderer = this.renderer;
     // with bloom each face gets a guard band, the bloom runs over all of it and only the inner 90° is used (T59)
@@ -490,8 +518,15 @@ export class PanoramaView {
         renderer.setRenderTarget(rt);
         renderer.render(quadScene, quadCam);
       }
-      const pixels = new Uint8Array(W * H * 4);
+      let pixels: Uint8Array;
+      try {
+        pixels = new Uint8Array(W * H * 4);
+      } catch {
+        throw new Error(`Na obrázek ${W} × ${H} px nestačí paměť prohlížeče, zkus menší export.`);
+      }
       renderer.readRenderTargetPixels(rt, 0, 0, W, H, pixels);
+      const gl = renderer.getContext();
+      if (gl.getError() === gl.OUT_OF_MEMORY) throw new Error(`Grafické kartě došla paměť na export ${W} px, zkus menší.`);
       const out = document.createElement('canvas');
       out.width = W;
       out.height = H;

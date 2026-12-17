@@ -51,8 +51,103 @@ export interface LookParams {
   animate: boolean;
   /** Bloom strength (T59): glow around what is brighter than white (sun, glints, lava, fire); 0 = no post-processing. */
   bloom: number;
+  /** Quality preset the values below come from (T65). */
+  quality: QualityName;
+  /** Device pixel ratio cap of the live view. */
+  pixelRatio: number;
+  /** Objects up to this distance (tiles) get the `high` model detail. */
+  highDetail: number;
+  /** Size of the sky environment map (PMREM, px). */
+  envSize: number;
+  /** Dynamic point lights in the underground (T56). */
+  caveLights: number;
+  /** The look before a quality preset was applied (`withQuality` starts from it, so presets do not stack). */
+  base?: LookParams;
   surface: LightRig;
   underground: LightRig;
+}
+
+export type QualityName = 'low' | 'medium' | 'high';
+export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
+export const QUALITY_LABELS: Record<QualityName, string> = { low: 'nízká', medium: 'střední', high: 'vysoká' };
+
+/** What a quality preset changes (docs/RENDER_3D.md, "Předvolby kvality"); the rest of the look stays. */
+export interface QualityPreset {
+  shadowMapSize: number;
+  scatter: number;
+  animate: boolean;
+  /** Bloom on (the look's strength) or off. */
+  bloom: boolean;
+  pixelRatio: number;
+  highDetail: number;
+  /** 0 = no sky lighting (IBL): the hemisphere light takes over its share. */
+  envSize: number;
+  caveLights: number;
+}
+
+export const QUALITY_PRESETS: Record<QualityName, QualityPreset> = {
+  // mobile (M5), weak integrated graphics: no shadow map (contact shadows stay), no post-processing, no grass
+  low: { shadowMapSize: 0, scatter: 0, animate: false, bloom: false, pixelRatio: 1, highDetail: 7, envSize: 0, caveLights: 0 },
+  // integrated graphics ≥ 30 FPS
+  medium: { shadowMapSize: 2048, scatter: 0.5, animate: true, bloom: true, pixelRatio: 1.25, highDetail: 10, envSize: 128, caveLights: 4 },
+  // the T43 notebook ≥ 30 FPS (aim 60)
+  high: { shadowMapSize: 4096, scatter: 1, animate: true, bloom: true, pixelRatio: 1.5, highDetail: 12, envSize: 256, caveLights: 8 },
+};
+
+/** The export always renders at the highest preset, whatever the live view uses (T65). */
+export const EXPORT_QUALITY: QualityName = 'high';
+
+/** The look with a quality preset applied (keeps tone mapping, sun and lights; without IBL the hemisphere light fills in). */
+export function withQuality(applied: LookParams, quality: QualityName): LookParams {
+  const look = applied.base ?? applied;
+  const q = QUALITY_PRESETS[quality];
+  const noIbl = q.envSize === 0 && look.surface.env > 0;
+  return {
+    ...look,
+    base: look,
+    quality,
+    shadowMapSize: look.toneMapping === 'none' ? 0 : q.shadowMapSize,
+    scatter: look.toneMapping === 'none' ? 0 : q.scatter,
+    animate: q.animate,
+    bloom: q.bloom && look.toneMapping !== 'none' ? look.bloom || DEFAULT_LOOK.bloom : 0,
+    pixelRatio: q.pixelRatio,
+    highDetail: q.highDetail,
+    envSize: q.envSize,
+    caveLights: q.caveLights,
+    // the environment map gave env × sky as fill: the hemisphere light takes it over (measured: env 0.5 ≈ hemi 0.5)
+    surface: noIbl ? { ...look.surface, hemi: look.surface.hemi + look.surface.env, env: 0 } : { ...look.surface },
+    underground: { ...look.underground },
+  };
+}
+
+/** What the automatic choice looks at (WebGL renderer string, limits, touch device). */
+export interface DeviceInfo {
+  /** `UNMASKED_RENDERER_WEBGL` or `RENDERER`, e.g. "ANGLE (Intel, Intel(R) UHD Graphics 620 …)". */
+  gpu: string;
+  maxTextureSize: number;
+  mobile: boolean;
+}
+
+/**
+ * First-run quality guess (T65): phones and small GPUs low, integrated graphics medium, the rest high. The measurement of
+ * the first frames (`downgradeFor`) may lower it once more.
+ */
+export function guessQuality(d: DeviceInfo): QualityName {
+  const gpu = d.gpu.toLowerCase();
+  if (d.mobile || d.maxTextureSize < 8192 || /swiftshader|llvmpipe|software|mali|adreno|powervr|apple gpu/.test(gpu)) return 'low';
+  if (/intel|uhd|iris|hd graphics|radeon\(tm\) graphics|vega \d+ graphics|apple m\d/.test(gpu)) return 'medium';
+  return 'high';
+}
+
+/** Median frame time (ms) of the first frames → a lower preset when the view would not keep 30 FPS (undefined = keep). */
+export function downgradeFor(quality: QualityName, medianFrameMs: number): QualityName | undefined {
+  if (medianFrameMs <= 1000 / 30 + 5) return undefined;
+  return quality === 'high' ? 'medium' : quality === 'medium' ? 'low' : undefined;
+}
+
+/** `?quality=` value, if valid. */
+export function qualityFromParam(v: string | null): QualityName | undefined {
+  return v && (QUALITY_NAMES as readonly string[]).includes(v) ? (v as QualityName) : undefined;
 }
 
 /** M3 values (no tone mapping), kept for the side-by-side comparison in T47 (`?tone=none`). */
@@ -64,6 +159,11 @@ export const M3_LOOK: LookParams = {
   scatter: 0,
   animate: true,
   bloom: 0,
+  quality: 'low',
+  pixelRatio: 1.5,
+  highDetail: 10,
+  envSize: 0,
+  caveLights: 8,
   surface: { hemiSky: '#d8e8ff', hemiGround: '#6a5a3a', hemi: 1.5, sunColor: '#fff4e0', sun: 2.2, horizon: '#b9cde0', zenith: '#3d6fb0', env: 0, clouds: 0 },
   underground: { hemiSky: '#a08060', hemiGround: '#302418', hemi: 1.2, sunColor: '#000000', sun: 0, horizon: '#1a140e', zenith: '#050403', env: 0, clouds: 0 },
 };
@@ -81,6 +181,11 @@ export const DEFAULT_LOOK: LookParams = {
   scatter: 1,
   animate: true,
   bloom: 0.35,
+  quality: 'high',
+  pixelRatio: 1.5,
+  highDetail: 12,
+  envSize: 256,
+  caveLights: 8,
   // the sky environment map (T48) takes over part of the hemisphere light's fill; env 0.5 + hemi 0.9: ground as bright as the approved T47 look (measured on the reference views), only slightly cooler
   surface: { ...M3_LOOK.surface, hemi: 0.9, env: 0.5, clouds: 0.45 },
   underground: { ...M3_LOOK.underground },
@@ -108,15 +213,23 @@ export function lookFor(toneMapping: ToneMappingName): LookParams {
     scatter: base.scatter,
     animate: base.animate,
     bloom: base.bloom,
+    quality: base.quality,
+    pixelRatio: base.pixelRatio,
+    highDetail: base.highDetail,
+    envSize: base.envSize,
+    caveLights: base.caveLights,
     surface: { ...base.surface, ...p.surface },
     underground: { ...base.underground, ...p.underground },
   };
 }
 
-/** `?tone=agx|neutral|aces|none&exposure=1.2` for tuning; unknown values fall back to the default. */
-export function lookFromParams(params: URLSearchParams): LookParams {
+/**
+ * `?tone=agx|neutral|aces|none&exposure=1.2` for tuning; unknown values fall back to the default. `quality` (T65) is applied
+ * first, the single-effect params (`?shadows=`, `?grass=`, `?anim=`, `?bloom=`) override it.
+ */
+export function lookFromParams(params: URLSearchParams, quality: QualityName = qualityFromParam(params.get('quality')) ?? 'high'): LookParams {
   const tone = params.get('tone');
-  const look = lookFor(tone && tone in TONE_MAPPINGS ? (tone as ToneMappingName) : DEFAULT_LOOK.toneMapping);
+  const look = withQuality(lookFor(tone && tone in TONE_MAPPINGS ? (tone as ToneMappingName) : DEFAULT_LOOK.toneMapping), quality);
   const exposure = Number(params.get('exposure'));
   if (params.has('exposure') && exposure > 0 && exposure < 10) look.exposure = exposure;
   const sun = params.get('sun')?.split(',').map(Number);

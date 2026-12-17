@@ -517,3 +517,56 @@ describe('towns by faction (T63)', () => {
     expect(triangleCount(build(0, 1, 0, 5))).toBeGreaterThan(triangleCount(build(0, 1, 0, 1)));
   });
 });
+
+import { downgradeFor, guessQuality, QUALITY_PRESETS, withQuality, lookFromParams as lookFromUrl, lookFor as lookForTone, qualityFromParam } from '../src/render/scene/look.ts';
+
+describe('quality presets (T65)', () => {
+  it('presets step up from low to high as in the table', () => {
+    const [l, m, h] = (['low', 'medium', 'high'] as const).map((q) => QUALITY_PRESETS[q]);
+    expect([l.shadowMapSize, m.shadowMapSize, h.shadowMapSize]).toEqual([0, 2048, 4096]);
+    expect([l.scatter, m.scatter, h.scatter]).toEqual([0, 0.5, 1]);
+    expect([l.bloom, m.bloom, h.bloom]).toEqual([false, true, true]);
+    expect([l.highDetail, m.highDetail, h.highDetail]).toEqual([7, 10, 12]);
+    expect([l.caveLights, m.caveLights, h.caveLights]).toEqual([0, 4, 8]);
+    expect(l.animate).toBe(false);
+  });
+
+  it('low quality drops the sky lighting, the hemisphere light takes its share', () => {
+    const base = lookForTone('neutral');
+    const low = withQuality(base, 'low');
+    expect(low).toMatchObject({ quality: 'low', shadowMapSize: 0, scatter: 0, bloom: 0, envSize: 0, animate: false });
+    expect(low.surface.env).toBe(0);
+    expect(low.surface.hemi).toBeCloseTo(base.surface.hemi + base.surface.env);
+    expect(withQuality(base, 'high').surface).toEqual(base.surface);
+    // the M3 comparison look stays without effects at any quality
+    expect(withQuality(lookForTone('none'), 'high')).toMatchObject({ bloom: 0, shadowMapSize: 0, scatter: 0 });
+  });
+
+  it('?quality= sets the preset, single-effect params override it', () => {
+    expect(lookFromUrl(new URLSearchParams('quality=medium'))).toMatchObject({ quality: 'medium', shadowMapSize: 2048 });
+    expect(lookFromUrl(new URLSearchParams('quality=low&shadows=1024&grass=1'))).toMatchObject({ quality: 'low', shadowMapSize: 1024, scatter: 1 });
+    expect(lookFromUrl(new URLSearchParams(''))).toMatchObject({ quality: 'high' });
+    expect(qualityFromParam('ultra')).toBeUndefined();
+  });
+
+  it('automatic choice: integrated graphics medium, phones and software rendering low, the rest high; slow frames step down', () => {
+    expect(guessQuality({ gpu: 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11 vs_5_0 ps_5_0)', maxTextureSize: 16384, mobile: false })).toBe('high');
+    expect(guessQuality({ gpu: 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)', maxTextureSize: 16384, mobile: false })).toBe('medium');
+    expect(guessQuality({ gpu: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', maxTextureSize: 8192, mobile: false })).toBe('low');
+    expect(guessQuality({ gpu: 'Adreno (TM) 640', maxTextureSize: 16384, mobile: true })).toBe('low');
+    expect(downgradeFor('high', 16)).toBeUndefined();
+    expect(downgradeFor('high', 50)).toBe('medium');
+    expect(downgradeFor('medium', 50)).toBe('low');
+    expect(downgradeFor('low', 80)).toBeUndefined();
+  });
+});
+
+describe('export quality (T65)', () => {
+  it('presets do not stack: high from a low look equals high from the original', () => {
+    const base = lookForTone('neutral');
+    const viaLow = withQuality(withQuality(base, 'low'), 'high');
+    const direct = withQuality(base, 'high');
+    expect({ ...viaLow, base: undefined }).toEqual({ ...direct, base: undefined });
+    expect(viaLow.surface.env).toBeGreaterThan(0);
+  });
+});

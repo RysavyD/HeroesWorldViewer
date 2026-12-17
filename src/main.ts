@@ -6,7 +6,7 @@ import { PLAYER_COLORS, PLAYER_NAMES, type Hero, type World } from './model/worl
 import { defaultHeroIndex, heroGroups, heroLabel } from './model/heroes.ts';
 import { AssetProvider } from './render/assets.ts';
 import { DEFAULT_VIEW, EYE_HEIGHT, PanoramaView, type Look, type ViewOptions } from './render/scene/view.ts';
-import { lookFor, lookFromParams, type ToneMappingName } from './render/scene/look.ts';
+import { downgradeFor, guessQuality, lookFor, lookFromParams, qualityFromParam, QUALITY_LABELS, withQuality, type QualityName, type ToneMappingName } from './render/scene/look.ts';
 import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
@@ -46,8 +46,90 @@ const overlayInputs = {
 };
 
 const view = new PanoramaView($('view'));
+
+// ---------------------------------------------------------------- quality (T65)
+
+const QUALITY_KEY = 'hwv.quality';
+const qualitySelect = $<HTMLSelectElement>('quality');
+const qualityNote = $<HTMLElement>('qualityNote');
+
+function deviceInfo(): { gpu: string; maxTextureSize: number; mobile: boolean } {
+  const gl = view.renderer.getContext();
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+  const mobile = navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches;
+  return { gpu, maxTextureSize: view.renderer.capabilities.maxTextureSize, mobile };
+}
+
+function storedQuality(): QualityName | undefined {
+  try {
+    return qualityFromParam(localStorage.getItem(QUALITY_KEY));
+  } catch {
+    return undefined;
+  }
+}
+
+function storeQuality(q: QualityName): void {
+  try {
+    localStorage.setItem(QUALITY_KEY, q);
+  } catch {
+    /* private mode: the choice lasts until reload */
+  }
+}
+
+// `?quality=` wins, then the saved choice, then a guess from the GPU refined by measuring the first frames
+const urlQuality = qualityFromParam(new URLSearchParams(location.search).get('quality'));
+let quality: QualityName = urlQuality ?? storedQuality() ?? guessQuality(deviceInfo());
+let measureQuality = !urlQuality && !storedQuality();
+if (measureQuality) qualityNote.textContent = `Zvoleno automaticky podle grafiky (${deviceInfo().gpu || 'neznámá'}).`;
+qualityNote.hidden = !measureQuality;
+qualitySelect.value = quality;
+
 // `?tone=agx|neutral|aces|none&exposure=` for tuning the colours (T47)
-view.look = lookFromParams(new URLSearchParams(location.search));
+function applyLook(): void {
+  view.look = lookFromParams(new URLSearchParams(location.search), quality);
+}
+applyLook();
+
+qualitySelect.addEventListener('change', () => {
+  quality = qualityFromParam(qualitySelect.value) ?? 'high';
+  storeQuality(quality);
+  measureQuality = false;
+  qualityNote.hidden = true;
+  applyLook();
+  void render();
+});
+
+/** Median frame time of the next `n` frames (ms). */
+function measureFrames(n = 40): Promise<number> {
+  return new Promise((resolve) => {
+    const dts: number[] = [];
+    let last = 0;
+    const step = (t: number) => {
+      if (last) dts.push(t - last);
+      last = t;
+      if (dts.length < n) requestAnimationFrame(step);
+      else resolve(dts.sort((a, b) => a - b)[Math.floor(n / 2)]);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/** After the first 3D scene of the first run: lower the guessed quality once if the view does not keep 30 FPS. */
+async function refineQuality(): Promise<void> {
+  if (!measureQuality || look !== '3d' || document.hidden) return;
+  measureQuality = false;
+  const ms = await measureFrames();
+  const lower = downgradeFor(quality, ms);
+  if (lower) {
+    qualityNote.textContent = `Pohled měl ${(1000 / ms).toFixed(0)} FPS, kvalita snížena na ${QUALITY_LABELS[lower]}.`;
+    quality = lower;
+    qualitySelect.value = lower;
+    applyLook();
+    void render();
+  }
+  storeQuality(quality);
+}
 const lod = new LodLibrary();
 let assets = new AssetProvider();
 let saveWorld: World | undefined;
@@ -162,6 +244,7 @@ async function render(): Promise<void> {
   if (token !== renderToken) return;
   exportBtn.disabled = false;
   benchBtn.disabled = false;
+  void refineQuality();
   if (autoBench) {
     autoBench = false;
     void runBench();
@@ -465,8 +548,12 @@ lookSelect.addEventListener('change', () => {
 
 exportBtn.addEventListener('click', async () => {
   exportBtn.disabled = true;
+  const label = exportBtn.textContent;
+  exportBtn.textContent = 'Exportuji…';
   try {
+    const t0 = performance.now();
     const blob = await view.exportEquirect(+exportSize.value);
+    note(`Export ${exportSize.value} px: ${((performance.now() - t0) / 1000).toFixed(1)} s, ${(blob.size / 1e6).toFixed(1)} MB.`);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const heroName = world?.heroes[+heroSelect.value]?.name ?? 'pohled';
@@ -477,6 +564,7 @@ exportBtn.addEventListener('click', async () => {
     note(`Export: ${(err as Error).message}`, true);
   } finally {
     exportBtn.disabled = false;
+    exportBtn.textContent = label;
   }
 });
 
@@ -494,7 +582,7 @@ async function snapshot(name: string, width?: number): Promise<string> {
 // handy for debugging from the devtools console
 /** Console: `await hwv.tone('neutral', 1.2)` rebuilds the scene with another tone mapping / exposure (T47). */
 async function tone(name: ToneMappingName, exposure?: number): Promise<void> {
-  view.look = lookFor(name);
+  view.look = withQuality(lookFor(name), quality);
   if (exposure) view.look.exposure = exposure;
   await render();
 }

@@ -50,6 +50,10 @@ export interface LayerContext {
   shadowMapSize: number;
   /** Scattered grass and pebbles density (T53); missing/0 = none. */
   scatter?: number;
+  /** Objects up to this distance (tiles) get the `high` model detail (quality preset, T65); default 10. */
+  highDetail?: number;
+  /** Dynamic underground lights (quality preset, T65); default 8. */
+  caveLights?: number;
 }
 
 export interface BuiltLayer {
