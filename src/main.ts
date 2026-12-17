@@ -452,7 +452,7 @@ async function tone(name: ToneMappingName, exposure?: number): Promise<void> {
   await render();
 }
 
-Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot, tone } });
+Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot, tone, render } });
 
 setMode(mode);
 

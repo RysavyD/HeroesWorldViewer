@@ -1,7 +1,7 @@
 /**
  * One place for the look of the 3D scene (M4, docs/RENDER_3D.md "scene/look.ts"): tone mapping, exposure, light
  * intensities and colours. Layers read these values instead of keeping their own constants. No DOM, testable in Node.
- * T47 starts it with colours and tone mapping; the sun position (T48) and quality presets (T65) follow.
+ * T47: colours and tone mapping; T48: sun position, sky with sun and clouds, lighting from the sky (IBL). Quality presets: T65.
  */
 import * as THREE from 'three';
 
@@ -25,12 +25,24 @@ export interface LightRig {
   /** Sky dome, fog and water reflection colours. */
   horizon: string;
   zenith: string;
+  /** `scene.environmentIntensity` of the sky environment map (IBL, T48); 0 = no environment map. */
+  env: number;
+  /** Cloud cover 0–1 (0 = clear sky, no clouds drawn). */
+  clouds: number;
+}
+
+/** Where the sun is: compass azimuth (0 = north, 90 = east, 225 = south-west) and elevation above the horizon, degrees. */
+export interface SunPosition {
+  azimuth: number;
+  elevation: number;
 }
 
 export interface LookParams {
   toneMapping: ToneMappingName;
   /** `renderer.toneMappingExposure`; applies to the live view and the export alike. */
   exposure: number;
+  /** One parameter for the sun (user decision 2026-12-17: fixed afternoon, a time-of-day slider may come later). */
+  sun: SunPosition;
   surface: LightRig;
   underground: LightRig;
 }
@@ -39,8 +51,9 @@ export interface LookParams {
 export const M3_LOOK: LookParams = {
   toneMapping: 'none',
   exposure: 1,
-  surface: { hemiSky: '#d8e8ff', hemiGround: '#6a5a3a', hemi: 1.5, sunColor: '#fff4e0', sun: 2.2, horizon: '#b9cde0', zenith: '#3d6fb0' },
-  underground: { hemiSky: '#a08060', hemiGround: '#302418', hemi: 1.2, sunColor: '#000000', sun: 0, horizon: '#1a140e', zenith: '#050403' },
+  sun: { azimuth: 225, elevation: 45 },
+  surface: { hemiSky: '#d8e8ff', hemiGround: '#6a5a3a', hemi: 1.5, sunColor: '#fff4e0', sun: 2.2, horizon: '#b9cde0', zenith: '#3d6fb0', env: 0, clouds: 0 },
+  underground: { hemiSky: '#a08060', hemiGround: '#302418', hemi: 1.2, sunColor: '#000000', sun: 0, horizon: '#1a140e', zenith: '#050403', env: 0, clouds: 0 },
 };
 
 /**
@@ -50,7 +63,10 @@ export const M3_LOOK: LookParams = {
 export const DEFAULT_LOOK: LookParams = {
   toneMapping: 'neutral',
   exposure: 1,
-  surface: { ...M3_LOOK.surface },
+  // afternoon from the south-west (shadows in the game fall to the bottom right), a little lower than M3 for longer shadows
+  sun: { azimuth: 225, elevation: 40 },
+  // the sky environment map (T48) takes over part of the hemisphere light's fill; env 0.5 + hemi 0.9: ground as bright as the approved T47 look (measured on the reference views), only slightly cooler
+  surface: { ...M3_LOOK.surface, hemi: 0.9, env: 0.5, clouds: 0.45 },
   underground: { ...M3_LOOK.underground },
 };
 
@@ -71,6 +87,7 @@ export function lookFor(toneMapping: ToneMappingName): LookParams {
   return {
     toneMapping,
     exposure: p.exposure,
+    sun: { ...base.sun },
     surface: { ...base.surface, ...p.surface },
     underground: { ...base.underground, ...p.underground },
   };
@@ -82,7 +99,24 @@ export function lookFromParams(params: URLSearchParams): LookParams {
   const look = lookFor(tone && tone in TONE_MAPPINGS ? (tone as ToneMappingName) : DEFAULT_LOOK.toneMapping);
   const exposure = Number(params.get('exposure'));
   if (params.has('exposure') && exposure > 0 && exposure < 10) look.exposure = exposure;
+  const sun = params.get('sun')?.split(',').map(Number);
+  if (sun?.length === 2 && sun.every(Number.isFinite) && sun[1] > 0 && sun[1] <= 90) look.sun = { azimuth: ((sun[0] % 360) + 360) % 360, elevation: sun[1] };
+  const clouds = Number(params.get('clouds'));
+  if (params.has('clouds') && clouds >= 0 && clouds <= 1) look.surface.clouds = clouds;
   return look;
+}
+
+/** Unit vector towards the sun in scene axes (+X east, +Y up, +Z south). */
+export function sunDirection(sun: SunPosition): [number, number, number] {
+  const az = (sun.azimuth * Math.PI) / 180;
+  const el = (sun.elevation * Math.PI) / 180;
+  return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+}
+
+/** Sun light colour: the rig's colour high up, warmer towards the horizon (below ~35°). */
+export function sunColorAt(rig: LightRig, sun: SunPosition): THREE.Color {
+  const t = THREE.MathUtils.smoothstep(sun.elevation, 3, 35);
+  return new THREE.Color('#ff9a50').lerp(new THREE.Color(rig.sunColor), t);
 }
 
 /** JS port of three.js `NeutralToneMapping` (Khronos PBR Neutral) on linear RGB, exposure included. */

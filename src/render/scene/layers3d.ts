@@ -17,7 +17,8 @@ import { creatureKey, GlbLibrary, heroKey, modelsBase, ownerTint, type GlbModel 
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { buildBatchedMeshes, type InstanceBatch } from './batching.ts';
 import type { Sprite } from '../assets.ts';
-import { Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
+import { Disposer, groundRect, type Layer, type LayerContext } from './layer.ts';
+import { sunColorAt, sunDirection } from './look.ts';
 import { groundPlaneLayer, objectSpriteBillboard, otherHeroes, uprightObjects } from './layers2d.ts';
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/material.ts';
 import { waterGeometry, waterMaterial } from '../terrain/water.ts';
@@ -28,10 +29,10 @@ export const lightsLayer: Layer = async (ctx) => {
   const rig = ctx.rig;
   group.add(new THREE.HemisphereLight(rig.hemiSky, rig.hemiGround, rig.hemi));
   if (ctx.viewpoint.z !== 1 && rig.sun > 0) {
-    const sun = new THREE.DirectionalLight(rig.sunColor, rig.sun);
-    // from the south-west, ~45° high (shadows in the game fall to the bottom right)
-    const [sx, sy, sz] = sunOffset(false)!;
-    sun.position.set(ctx.cx + sx, sy, ctx.cz + sz);
+    const sun = new THREE.DirectionalLight(sunColorAt(rig, ctx.sun), rig.sun);
+    // from `look.sun` (default afternoon from the south-west: shadows in the game fall to the bottom right)
+    const [sx, sy, sz] = sunDirection(ctx.sun);
+    sun.position.set(ctx.cx + sx * 20, sy * 20, ctx.cz + sz * 20);
     sun.target.position.set(ctx.cx, 0, ctx.cz);
     group.add(sun, sun.target);
   }
@@ -70,7 +71,7 @@ export const waterLayer: Layer = async (ctx) => {
   const geo = hf ? waterGeometry(ctx.world, rect, hf) : undefined;
   if (!geo) return { object: new THREE.Group(), dispose: () => {} };
   const underground = ctx.viewpoint.z === 1;
-  const sun = sunOffset(underground);
+  const sun = underground ? null : sunDirection(ctx.sun);
   const mat = waterMaterial({
     horizon: new THREE.Color(ctx.rig.horizon),
     zenith: new THREE.Color(ctx.rig.zenith),

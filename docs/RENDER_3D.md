@@ -52,6 +52,7 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
   (výška ~45°, z jihozápadu, aby stíny ve hře padaly doprava dolů). **Bez stínů** — stíny, AO a fyzikální obloha jsou M4.
 - Podzemí: slabé teplé hemisférické světlo, žádné slunce, tmavá mlha (dnešní barvy).
 - Tone mapping od T47 (Neutral, viz „Barvy a tone mapping“); v M3 `NoToneMapping` a `outputColorSpace = SRGB` jako dnes.
+- Od T48 slunce podle `look.sun` (225°, 40°), obloha se sluncem a mraky a osvětlení z oblohy (viz „Obloha, slunce a osvětlení z oblohy“).
 
 ## Terén (T31–T33)
 
@@ -279,6 +280,26 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - Obloha a voda (`ShaderMaterial`) mají `#include <tonemapping_fragment>`, jinak by je tone mapping minul. Klasický 2D vzhled
   zůstává bez tone mappingu (`M3_LOOK`), galerie používá stejné nastavení jako scéna.
 - **Ladění:** `?tone=neutral|agx|aces|none&exposure=0.85` (scéna i galerie), z konzole `await hwv.tone('aces', 1)`.
+
+### Obloha, slunce a osvětlení z oblohy (T48)
+
+- **Slunce je jeden parametr** `look.sun = { azimuth, elevation }` (kompasový azimut, stupně). Výchozí 225° / 40° (odpoledne
+  z jihozápadu, o 5° níž než v M3 kvůli delším stínům v T49). `sunDirection()` dává vektor pro světlo, oblohu i vodu,
+  `sunColorAt()` barvu světla: pod 35° teplejší, u obzoru oranžová. Ladění `?sun=az,el`, např. `?sun=270,10` (večer ze západu).
+- **Obloha** (`scene/sky.ts`) místo modelu Preetham: vlastní jednoduchý model nad schváleným gradientem z T47, takže barvy oblohy
+  zůstanou, jak byly schválené, a dají se řídit. Přidává záři kolem slunce a pás u obzoru pod ním (levná náhrada Mieho rozptylu),
+  kotouč slunce (poloměr 0,9°, jas 24 → po tone mappingu bílý, chytí ho bloom z T59) a **mraky**: fbm šum na rovině vysoko
+  nad krajinou, viděný podél paprsku, k obzoru mizí. Pokrytí `rig.clouds` (0,45, `?clouds=0` = jasno), z osvětlené strany světlejší,
+  stříbrný lem u slunce. Mraky se pomalu posouvají (`time` v živém pohledu), export čas neposouvá. Vše je funkce jen směru
+  pohledu, takže stěny krychle v exportu na sebe navazují bez švů (ověřeno na exportech 2 048 px).
+- **Osvětlení z oblohy (IBL):** z materiálu oblohy se při stavbě scény udělá environment mapa (`PMREMGenerator.fromScene`, 128 px,
+  ~15–20 ms) jako `scene.environment`. PBR materiály z ní berou ambient i odlesky, voda zatím ne (T55). Hemisférické světlo
+  zeslabené na 0,9, `environmentIntensity` 0,5. Kalibrováno měřením průměrné barvy země na exportech referenčních pohledů proti T47:
+  sníh jas 158 → 163, tráva 57 → 65, oboje jen o něco chladnější (modrá od oblohy). Plné hemisférické světlo + env 1 dávalo sníh
+  výrazně modrý (modrá složka 168 → 200).
+- Podzemí a klasický vzhled (M3) zůstávají bez slunce na obloze, bez mraků a bez environment mapy (`rig.env = 0`). Galerie má stejné
+  světlo jako scéna: hemisféru, slunce z `look.sun` a environment mapu z oblohy (pozadí zůstává jednobarevné kvůli čitelnosti).
+- Snímky `local/out/m4/t48/`: `*-t47-vs-t48.png`, `snih-ke-slunci.png`.
 
 ### Knihovna: `three/examples` `EffectComposer`
 

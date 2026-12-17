@@ -5,7 +5,6 @@
  */
 import { PARAM_CHOICES } from './choices.ts';
 import {
-  AmbientLight,
   Box3,
   BoxGeometry,
   CanvasTexture,
@@ -19,6 +18,7 @@ import {
   MeshStandardMaterial,
   NearestFilter,
   PerspectiveCamera,
+  PMREMGenerator,
   PlaneGeometry,
   Scene,
   SphereGeometry,
@@ -38,8 +38,9 @@ import { MATERIAL_KEYS, MaterialLibrary } from '../render/models/materials.ts';
 import { loadGenerators } from '../render/models/registry.ts';
 import { createRng, hashString, mixSeed } from '../render/models/rng.ts';
 import { triangleCount, type DetailLevel, type ModelContext, type ModelGenerator, type ModelParts } from '../render/models/types.ts';
-import { SKY, sunOffset } from '../render/scene/layer.ts';
-import { TONE_MAPPINGS, lookFromParams } from '../render/scene/look.ts';
+import { SKY } from '../render/scene/layer.ts';
+import { skyMaterial } from '../render/scene/sky.ts';
+import { TONE_MAPPINGS, lookFromParams, rigFor, sunColorAt, sunDirection } from '../render/scene/look.ts';
 import { parseAssetStatus } from './status.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
@@ -126,12 +127,28 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.target.set(0, 0.4, 0);
 
-scene.add(new HemisphereLight('#dfeaff', '#5a5040', 1.4));
-scene.add(new AmbientLight('#ffffff', 0.15));
-const sun = new DirectionalLight('#fff4e0', 2.2);
-const [sx, sy, sz] = sunOffset(false)!;
-sun.position.set(sx, sy, sz);
+// the same light as the 3D scene (T48): hemisphere fill, sun from `look.sun` and the sky as an environment map
+const rig = rigFor(look, false);
+scene.add(new HemisphereLight(rig.hemiSky, rig.hemiGround, rig.hemi));
+const sun = new DirectionalLight(sunColorAt(rig, look.sun), rig.sun);
+const [sx, sy, sz] = sunDirection(look.sun);
+sun.position.set(sx * 20, sy * 20, sz * 20);
 scene.add(sun);
+if (rig.env > 0) {
+  const envScene = new Scene();
+  const skyMat = skyMaterial({
+    horizon: new Color(rig.horizon),
+    zenith: new Color(rig.zenith),
+    sunDir: new Vector3(sx, sy, sz),
+    sunColor: sunColorAt(rig, look.sun),
+    clouds: rig.clouds,
+  });
+  envScene.add(new Mesh(new SphereGeometry(1000, 48, 24), skyMat));
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0, 1, 1500, { size: 128 }).texture;
+  scene.environmentIntensity = rig.env;
+  pmrem.dispose();
+}
 
 const materials = new MaterialLibrary();
 let content = new Group();

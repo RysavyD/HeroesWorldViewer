@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { AssetProvider } from '../assets.ts';
 import type { Hero, World } from '../../model/world.ts';
 import type { Heightfield } from '../terrain/heightmap.ts';
-import type { LightRig } from './look.ts';
+import type { LightRig, SunPosition } from './look.ts';
 
 /** `3d` = 3D models and lit terrain (M3), `2d` = the classic look with upright sprites (billboards). */
 export type Look = '2d' | '3d';
@@ -44,6 +44,8 @@ export interface LayerContext {
   heightAt(x: number, z: number): number;
   /** Lights, sky and fog colours of this environment (`scene/look.ts`). */
   rig: LightRig;
+  /** Where the sun is (T48). */
+  sun: SunPosition;
 }
 
 export interface BuiltLayer {
@@ -78,11 +80,6 @@ export const SKY = {
   surface: { horizon: '#b9cde0', zenith: '#3d6fb0' },
   underground: { horizon: '#1a140e', zenith: '#050403' },
 } as const;
-
-/** Offset of the sun from the viewer (south-west, ~45° high); null underground. */
-export function sunOffset(underground: boolean): [number, number, number] | null {
-  return underground ? null : [-10, 14, 10];
-}
 
 /** Square of tiles built around the viewpoint (ground texture and relief share it). */
 export function groundRect(vp: Viewpoint, radius: number): { x0: number; y0: number; w: number; h: number; z: number } {

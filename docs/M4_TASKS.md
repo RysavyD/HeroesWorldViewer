@@ -70,7 +70,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 |---|---|---|---|---|
 | T46 ✅ | Návrh vzhledu M4 (`RENDER_3D.md`): pipeline, stíny, efekty vs. export, kvalita, rozpočet; referenční pohledy „před“ | 🧪 + 🗺️ + 👤 | — | S |
 | T47 ✅ | Barvy: tone mapping, expozice, kalibrace materiálů, oblohy a vody, tone mapping i v exportu | 🧪 | T46 | S–M |
-| T48 | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
+| T48 ✅ | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
 | T49 | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
 | T50 | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
 | T51 | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
@@ -134,7 +134,7 @@ podzemí = *Caught in the Middle* [34, 40, 1], odkazy v `RENDER_3D.md`. Snímky 
 stejnou funkcí a expozicí (test). Galerie má stejné nastavení, 2D vzhled zůstává bez. Materiály beze změny.
 Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-17.**
 
-## T48 — Obloha, slunce a mraky
+## T48 — Obloha, slunce a mraky ✅
 
 - Atmosférická obloha (Preetham / `Sky` z three.js examples nebo vlastní jednodušší model rozptylu) místo gradientu, kotouč slunce,
   procedurální mraky (2D šum ve výšce, pomalý posun v živém pohledu).
@@ -145,6 +145,10 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Barva slunce a mlhy odvozená z polohy slunce (nízko = teplejší), aby obloha, mlha a voda ladily.
 
 **Hotovo, když:** obloha má slunce a mraky, objekty mají odlesky z oblohy, export bez švů na obloze.
+
+**Stav 2026-12-17:** hotovo. Vlastní model oblohy nad schváleným gradientem z T47 (ne Preetham): záře, kotouč slunce, fbm mraky
+(`scene/sky.ts`). Slunce `look.sun` 225° / 40°, `?sun=`, `?clouds=`. Environment mapa z oblohy (PMREM 128 px, ~15–20 ms), hemisféra 0,9
++ env 0,5, kalibrováno měřením proti T47. Galerie stejně. Export bez švů. FPS na notebooku zatím neměřené (tady byl panel skrytý).
 
 ## T49 — Stíny
 

@@ -146,6 +146,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   na jednom místě). Srovnání AgX / Neutral / ACES na referenčních pohledech v `RENDER_3D.md`. Obloha a mlha kompenzované inverzí
   Neutral křivky (jinak zmodrají), podzemí světlejší výplň. Export i galerie mají stejný tone mapping, 2D vzhled bez. `?tone=`,
   `?exposure=`, `hwv.tone()`. Snímky v `local/out/m4/t47/`.
+- 2026-12-17 — **T48 hotové:** obloha se sluncem, září a mraky (`scene/sky.ts`, vlastní model nad gradientem z T47), slunce jako jeden
+  parametr `look.sun` (225° / 40°, `?sun=az,el`, `?clouds=`), osvětlení z oblohy přes environment mapu (PMREM), hemisféra zeslabená;
+  jas kalibrovaný měřením exportů proti T47. Galerie stejné světlo. Export bez švů. Snímky `local/out/m4/t48/`. FPS ověřit na notebooku.
 
 ## Další kroky
 
@@ -155,7 +158,7 @@ v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. Paralelně **T48** (obloha, slunce, IBL), T51, T52, T57.
+1. **T49** (stíny: jedna shadow mapa přes dohled), paralelně T51, T52, T57. Na notebooku změřit `?bench` po T47/T48.
 2. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 3. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
 4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek (teď součást T57), bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).

@@ -10,8 +10,11 @@ import {
   lookFromParams,
   neutralToneMap,
   rigFor,
+  sunColorAt,
+  sunDirection,
   type ToneMappingName,
 } from '../src/render/scene/look.ts';
+import { SUN_DISC, skyMaterial } from '../src/render/scene/sky.ts';
 
 const linear = (hex: string): [number, number, number] => {
   const c = new THREE.Color(hex);
@@ -83,5 +86,58 @@ describe('look (T47)', () => {
       // the GLSL function exists in three.js under that name
       if (name !== 'none') expect(THREE.ShaderChunk.tonemapping_pars_fragment).toContain(`vec3 ${TONE_MAPPING_GLSL[tm]}(`);
     }
+  });
+});
+
+describe('sun and sky (T48)', () => {
+  it('sun direction: compass azimuth, elevation; default afternoon from the south-west', () => {
+    const [x, y, z] = sunDirection(DEFAULT_LOOK.sun);
+    expect(Math.hypot(x, y, z)).toBeCloseTo(1);
+    expect(x).toBeLessThan(0); // west
+    expect(z).toBeGreaterThan(0); // south (+Z)
+    expect(y).toBeCloseTo(Math.sin((40 * Math.PI) / 180));
+    const [ex, , ez] = sunDirection({ azimuth: 90, elevation: 0 });
+    expect(ex).toBeCloseTo(1); // east = +X
+    expect(ez).toBeCloseTo(0);
+    const [, , nz] = sunDirection({ azimuth: 0, elevation: 0 });
+    expect(nz).toBeCloseTo(-1); // north = −Z
+  });
+
+  it('?sun=az,el and ?clouds= override the look, nonsense is ignored', () => {
+    expect(lookFromParams(new URLSearchParams('sun=-90,20')).sun).toEqual({ azimuth: 270, elevation: 20 });
+    expect(lookFromParams(new URLSearchParams('sun=100,-5')).sun).toEqual(DEFAULT_LOOK.sun);
+    expect(lookFromParams(new URLSearchParams('sun=abc')).sun).toEqual(DEFAULT_LOOK.sun);
+    expect(lookFromParams(new URLSearchParams('clouds=0')).surface.clouds).toBe(0);
+    expect(lookFromParams(new URLSearchParams('clouds=3')).surface.clouds).toBe(DEFAULT_LOOK.surface.clouds);
+    // overrides do not leak into the shared defaults
+    expect(DEFAULT_LOOK.surface.clouds).toBeGreaterThan(0);
+  });
+
+  it('sun light gets warmer towards the horizon', () => {
+    const rig = DEFAULT_LOOK.surface;
+    const high = sunColorAt(rig, { azimuth: 225, elevation: 60 });
+    const low = sunColorAt(rig, { azimuth: 225, elevation: 5 });
+    expect(high.getHexString()).toBe(new THREE.Color(rig.sunColor).getHexString());
+    expect(low.r / low.b).toBeGreaterThan(high.r / high.b);
+  });
+
+  it('lighting from the sky only above ground in the new look; M3 and underground keep the plain light', () => {
+    expect(rigFor(DEFAULT_LOOK, false).env).toBeGreaterThan(0);
+    expect(rigFor(DEFAULT_LOOK, true).env).toBe(0);
+    expect(rigFor(M3_LOOK, false)).toMatchObject({ env: 0, clouds: 0, hemi: 1.5 });
+  });
+
+  it('sky material: no sun glow or clouds without a sun, uniforms from the params', () => {
+    const common = { horizon: new THREE.Color('#b9cde0'), zenith: new THREE.Color('#3d6fb0'), sunColor: new THREE.Color('#fff4e0'), clouds: 0.45 };
+    const day = skyMaterial({ ...common, sunDir: new THREE.Vector3(...sunDirection(DEFAULT_LOOK.sun)) });
+    expect(day.uniforms.sunStrength.value).toBe(1);
+    expect(day.uniforms.clouds.value).toBe(0.45);
+    expect(day.uniforms.sunDisc.value).toBe(SUN_DISC);
+    const cave = skyMaterial({ ...common, sunDir: null });
+    expect(cave.uniforms.sunStrength.value).toBe(0);
+    expect(cave.uniforms.clouds.value).toBe(0);
+    // tone mapped like every other material (T47), drawn behind everything
+    expect(day.fragmentShader).toContain('#include <tonemapping_fragment>');
+    expect(day.depthWrite).toBe(false);
   });
 });

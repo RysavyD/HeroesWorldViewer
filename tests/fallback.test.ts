@@ -36,6 +36,7 @@ function context(assets: AssetProvider, spriteFallback: boolean): LayerContext {
     anisotropy: 1,
     heightAt: () => 0.25,
     rig: DEFAULT_LOOK.surface,
+    sun: DEFAULT_LOOK.sun,
   };
 }
 

@@ -4,7 +4,8 @@ import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
-import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, type LookParams } from './look.ts';
+import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
+import { skyMaterial, type SkyParams } from './sky.ts';
 import { CUBE_FACES, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
 import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
 import { groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
@@ -40,6 +41,8 @@ export class PanoramaView {
   private root = new THREE.Group();
   private layers: BuiltLayer[] = [];
   private skyParts: { dispose(): void }[] = [];
+  /** Sky dome material; its `time` drifts the clouds in the live view (the export does not advance it). */
+  private skyMat?: THREE.ShaderMaterial;
   private yaw = 0; // radians, 0 = looking north (-Z)
   private pitch = 0;
   private raf = 0;
@@ -74,6 +77,7 @@ export class PanoramaView {
       const t = performance.now() / 1000;
       this.benchHook?.(t * 1000);
       for (const l of this.layers) l.update?.(t);
+      if (this.skyMat) this.skyMat.uniforms.time.value = t;
       this.renderer.render(this.scene, this.camera);
       if (this.statsEl && !this.benchHook) {
         frames++;
@@ -266,6 +270,8 @@ export class PanoramaView {
   private clear(): void {
     for (const l of this.layers) l.dispose();
     for (const d of this.skyParts) d.dispose();
+    this.skyMat = undefined;
+    this.scene.environment = null;
     this.layers = [];
     this.skyParts = [];
     this.scene.remove(this.root);
@@ -296,6 +302,7 @@ export class PanoramaView {
       heightfield,
       heightAt: heightfield ? (x, z) => heightfield.heightAt(x, z) : () => 0,
       rig: rigFor(this.lookFor3d(opts), viewpoint.z === 1),
+      sun: this.lookFor3d(opts).sun,
     };
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];
@@ -319,7 +326,31 @@ export class PanoramaView {
     const zenith = new THREE.Color(ctx.rig.zenith);
     this.scene.background = horizon;
     this.scene.fog = new THREE.Fog(horizon, R * 0.45, R * 0.97);
-    this.root.add(this.sky(horizon, zenith, ctx.cx, ctx.cz));
+    // sun disc, glow and clouds come with the lighting from the sky (T48); M3 and underground keep the plain gradient
+    const physical = ctx.rig.env > 0 && ctx.rig.sun > 0;
+    const sky = this.sky(
+      {
+        horizon,
+        zenith,
+        sunDir: physical ? new THREE.Vector3(...sunDirection(look.sun)) : null,
+        sunColor: sunColorAt(ctx.rig, look.sun),
+        clouds: physical ? ctx.rig.clouds : 0,
+      },
+      ctx.cx,
+      ctx.cz,
+    );
+    this.root.add(sky);
+    if (ctx.rig.env > 0) {
+      // the sky as an environment map: PBR materials get ambient light and reflections from it (computed once per scene)
+      const envScene = new THREE.Scene();
+      envScene.add(new THREE.Mesh(sky.geometry, sky.material));
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const env = pmrem.fromScene(envScene, 0, 1, 1500, { size: 128 });
+      pmrem.dispose();
+      this.skyParts.push(env);
+      this.scene.environment = env.texture;
+      this.scene.environmentIntensity = ctx.rig.env;
+    }
 
     this.layers = built;
     for (const l of built) this.root.add(l.object);
@@ -340,20 +371,10 @@ export class PanoramaView {
     this.lastBench = undefined; // belonged to the previous scene
   }
 
-  private sky(horizon: THREE.Color, zenith: THREE.Color, cx: number, cz: number): THREE.Mesh {
-    const geo = new THREE.SphereGeometry(1000, 32, 16);
-    const mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: { horizon: { value: horizon }, zenith: { value: zenith } },
-      vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `uniform vec3 horizon; uniform vec3 zenith; varying vec3 vDir;
-        void main(){ float t = clamp(vDir.y * 1.6, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, zenith, pow(t, 0.7)), 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        }`,
-    });
+  private sky(params: SkyParams, cx: number, cz: number): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
+    const geo = new THREE.SphereGeometry(1000, 48, 24);
+    const mat = skyMaterial(params);
+    this.skyMat = mat;
     const m = new THREE.Mesh(geo, mat);
     m.position.set(cx, 0, cz);
     this.skyParts.push(geo, mat);
