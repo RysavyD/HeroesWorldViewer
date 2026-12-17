@@ -74,7 +74,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T69 ✅ | Minimapa v rohu 360° pohledu: stanoviště, výseč směru pohledu, klik/ťuk = přesun | 🧪 + 🗺️ | T67 | M |
 | T70 ✅ | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
 | T71 ✅ | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
-| T72 | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
+| T72 ✅ | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
 | T73 | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
 | T74 | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
 | T75 | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
@@ -199,7 +199,7 @@ souboru `mapa-hrdina-x-y.jpg` (bez diakritiky). Prohlížeč výsledný JPEG s m
 v `RENDER_3D.md`, „Metadata 360° fotky (T71)“. Testy `tests/xmp.test.ts`. **Zbývá** (👤) nahrát vzorek
 `local/out/m5/360-test-gpano.jpg` na Facebook a do Google Photos.
 
-## T72 — Formát snapshotu `v1`
+## T72 — Formát snapshotu `v1` ✅
 
 - Specifikace v novém `docs/SNAPSHOT_FORMAT.md` (bajt po bajtu), implementace `src/model/snapshot.ts` (bez DOM):
   `encodeSnapshot(world, viewpoint, opts) → string` a `decodeSnapshot(string) → { world, viewpoint, opts }`.
@@ -221,6 +221,13 @@ v `RENDER_3D.md`, „Metadata 360° fotky (T71)“. Testy `tests/xmp.test.ts`. *
 
 **Hotovo, když:** pro 207 map a stanoviště hrdinů je snapshot při dohledu 24 ≤ 8 kB (nebo s oznámeným zmenšením dohledu),
 dekódovaný svět postaví v dohledu stejný 3D pohled (srovnání snímků z `hwv.snapshot`) a testy formátu procházejí.
+
+**Stav 2026-12-17:** `model/snapshot.ts` (`encodeSnapshot`, `decodeSnapshot`, `snapshotFromHash`, typovaná `SnapshotError`),
+specifikace a měření v [SNAPSHOT_FORMAT.md](SNAPSHOT_FORMAT.md). Objekty seřazené s rozdílovými pozicemi — přes 466 stanovišť
+ve 207 mapách medián **3 506**, max **5 834** znaků, dohled se nikde nezmenšil. Testy: přesný výřez (dlaždice, objekty
+v absolutních souřadnicích, města, hrdinové, kamera), souhrn a hory mimo výřez, determinismus, limit a zmenšení dohledu,
+podzemí a okraj mapy, chybné vstupy, **pevný vzorek v1** (dekódování i shodné bajty kodéru). Nový příkaz
+`npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24]`. Srovnání snímků originál vs. odkaz → T73.
 
 ## T73 — Sdílení a režim prohlížeče
 

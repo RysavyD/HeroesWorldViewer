@@ -1,5 +1,6 @@
 /** Helpers that build synthetic Heroes III binaries for tests (no copyrighted data needed). */
-import { Terrain, type MapObject, type Tile, type World } from '../src/model/world.ts';
+import { blockMasks, Terrain, type MapObject, type Tile, type World } from '../src/model/world.ts';
+import type { SnapshotCamera } from '../src/model/snapshot.ts';
 
 const CP1250 = new Map<string, number>();
 {
@@ -551,4 +552,15 @@ export function grassWorld(size: number, objects: MapObject[] = [], water: [numb
   const tiles = Array.from({ length: size * size }, () => tile());
   for (const [x, y] of water) tiles[y * size + x] = tile(Terrain.Water);
   return { source: 'demo', name: 't', size, levels: 1, tiles: [tiles], objects, heroes: [], notes: [] };
+}
+
+/** World of the golden v1 snapshot link (tests/snapshot.test.ts) — never change it. */
+export function goldenWorld(): { world: World; camera: SnapshotCamera } {
+  const w = grassWorld(36, [
+    { x: 9, y: 6, z: 0, template: { defName: 'm.def', ...blockMasks(2, 1), objClass: 134, objSubclass: 0, printPriority: 0 } },
+    { x: 12, y: 9, z: 0, template: { defName: 't.def', ...blockMasks(5, 3, { dx: -2, dy: 0 }), objClass: 98, objSubclass: 2, printPriority: 0 }, owner: 3, town: { faction: 2, fort: 1, capitol: false, mageGuild: 2 } },
+  ], [[7, 6]]);
+  w.name = 'Zlatý odkaz';
+  w.heroes.push({ name: 'X', x: 5, y: 6, z: 0, owner: 0, heroClass: 1 });
+  return { world: w, camera: { x: 5, y: 6, z: 0, yaw: 90, pitch: -5, eyeHeight: 1.1, radius: 8, fov: 75 } };
 }

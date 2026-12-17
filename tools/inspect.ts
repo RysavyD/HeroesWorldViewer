@@ -8,6 +8,7 @@
  *   npm run inspect -- tiles <mapa> [--level 0] [--layer terrain|river|road|mirror]
  *   npm run inspect -- stats <složka> [--md docs/OBJECT_STATS.md] [--json …]
  *   npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--json …]   (kolik objektů má 3D model, T28)
+ *   npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24]  (velikost sdíleného odkazu v1, T72)
  *   npm run inspect -- save map|diff|find|strings …                         (průzkum savu, T14)
  *
  * Exit code 1 when any file FAILs (or on bad usage).
@@ -32,6 +33,7 @@ import {
   type TileLayer,
 } from './inspect/lib.ts';
 import { collectCoverage, formatCoverage } from './inspect/coverage.ts';
+import { encodeSnapshot, SNAPSHOT_LIMIT } from '../src/model/snapshot.ts';
 import { asciiStrings, diffBytes, findAll, formatChange, parseHex, saveSections, u16le } from './inspect/save.ts';
 
 const USAGE = `usage:
@@ -41,12 +43,13 @@ const USAGE = `usage:
   npm run inspect -- tiles <mapa> [--level 0] [--layer ${TILE_LAYERS.join('|')}]
   npm run inspect -- stats <složka|soubor> [--md out.md] [--json out.json]
   npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--json out.json]
+  npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24] [--json out.json]
   npm run inspect -- save map <save>
   npm run inspect -- save diff <save-a> <save-b> [--max 200]
   npm run inspect -- save find <save> --hex "0c 00 41" | --u16 72 | --str AVCtowx0
   npm run inspect -- save strings <save> [--min 4] [--grep re]`;
 
-const SUBCOMMANDS = ['objects', 'templates', 'tiles', 'stats', 'coverage'] as const;
+const SUBCOMMANDS = ['objects', 'templates', 'tiles', 'stats', 'coverage', 'snapshot'] as const;
 type Sub = (typeof SUBCOMMANDS)[number] | 'batch';
 
 function die(msg: string): never {
@@ -284,5 +287,41 @@ async function coverage(): Promise<number> {
   return 0;
 }
 
-const run = { batch, objects, templates, tiles, stats, coverage }[sub];
+/**
+ * Size of the shared link (snapshot v1, T72) from every hero of each map (or `--at`), at `--radius` (24): text length,
+ * radius after shrinking to the 8 kB limit, raw bytes. Summary: median, 95th percentile, maximum, how many shrank.
+ */
+async function snapshot(): Promise<number> {
+  const radius = num('radius') ?? 24;
+  const at = flags.get('at')?.split(',').map(Number);
+  const rows: { file: string; at: string; chars: number; radius: number; raw: number }[] = [];
+  for (const f of listFiles(target!)) {
+    const { report, world } = await load(f);
+    if (!world) {
+      console.log(formatReport(report));
+      continue;
+    }
+    const spots = at ? [{ x: at[0], y: at[1], z: at[2] ?? 0 }] : world.heroes.length ? world.heroes : [{ x: world.size >> 1, y: world.size >> 1, z: 0 }];
+    for (const h of spots) {
+      try {
+        const r = await encodeSnapshot(world, { x: h.x, y: h.y, z: h.z, yaw: 0, pitch: 0, eyeHeight: 1.1, radius, fov: 75 });
+        rows.push({ file: f, at: `${h.x},${h.y},${h.z}`, chars: r.text.length, radius: r.radius, raw: r.bytes });
+      } catch (err) {
+        console.log(`FAIL ${f} [${h.x},${h.y},${h.z}]: ${(err as Error).message}`);
+      }
+    }
+  }
+  if (!rows.length) die('žádná stanoviště');
+  const chars = rows.map((r) => r.chars).sort((a, b) => a - b);
+  const q = (p: number) => chars[Math.min(chars.length - 1, Math.floor(p * chars.length))];
+  const shrunk = rows.filter((r) => r.radius < radius);
+  if (rows.length <= 10) for (const r of rows) console.log(`${String(r.chars).padStart(6)} znaků  dohled ${r.radius}  ${r.raw} B  [${r.at}]  ${r.file}`);
+  console.log(`stanovišť ${rows.length} (dohled ${radius}, limit ${SNAPSHOT_LIMIT}): medián ${q(0.5)}, 95 % ${q(0.95)}, max ${chars.at(-1)} znaků; zmenšený dohled ${shrunk.length}×`);
+  for (const r of shrunk.slice(0, 10)) console.log(`  zmenšeno na ${r.radius}: [${r.at}] ${r.file}`);
+  const json = flags.get('json');
+  if (json) writeOut(json, JSON.stringify(rows, null, 2));
+  return 0;
+}
+
+const run = { batch, objects, templates, tiles, stats, coverage, snapshot }[sub];
 process.exitCode = await run();

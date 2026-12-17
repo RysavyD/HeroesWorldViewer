@@ -121,7 +121,7 @@ export interface GameDate {
 }
 
 export interface World {
-  source: 'h3m' | 'h3save' | 'demo';
+  source: 'h3m' | 'h3save' | 'demo' | 'snapshot';
   name: string;
   size: number;
   levels: number;
