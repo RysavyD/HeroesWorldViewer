@@ -177,22 +177,19 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T74:** mobil — spodní panel, pinch, dvojí ťuk, gyroskop, celá obrazovka / PWA, obnova WebGL kontextu.
 - 2026-12-17 — **T75:** chybové hlášky — `LoadError` (HotA, WoG, kampaň, prázdný, neznámý, poškozený), odkaz, bez WebGL 2.
 - 2026-12-17 — **T76:** README pro hráče. **T77:** posuvník denní doby (`?time=`, i v odkazu); vzhled schválen 2026-12-17.
-- 2026-12-17 — **T78:** M5 připravené k uzavření — zbývá ověření na telefonech, Facebooku / Google Photos a s novým uživatelem.
+- 2026-12-17 — **T78:** uzavření M5 — ověření na telefonech, Facebooku / Google Photos, Netlify a README potvrdil uživatel.
 
 ## Další kroky
 
-Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M4 jsou uzavřené** (M4: T46–T66, 2026-12-17, ověření
-v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66)). **M5 (T67–T77) je naprogramované** a čeká na ověření člověkem
-(T78, tabulka v [M5_TASKS.md](M5_TASKS.md)). Pak **M6 — HotA**.
+Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M5 jsou uzavřené** (M5: T67–T78, 2026-12-17,
+tabulka ověření v [M5_TASKS.md](M5_TASKS.md)). Další je **M6 — HotA** ([ROADMAP.md](ROADMAP.md#m6--hota)); rozpad na tasky zatím není.
 
 Pořadí pro příští session:
 
 1. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
    Na Intel UHD (tento PC) drží střední 29 FPS při 1 600 × 1 080 — pokud notebook taky ne, zlevnit střední (stíny 1 024, bez bloomu).
-2. **Ověření M5 (T78, 👤 📱):** nasadit na Netlify (deploy je ruční), otevřít sdílený odkaz na iPhonu a Androidu
-   (gyroskop, ⛶, `?bench` ≥ 30 FPS na nízké), nahrát `local/out/m5/360-test-gpano.jpg` na Facebook a do Google Photos,
-   zapamatovanou složku v Chrome / Edge, zkouška README s novým uživatelem.
-   Krok po gridu změřit i na notebooku z T43 (cíl ≤ 300 ms, `hwv.lastStepMs`).
+2. **Rozpad M6 na tasky** (M6_TASKS.md): parser `.h3m` 0x20, HotA savy (terén a objekty), modely nových terénů,
+   objektů a měst HotA.
 3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 99,1 %): chýše věštce 83, aréna 4, bóje 11, labutí jezírko 14,
    hraniční stráž 9, oko mágů 27, hradiště 35, stáje 94 — kdykoli do `visitables.ts` / `landmarks.ts`.
 4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).

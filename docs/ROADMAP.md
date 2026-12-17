@@ -231,7 +231,7 @@ bez File System Access API se LOD ukládá do úložiště prohlížeče, neprů
 - [x] Tlačítko „Sdílet“: vytvoří odkaz `…/#v1=…` (Web Share API na mobilu, jinak kopírování do schránky) — T73, 2026-12-17
 - [x] Režim prohlížeče: při otevření odkazu se nezobrazí nahrávání souborů, jen 3D pohled — T73, 2026-12-17
 - [x] Mobil: dotyk a gyroskop (DeviceOrientation, žádost o povolení na iOS), celá obrazovka,
-      automaticky nižší kvalita podle výkonu zařízení — T74, 2026-12-17 (ověření na telefonech zbývá)
+      automaticky nižší kvalita podle výkonu zařízení — T74, 2026-12-17
 - [x] Chybové hlášky pro nepodporované soubory (HotA, poškozený save, chybějící LOD) a neplatný odkaz — T75, 2026-12-17
 - [x] README s návodem pro uživatele (kde v Complete najít LOD a savy, jak sdílet) — T76, 2026-12-17
 
@@ -240,9 +240,8 @@ ten odkaz se na iPhonu i Androidu otevře jako 3D pohled ovládaný gyroskopem (
 při dalším otevření na desktopu není třeba znovu vybírat složku hry a export se na Facebooku/Google Photos
 zobrazí jako 360° fotka.
 
-**Stav 2026-12-17 (T78):** vše naprogramováno a ověřeno v prohlížeči a v emulaci telefonu; k uzavření zbývá ověření člověkem
-— skutečný iPhone a Android (gyroskop, celá obrazovka, ≥ 30 FPS), Facebook / Google Photos, zkouška README s novým
-uživatelem na Netlify a zapamatovaná složka v Chrome. Tabulka v [M5_TASKS.md](M5_TASKS.md), T78.
+**Uzavřeno 2026-12-17 (T78)** — ověření na telefonech, Facebooku / Google Photos, Netlify a zkoušku README potvrdil
+uživatel; tabulka v [M5_TASKS.md](M5_TASKS.md), T78.
 
 ---
 
