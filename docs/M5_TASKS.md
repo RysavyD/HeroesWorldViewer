@@ -79,7 +79,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T74 ✅ | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
 | T75 ✅ | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
 | T76 ✅ | README pro uživatele: kde najít LOD a savy (Complete, HD, GOG, HotA), postup, sdílení, mobil, soukromí | 👤 | T70–T75 | S |
-| T77 | *Nice-to-have:* posuvník denní doby (slunce, obloha, mlha), hodnota i v odkazu | 🧪 + 👤 | T72 | M |
+| T77 ✅ | *Nice-to-have:* posuvník denní doby (slunce, obloha, mlha), hodnota i v odkazu | 🧪 + 👤 | T72 | M |
 | T78 | Uzavření M5: „Hotovo, když“ na Netlify, iPhone, Android, Facebook / Google Photos; ROADMAP, PROGRESS | 📱 + 👤 | vše kromě T77 | S |
 
 Pořadí: **T67** → paralelně **T68, T69, T72** a kdykoli nezávisle **T70, T71** → T73 → T74 → T75 → T76 → T78.
@@ -326,7 +326,7 @@ Bajt +0x0E hráče zůstává otevřený (save z hotseatu nemáme).
 obrazovka, Přidat na plochu), soukromí (data odkazu za `#`), omezení; vývojářská část zkrácená na konec. **Zbývá** (👤)
 zkouška s člověkem, který aplikaci nezná (na Netlify po nasazení).
 
-## T77 — Posuvník denní doby (nice-to-have)
+## T77 — Posuvník denní doby (nice-to-have) ✅
 
 - Posuvník ráno → poledne → odpoledne → večer: poloha slunce (`look.ts`, dnes `?sun=az,el`), barvy oblohy, mlhy a světla
   interpolované mezi předvolbami, stíny a IBL se přepočtou (ne každý snímek — po puštění posuvníku).
@@ -334,6 +334,13 @@ zkouška s člověkem, který aplikaci nezná (na Netlify po nasazení).
 - 👤 Schválit vzhled ranní a večerní předvolby.
 
 **Hotovo, když:** posuvník mění vzhled plynule, export i sdílený odkaz denní dobu zachovají. Není podmínkou uzavření M5.
+
+**Stav 2026-12-17:** `sunAt(t)` a `withTime(look, t)` v `look.ts` — slunce vychází na východě (90°), v poledne na jihu
+(62°), zapadá na západě; při nízkém slunci teplejší a slabší světlo, teplejší horizont a tmavší zenit; podzemí beze změny.
+Posuvník „Denní doba“ v panelu (ráno … večer, výchozí poloha = pevné odpoledne a dokud se nehne, vzhled se nemění),
+scéna se přestaví po puštění, `?time=0–1`, hodnota jde do snapshotu (rezervované pole v1) a odkaz ji obnoví; export bere
+aktuální vzhled. Snímky ke schválení `local/out/m5/t77-rano.png`, `t77-vecer.png` (demo, vysoká kvalita). Testy
+`tests/timeofday.test.ts`. **Zbývá** (👤) schválit ranní a večerní vzhled.
 
 ## T78 — Uzavření M5
 

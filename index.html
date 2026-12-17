@@ -57,6 +57,9 @@
           </select>
         </label>
         <small id="qualityNote" hidden></small>
+        <label title="Poloha slunce, barva oblohy a světla (T77); výchozí je pevné odpoledne">Denní doba
+          <input type="range" id="timeOfDay" min="0" max="100" step="1" value="75" /> <span id="timeVal">odpoledne</span>
+        </label>
         <label title="Jen ve 3D a s načtenými herními soubory"><input type="checkbox" id="gameTexture" disabled /> Herní textura terénu (3D, s LOD)</label>
         <label title="Objekty, které ještě nemají 3D model, ukáže jako sprite ze hry místo neutrálního tvaru"><input type="checkbox" id="spriteFallback" checked disabled /> Sprity místo zástupných tvarů (3D, s LOD)</label>
         <label>Výška očí <input type="range" id="eyeHeight" min="0.2" max="3" step="0.05" value="1.1" /> <span id="eyeVal"></span></label>

@@ -7,6 +7,7 @@ import { PLAYER_COLORS, PLAYER_NAMES, type Hero, type World } from './model/worl
 import { defaultHeroIndex, heroGroups, heroLabel } from './model/heroes.ts';
 import { AssetProvider } from './render/assets.ts';
 import { DEFAULT_VIEW, EYE_HEIGHT, PanoramaView, type Look, type ViewOptions } from './render/scene/view.ts';
+import { AFTERNOON, timeFromParam, withTime } from './render/scene/look.ts';
 import { downgradeFor, guessQuality, lookFor, lookFromParams, qualityFromParam, QUALITY_LABELS, withQuality, type QualityName, type ToneMappingName } from './render/scene/look.ts';
 import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { needsFallback } from './render/models/catalog.ts';
@@ -109,8 +110,32 @@ qualityNote.hidden = !measureQuality;
 qualitySelect.value = quality;
 
 // `?tone=agx|neutral|aces|none&exposure=` for tuning the colours (T47)
+// ---------------------------------------------------------------- time of day (T77)
+
+const timeInput = $<HTMLInputElement>('timeOfDay');
+/** 0 = morning … 1 = evening; undefined = the fixed afternoon look (decision 2026-12-17). */
+let timeOfDay = timeFromParam(new URLSearchParams(location.search).get('time'));
+const TIME_NAMES: [number, string][] = [[0.15, 'ráno'], [0.4, 'dopoledne'], [0.6, 'poledne'], [0.85, 'odpoledne'], [1.01, 'večer']];
+function syncTime(): void {
+  const t = timeOfDay ?? AFTERNOON;
+  timeInput.value = String(Math.round(t * 100));
+  $('timeVal').textContent = TIME_NAMES.find(([limit]) => t < limit)?.[1] ?? 'večer';
+}
+syncTime();
+timeInput.addEventListener('input', () => {
+  timeOfDay = +timeInput.value / 100;
+  syncTime();
+});
+timeInput.addEventListener('change', () => {
+  const url = new URL(location.href);
+  url.searchParams.set('time', String(timeOfDay));
+  history.replaceState(null, '', url);
+  applyLook();
+  void render();
+});
+
 function applyLook(): void {
-  view.look = lookFromParams(new URLSearchParams(location.search), quality);
+  view.look = withTime(lookFromParams(new URLSearchParams(location.search), quality), timeOfDay);
 }
 applyLook();
 
@@ -993,7 +1018,7 @@ async function shareLink(): Promise<{ url: string; radius: number }> {
   const s = currentStation();
   if (!world || !s) throw new Error('Není co sdílet — načti save, mapu nebo demo svět.');
   const d = view.direction();
-  const r = await encodeSnapshot(world, { x: s.x, y: s.y, z: s.z, yaw: d.yaw, pitch: d.pitch, eyeHeight: +eyeHeight.value, radius: +radius.value, fov: view.fov });
+  const r = await encodeSnapshot(world, { x: s.x, y: s.y, z: s.z, yaw: d.yaw, pitch: d.pitch, eyeHeight: +eyeHeight.value, radius: +radius.value, fov: view.fov, time: timeOfDay });
   const url = `${location.origin}${location.pathname}#v1=${r.text}`;
   return { url, radius: r.radius };
 }
@@ -1043,6 +1068,9 @@ function showSnapshot({ world: w, camera }: DecodedSnapshot): void {
   beforeTown = undefined;
   view.setDirection(camera.yaw, camera.pitch);
   view.fov = camera.fov;
+  timeOfDay = camera.time;
+  syncTime();
+  applyLook();
   document.title = `${w.name} — Heroes World Viewer`;
   void render();
 }

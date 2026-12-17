@@ -304,3 +304,48 @@ export function rigFor(look: LookParams, underground: boolean): LightRig {
   const rig = underground ? look.underground : look.surface;
   return { ...rig, horizon: screenColor(rig.horizon, look), zenith: screenColor(rig.zenith, look) };
 }
+
+// ---------------------------------------------------------------- time of day (T77, nice-to-have)
+
+/** Slider position of the fixed afternoon look (sun from the south-west, `DEFAULT_LOOK.sun`). */
+export const AFTERNOON = 0.75;
+
+/**
+ * Sun for a time of day `t` (0 = morning, 0.5 = noon, 1 = evening): it rises in the east, stands in the south at noon
+ * and sets in the west. `t = AFTERNOON` is close to the fixed afternoon (225°, ~45°).
+ */
+export function sunAt(t: number): SunPosition {
+  const k = Math.min(1, Math.max(0, t));
+  return { azimuth: 90 + 180 * k, elevation: Math.max(4, 62 * Math.sin(Math.PI * (0.06 + 0.88 * k))) };
+}
+
+const mix = (a: string, b: string, k: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`;
+
+/**
+ * The look at time of day `t`: sun position, warmer and dimmer light, a warmer horizon and a deeper zenith when the sun
+ * is low. `undefined` keeps the look as it is (the fixed afternoon). The underground does not change.
+ */
+export function withTime(look: LookParams, t: number | undefined): LookParams {
+  if (t === undefined) return look;
+  const sun = sunAt(t);
+  const low = 1 - THREE.MathUtils.smoothstep(sun.elevation, 6, 32); // 1 at sunrise / sunset, 0 high up
+  const s = look.surface;
+  return {
+    ...look,
+    sun,
+    surface: {
+      ...s,
+      sun: s.sun * (1 - 0.35 * low),
+      hemi: s.hemi * (1 - 0.3 * low),
+      hemiSky: mix(s.hemiSky, '#ffd2a8', 0.5 * low),
+      horizon: mix(s.horizon, '#f0b088', 0.65 * low),
+      zenith: mix(s.zenith, '#284a80', 0.5 * low),
+    },
+  };
+}
+
+/** `?time=` (0–1), if valid. */
+export function timeFromParam(v: string | null): number | undefined {
+  const n = v === null || v === '' ? NaN : Number(v);
+  return Number.isFinite(n) && n >= 0 && n <= 1 ? n : undefined;
+}
