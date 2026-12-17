@@ -265,6 +265,16 @@ export class PanoramaView {
     this.applyRotation();
   }
 
+  /** Vertical field of view in degrees (zoom), 25–110. */
+  get fov(): number {
+    return this.camera.fov;
+  }
+  set fov(deg: number) {
+    this.camera.fov = Math.max(25, Math.min(110, deg));
+    this.camera.updateProjectionMatrix();
+    this.applyRotation();
+  }
+
   /** Current compass direction and pitch in degrees (inverse of `setDirection`). */
   direction(): { yaw: number; pitch: number } {
     return { yaw: ((-this.yaw * 180) / Math.PI + 360 * 10) % 360, pitch: (this.pitch * 180) / Math.PI };

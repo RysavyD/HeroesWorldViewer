@@ -75,7 +75,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T70 ✅ | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
 | T71 ✅ | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
 | T72 ✅ | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
-| T73 | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
+| T73 ✅ | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
 | T74 | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
 | T75 | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
 | T76 | README pro uživatele: kde najít LOD a savy (Complete, HD, GOG, HotA), postup, sdílení, mobil, soukromí | 👤 | T70–T75 | S |
@@ -229,7 +229,7 @@ v absolutních souřadnicích, města, hrdinové, kamera), souhrn a hory mimo v�
 podzemí a okraj mapy, chybné vstupy, **pevný vzorek v1** (dekódování i shodné bajty kodéru). Nový příkaz
 `npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24]`. Srovnání snímků originál vs. odkaz → T73.
 
-## T73 — Sdílení a režim prohlížeče
+## T73 — Sdílení a režim prohlížeče ✅
 
 - Tlačítko **„Sdílet“** (u exportu a v liště pohledu): vytvoří `…/#v1=…` z aktuálního stanoviště a směru kamery.
   Na mobilu `navigator.share({ url, title })`, jinak kopírování do schránky (`navigator.clipboard`) + potvrzení
@@ -243,6 +243,14 @@ podzemí a okraj mapy, chybné vstupy, **pevný vzorek v1** (dekódování i sho
 
 **Hotovo, když:** z načteného savu vznikne odkaz, ten se v jiném prohlížeči (bez souborů) otevře jako stejný 3D pohled
 bez panelu nahrávání a „Sdílet“ na telefonu otevře systémový dialog sdílení.
+
+**Stav 2026-12-17:** „Sdílet odkaz“ v panelu a lišta vpravo nahoře v pohledu (Sdílet, Fotka 360°, v prohlížeči odkazu
+i „Vlastní save“). Na mobilu `navigator.share`, jinak schránka s potvrzením, nouzově `prompt`. `#v1=…` otevře režim
+prohlížeče (`body.viewer`: bez panelu, bez kříže a minimapy, LOD se nenačítá), kamera, směr, FOV, výška očí a dohled
+z odkazu; titulek stránky = název mapy. Neplatný odkaz → stránka „Odkaz nejde otevřít“ s odkazem na `/`. `hashchange`
+→ načíst znovu. **Srovnání originál vs. odkaz** (save-1, Bašta [6, 71], export 2 048 px): odlišných pixelů 0,54 %, jen
+animované části (vlajka, lopatky mlýna, listí a tráva ve větru — jiný okamžik animace), terén, objekty a horizont shodné.
+Odkaz z okraje mapy má ~2 000 znaků. **Zbývá** (📱) systémový dialog sdílení na telefonu (T74).
 
 ## T74 — Mobil
 

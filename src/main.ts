@@ -13,6 +13,7 @@ import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
 import { fitsQuota, indexedDbStore, LodStore, lodFilesOf, type DirHandle } from './ui/lodstore.ts';
 import { withPanoMetadata } from './formats/xmp.ts';
+import { decodeSnapshot, encodeSnapshot, snapshotFromHash, SnapshotError, type DecodedSnapshot } from './model/snapshot.ts';
 import { minimapPixels, minimapToTile, tileToMinimap } from './render/minimap.ts';
 import { blockReason, formatAt, heroStation, tileIndex, keyToStep, parseAt, step, townStations, type Station, type StepDir } from './model/viewpoint.ts';
 
@@ -144,7 +145,11 @@ let customPos: Station | undefined;
 /** The world came from a URL (`?open=`), so the viewpoint and direction are kept in the URL and survive a reload. */
 let urlBacked = false;
 const params = new URLSearchParams(location.search);
-let mode: '360' | 'top' = params.get('view') === 'top' ? 'top' : '360';
+/** Link viewer (T73): `#v1=…` opens only the 3D view of the shared snapshot, without file inputs. */
+const sharedLink = snapshotFromHash(location.hash);
+const viewer = !!sharedLink;
+if (viewer) document.body.classList.add('viewer');
+let mode: '360' | 'top' = params.get('view') === 'top' && !viewer ? 'top' : '360';
 // 3D is the default since M3 closed (T45); `?look=2d` keeps the classic sprite look
 let look: Look = params.get('look') === '2d' ? '2d' : '3d';
 lookSelect.value = look;
@@ -272,6 +277,7 @@ async function render(): Promise<void> {
   if (token !== renderToken) return;
   drawMinimap();
   exportBtn.disabled = false;
+  shareBtn.disabled = false;
   benchBtn.disabled = false;
   void refineQuality();
   if (autoBench) {
@@ -310,6 +316,7 @@ function toast(msg: string, isError = false, ms = 2500): void {
 // ---------------------------------------------------------------- grid movement (T68)
 
 const dpad = $<HTMLDivElement>('dpad');
+const toolbar = $<HTMLDivElement>('toolbar');
 const levelBtn = $<HTMLButtonElement>('levelBtn');
 /** Station of a step that waits for the scene of the previous one: quick steps merge into the last one. */
 let pendingStep: Station | undefined;
@@ -318,7 +325,9 @@ let stepping = false;
 let lastStepMs = 0;
 
 function syncDpad(): void {
-  dpad.hidden = !world || mode !== '360';
+  // the link viewer has only the crop in sight: no walking, no minimap (T73)
+  dpad.hidden = !world || mode !== '360' || viewer;
+  toolbar.hidden = !world || mode !== '360';
   // shown once its pixels belong to the current world (the first scene of a new world is still being built)
   minimapEl.hidden = dpad.hidden || !mmKey.startsWith(`${worldGen}|`);
   levelBtn.disabled = !world || world.levels < 2;
@@ -584,7 +593,7 @@ topExportBtn.addEventListener('click', () => {
   });
 });
 
-function setWorld(w: World): void {
+function setWorld(w: World, show = true): void {
   world = w;
   worldGen++;
   customPos = undefined;
@@ -631,7 +640,7 @@ function setWorld(w: World): void {
   heroSelect.disabled = false;
   syncDpad();
   updateLodStatus();
-  void render();
+  if (show) void render();
 }
 
 function rebuildWorld(): void {
@@ -936,6 +945,88 @@ exportBtn.addEventListener('click', async () => {
   }
 });
 
+// ---------------------------------------------------------------- sharing and the link viewer (T73)
+
+const shareBtn = $<HTMLButtonElement>('shareBtn');
+
+/** `…/#v1=…` with the current viewpoint and direction (snapshot v1, T72). */
+async function shareLink(): Promise<{ url: string; radius: number }> {
+  const s = currentStation();
+  if (!world || !s) throw new Error('Není co sdílet — načti save, mapu nebo demo svět.');
+  const d = view.direction();
+  const r = await encodeSnapshot(world, { x: s.x, y: s.y, z: s.z, yaw: d.yaw, pitch: d.pitch, eyeHeight: +eyeHeight.value, radius: +radius.value, fov: view.fov });
+  const url = `${location.origin}${location.pathname}#v1=${r.text}`;
+  return { url, radius: r.radius };
+}
+
+async function share(): Promise<void> {
+  let link: { url: string; radius: number };
+  try {
+    link = await shareLink();
+  } catch (err) {
+    toast((err as Error).message, true, 5000);
+    return;
+  }
+  const shrunk = link.radius < +radius.value ? ` Dohled v odkazu zmenšen na ${link.radius} dlaždic.` : '';
+  const title = `${world?.name ?? 'Heroes'} — 360° pohled`;
+  // phones: the system share sheet; desktop: the clipboard
+  if (navigator.share && deviceInfo().mobile) {
+    try {
+      await navigator.share({ title, url: link.url });
+      return;
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(link.url);
+    toast(`Odkaz zkopírován do schránky (${link.url.length} znaků).${shrunk}`, false, 4000);
+  } catch {
+    window.prompt('Zkopíruj odkaz:', link.url);
+  }
+}
+
+shareBtn.addEventListener('click', () => void share());
+$('tbShare').addEventListener('click', () => void share());
+$('tbExport').addEventListener('click', () => exportBtn.click());
+
+/** Shows a decoded snapshot: its world, the stored viewpoint, direction, zoom, eye height and radius. */
+function showSnapshot({ world: w, camera }: DecodedSnapshot): void {
+  look = '3d';
+  lookSelect.value = '3d';
+  eyeHeight.value = String(camera.eyeHeight);
+  radius.value = String(camera.radius);
+  syncLabels();
+  setWorld(w, false);
+  setCustomPos(camera);
+  // the stored direction wins over the turn to a town gate (T64)
+  aimedFor = `${w.name}|${camera.x},${camera.y},${camera.z}`;
+  beforeTown = undefined;
+  view.setDirection(camera.yaw, camera.pitch);
+  view.fov = camera.fov;
+  document.title = `${w.name} — Heroes World Viewer`;
+  void render();
+}
+
+async function openSharedLink(): Promise<void> {
+  if (!sharedLink) return;
+  $('tbOwn').hidden = false;
+  try {
+    if (sharedLink.version !== 1) throw new SnapshotError('version', `Odkaz je z novější verze aplikace (formát v${sharedLink.version}).`);
+    showSnapshot(await decodeSnapshot(sharedLink.text));
+  } catch (err) {
+    const msg = err instanceof SnapshotError ? err.message : `Odkaz nejde přečíst: ${(err as Error).message}`;
+    $('linkErrorText').textContent = `${msg} Zkus si ho nechat poslat znovu, celý.`;
+    $('linkError').hidden = false;
+    empty.style.display = 'none';
+  }
+}
+
+// another shared link pasted into the address bar: start over with it
+window.addEventListener('hashchange', () => {
+  if (snapshotFromHash(location.hash) || viewer) location.reload();
+});
+
 /**
  * Dev server only: saves the current view (or a 360° export with `width`) to `local/out/<name>` (tools/vite-snapshot.ts),
  * e.g. `await hwv.snapshot('m4/trava-pred.png', 4096)` for the M4 reference views (T46).
@@ -955,7 +1046,7 @@ async function tone(name: ToneMappingName, exposure?: number): Promise<void> {
   await render();
 }
 
-Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot, tone, render, move, get lastStepMs() { return lastStepMs; } } });
+Object.assign(window, { hwv: { view, shareLink, get world() { return world; }, lod, snapshot, tone, render, move, get lastStepMs() { return lastStepMs; } } });
 
 setMode(mode);
 
@@ -1013,6 +1104,8 @@ async function openFromUrl(): Promise<void> {
     note(`Načtení z URL: ${(err as Error).message}`, true);
   }
 }
-void openFromUrl();
+if (viewer) void openSharedLink();
+else void openFromUrl();
 // `?lod=` (measurements) loads its own archive; otherwise the remembered game files (T70)
-if (!params.has('lod')) void restoreLods();
+if (!params.has('lod') && !viewer) void restoreLods();
+if (viewer) empty.textContent = 'Načítám sdílený pohled…';

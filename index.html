@@ -93,6 +93,7 @@
           <option value="png">PNG (bez ztráty kvality)</option>
         </select>
         <button id="exportBtn" type="button" disabled>Stáhnout 360° fotku</button>
+        <button id="shareBtn" type="button" disabled title="Odkaz s tímto pohledem (výřez mapy v dohledu, bez herních souborů) — otevře se i na mobilu">Sdílet odkaz</button>
       </section>
 
       <section>
@@ -120,6 +121,16 @@
         <button type="button" data-step="se" aria-label="Jihovýchod">↘</button>
       </div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
+      <div id="toolbar" hidden>
+        <button type="button" id="tbShare" title="Sdílet odkaz na tento pohled">Sdílet</button>
+        <button type="button" id="tbExport" title="Stáhnout 360° fotku (JPEG s metadaty)">Fotka 360°</button>
+        <a id="tbOwn" href="/" hidden title="Otevřít aplikaci a načíst vlastní save nebo mapu">Vlastní save</a>
+      </div>
+      <div id="linkError" hidden>
+        <h2>Odkaz nejde otevřít</h2>
+        <p id="linkErrorText"></p>
+        <p><a href="/">Otevřít Heroes World Viewer</a> a načíst vlastní save nebo mapu.</p>
+      </div>
       <div id="minimap" hidden>
         <button type="button" id="mmToggle" title="Skrýt / ukázat minimapu" aria-label="Skrýt / ukázat minimapu">▾</button>
         <div id="mmBody" title="Klik = postavit se na dlaždici">

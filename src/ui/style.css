@@ -322,3 +322,59 @@ button.active {
 #mmBase {
   image-rendering: pixelated;
 }
+
+/* toolbar over the view (T73): share, photo, own save in the link viewer */
+#toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+}
+#toolbar[hidden] {
+  display: none;
+}
+#toolbar button,
+#toolbar a {
+  width: auto;
+  margin: 0;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#toolbar [hidden] {
+  display: none;
+}
+#stats {
+  top: 52px;
+}
+
+/* link viewer (T73): only the 3D view, no file inputs */
+body.viewer #panel {
+  display: none;
+}
+body.viewer #view {
+  left: 0;
+}
+#linkError {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg, #1c1813);
+}
+#linkError[hidden] {
+  display: none;
+}
+#linkError a {
+  color: #e8c070;
+}
