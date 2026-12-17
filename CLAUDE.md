@@ -59,7 +59,7 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
   materiály s triplanárním mapováním a mikroreliéfem, `shading.ts` bump a translucence listí, `geom.ts` pomocníci), generátory `rocks.ts`, `trees.ts`, `vegetation.ts`, `resources.ts`, `buildings.ts` (doly, obydlí, město; průchod `gate`), `creatures.ts` (hrdina na koni, příšery podle id bytosti), `glb.ts` (bytosti z GLB podle manifestu, `?models=/local/models/`), `features.ts` (kráter, láva, sopka, útes, řasy, kaktus, duna), `visitables.ts` (artefakty a drobné navštěvovatelné, T60), `landmarks.ts` (navštěvovatelné budovy, otáčivé lopatky a kola, T61), `towns.ts` (města podle frakce a opevnění, T63), katalog třída → generátor
   (`catalog.ts`), rozmístění podle masky (`placement.ts`), lazy chunky (`registry.ts`); viz `docs/RENDER_3D.md`, `docs/ASSETS.md`
 - `src/render/ground.ts` — malování země (terén, řeky, cesty, ploché objekty), sdílené s `topview.ts` (ladicí pohled shora, `?view=top`)
-- `src/model/h3objects.ts` — katalog tříd objektů; `src/model/tileinfo.ts` — co je na dlaždici
+- `src/model/h3objects.ts` — katalog tříd objektů; `src/model/tileinfo.ts` — co je na dlaždici; `src/model/townview.ts` — natočení na bránu města (T64)
 - `src/main.ts`, `index.html`, `src/ui/style.css` — UI (česky)
 - `gallery.html`, `src/gallery/` — galerie 3D modelů (`/gallery`, T35): varianty, seed, materiály, srovnání se spritem, stav z `ASSETS.md`
 

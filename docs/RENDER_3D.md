@@ -511,6 +511,19 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - **Ve scéně:** Ivorova bašta [8, 68] v save-1 (pohled `at=6,71,0&yaw=0`), neutrální Věž s kapitolem [89, 82]
   ve Vikingovi (`at=87,86,0&yaw=0`).
 
+### Pohled na hrad zvenku (T64)
+
+- `model/townview.ts` (bez DOM): `nearestTownGate(world, stanoviště, dosah)` najde nejbližší vstupní dlaždici města na stejné
+  úrovni a kompasový yaw k ní. Hrdina ve vstupu se dívá na sever do města.
+- **Automaticky** při výběru nového stanoviště (hrdina, klik v pohledu shora, `?at=`): vstup do **4 dlaždic** (Chebyševova
+  vzdálenost) → kamera se natočí na bránu, sklon 0. Zadání mluvilo o 8 sousedech, ale hrdinové často čekají o kus dál —
+  Ivor v save-1 stojí 4 dlaždice vlevo od své brány. Ostatní stanoviště drží dosavadní směr. `?yaw=` v URL má přednost.
+- **Tlačítko** pod výběrem hrdiny: po automatickém natočení „Zpět na výchozí směr“, jinak „Natočit na město“, je-li brána
+  v dohledu do 12 dlaždic.
+- **Detail:** města do 12 dlaždic se staví ve vysokém detailu (`TOWN_HIGH_DETAIL_DISTANCE`); ostatní objekty dál do 10.
+- **Ověřeno:** Ivor v save-1 → 104° na bránu bašty (mezi ním a branou ale stojí strom z mapy, takže je vidět hlavně jeho
+  koruna); ve Vikingovi Adelaide [131, 113] → 108° na baštu, Calid stojí v bráně kobky [121, 41] a dívá se do nádvoří.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

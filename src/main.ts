@@ -1,3 +1,4 @@
+import { nearestTownGate, TOWN_IN_SIGHT } from './model/townview.ts';
 import { LodArchive, LodLibrary, lodTableEnd } from './formats/lod.ts';
 import { loadWorldFile, mergeSaveWithMap } from './formats/loader.ts';
 import { demoWorld } from './model/demo.ts';
@@ -70,6 +71,7 @@ function syncLookOptions(): void {
 }
 syncLookOptions();
 const benchBtn = $<HTMLButtonElement>('benchBtn');
+const townBtn = $<HTMLButtonElement>('townBtn');
 if (params.has('stats') || params.has('bench')) {
   view.enableStats($('stats'));
   benchBtn.hidden = false;
@@ -104,11 +106,56 @@ function selectedHero(): Pick<Hero, 'x' | 'y' | 'z'> | undefined {
   return world.heroes[i] ?? { x: Math.floor(world.size / 2), y: Math.floor(world.size / 2), z: 0 };
 }
 
+// ---------------------------------------------------------------- town gate (T64)
+
+/** Viewpoint the camera was last aimed for: a new viewpoint at a town gate turns the camera to the gate once. */
+let aimedFor = '';
+/** Direction before the automatic turn to the gate (button "back"), undefined = not turned. */
+let beforeTown: { yaw: number; pitch: number } | undefined;
+
+function updateTownButton(hero: Pick<Hero, 'x' | 'y' | 'z'>): void {
+  const inSight = world ? nearestTownGate(world, hero, TOWN_IN_SIGHT) : undefined;
+  townBtn.hidden = !beforeTown && !inSight;
+  townBtn.textContent = beforeTown ? 'Zpět na výchozí směr' : 'Natočit na město';
+}
+
+function aimAtTown(hero: Pick<Hero, 'x' | 'y' | 'z'>): void {
+  if (!world) return;
+  const key = `${world.name}|${hero.x},${hero.y},${hero.z}`;
+  if (key !== aimedFor) {
+    aimedFor = key;
+    beforeTown = undefined;
+    const gate = nearestTownGate(world, hero);
+    if (gate) {
+      beforeTown = view.direction();
+      view.setDirection(gate.yaw, 0);
+    }
+  }
+  updateTownButton(hero);
+}
+
+townBtn.addEventListener('click', () => {
+  const hero = selectedHero();
+  if (!world || !hero) return;
+  if (beforeTown) {
+    view.setDirection(beforeTown.yaw, beforeTown.pitch);
+    beforeTown = undefined;
+  } else {
+    const gate = nearestTownGate(world, hero, TOWN_IN_SIGHT);
+    if (gate) {
+      beforeTown = view.direction();
+      view.setDirection(gate.yaw, 0);
+    }
+  }
+  updateTownButton(hero);
+});
+
 let renderToken = 0;
 async function render(): Promise<void> {
   const hero = selectedHero();
   if (!world || !hero) return;
   const token = ++renderToken;
+  if (mode !== 'top') aimAtTown(hero);
   empty.style.display = 'none';
   if (mode === 'top') return renderTop(token);
   await view.show(world, hero, assets, options());
@@ -491,7 +538,13 @@ async function openFromUrl(): Promise<void> {
       setCustomPos({ x: at[0], y: at[1], z: at[2] ?? 0 });
       void render();
     }
-    if (params.has('yaw')) view.setDirection(+params.get('yaw')!, +(params.get('pitch') ?? 0));
+    if (params.has('yaw')) {
+      // an explicit direction wins over the turn to a town gate (T64)
+      view.setDirection(+params.get('yaw')!, +(params.get('pitch') ?? 0));
+      beforeTown = undefined;
+      const hero = selectedHero();
+      if (hero) updateTownButton(hero);
+    }
   } catch (err) {
     note(`Načtení z URL: ${(err as Error).message}`, true);
   }

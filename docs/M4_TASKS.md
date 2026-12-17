@@ -86,7 +86,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T61 ✅ | Katalog: navštěvovatelné budovy (banky bytostí, mlýny, chýše, brány, monolity, loděnice…) | 🧪 + 👤 | T52 | L |
 | T62 ✅ | Plochá a terénní: jezera, lávová jezera, díra, magické a prokleté pole, mech → ≥ 95 % | 🧪 + 🗺️ | T51 | S–M |
 | T63 ✅ | Města podle frakce: frakce a opevnění z mapy i savu, 8 frakcí SoD, schválení v galerii | 🗺️ + 💾 + 👤 | T52 | L |
-| T64 | Pohled na hrad zvenku: kamera natočená na bránu, když stanoviště sousedí se vstupem města | 🧪 + 🗺️ | T63 | S |
+| T64 ✅ | Pohled na hrad zvenku: kamera natočená na bránu, když stanoviště sousedí se vstupem města | 🧪 + 🗺️ | T63 | S |
 | T65 | Nastavení kvality (nízká / střední / vysoká), automatická volba, export 8 192 px | 🧪 + 👤 | T49–T59 | M |
 | T66 | Uzavření M4: tři referenční pohledy, export 8 192 px, ≥ 30 FPS na střední, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
 
@@ -333,7 +333,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** frakce a opevnění, kapitol a cech mágů se čtou z `.h3m` i ze savu (SoD i HotA, ověřeno na 464 městech z 21 savů a shodou neutrálních měst s mapou), generátor `building.town` v novém chunku `towns.ts` s 8 vlastními styly frakcí × 4 úrovně opevnění, kapitol jako dominanta, galerie „Města“. Viz `RENDER_3D.md`, „Města podle frakce (T63)“. **Schváleno 2026-12-17** (`/gallery.html?mode=towns`).
 
-## T64 — Pohled na hrad zvenku
+## T64 — Pohled na hrad zvenku ✅
 
 - Když stanoviště sousedí se vstupní dlaždicí města (nebo hrdina stojí ve vstupu), výchozí yaw míří na bránu a město se staví
   v detailu `high` bez ohledu na vzdálenost; ostatní stanoviště beze změny.
@@ -341,6 +341,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Test nad syntetickým světem: yaw míří na bránu z každé z 8 sousedních dlaždic.
 
 **Hotovo, když:** u Ivorova města [8, 68] (save-1) i ve Vikingovi se pohled po výběru natočí na bránu.
+
+**Stav 2026-12-17:** nové stanoviště do 4 dlaždic od vstupu města natočí kameru na bránu (`model/townview.ts`), tlačítko „Zpět na výchozí směr“ / „Natočit na město“ (brána do 12 dlaždic), města do 12 dlaždic ve vysokém detailu; test z 8 sousedů i z Ivorovy vzdálenosti. Ověřeno u Ivora (save-1) a ve Vikingovi (Adelaide, Calid). Viz `RENDER_3D.md`, „Pohled na hrad zvenku (T64)“.
 
 ## T65 — Nastavení kvality a export 8 192 px
 

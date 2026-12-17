@@ -9,6 +9,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { PLAYER_COLORS, tileAt, type MapObject } from '../../model/world.ts';
 import { objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import { ModelCache, modelKey, variantIndex } from '../models/cache.ts';
+import { TOWN_IN_SIGHT } from '../../model/townview.ts';
 import { catalogEntry, generatorCategory, isAvailable, pieceParams, type CatalogEntry, type FootprintParams } from '../models/catalog.ts';
 import { MaterialLibrary } from '../models/materials.ts';
 import { facing, placeObject, type Piece } from '../models/placement.ts';
@@ -201,6 +202,8 @@ export const UNDERGROUND_SPRITE = 0.35;
 
 /** Detail level by distance from the viewer (docs/RENDER_3D.md). */
 export const HIGH_DETAIL_DISTANCE = 10;
+/** Towns stay in high detail as far as "turn to the town" reaches (T64). */
+export const TOWN_HIGH_DETAIL_DISTANCE = TOWN_IN_SIGHT;
 
 type Shape = 'box' | 'cone' | 'pyramid';
 
@@ -354,7 +357,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
         addGlb(glb, pieceMatrix(p, false), o.owner);
         modelled++;
       } else if (gen) {
-        const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= HIGH_DETAIL_DISTANCE ? 'high' : 'low';
+        const detail: DetailLevel = Math.hypot(p.x - ctx.cx, p.z - ctx.cz) <= (entry.townParam ? TOWN_HIGH_DETAIL_DISTANCE : HIGH_DETAIL_DISTANCE) ? 'high' : 'low';
         const params = pieceParams(entry, p, o.template.objSubclass, o.town);
         // terrain under the piece picks variants (snowy pines, sandstone rocks…)
         const mctx = { detail, terrain: tileAt(ctx.world, Math.floor(p.x), Math.floor(p.z), o.z)?.terrain };

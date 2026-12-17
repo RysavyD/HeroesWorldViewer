@@ -256,6 +256,11 @@ export class PanoramaView {
     this.applyRotation();
   }
 
+  /** Current compass direction and pitch in degrees (inverse of `setDirection`). */
+  direction(): { yaw: number; pitch: number } {
+    return { yaw: ((-this.yaw * 180) / Math.PI + 360 * 10) % 360, pitch: (this.pitch * 180) / Math.PI };
+  }
+
   private applyRotation(): void {
     this.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.pitch));
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
