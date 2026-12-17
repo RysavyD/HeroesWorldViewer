@@ -363,7 +363,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Snímky „před“ (T46) a „po“ vedle sebe do `local/out/m4/` (ne do gitu), tabulka ověření sem.
 - Odškrtat M4 v `ROADMAP.md`, `PROGRESS.md` přepnout na M5, `ASSETS.md` s novými generátory a případnými CC0 texturami.
 
-**Stav 2026-12-17:** Tři referenční pohledy bez placeholderu i spritu (13 nových generátorů v `landmarks.ts`, čekají na schválení v galerii), export 8 192 px 9–11 s, pokrytí 207 map 99,1 %, úvodní JS 212 kB gzip. FPS na Intel UHD: střední 62–90 FPS na menším plátně, 29 FPS při 1 600 × 1 080 (nízká 43 FPS); notebook zbývá. Tabulka ověření v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66). **M4 uzavřen.**
+**Stav 2026-12-17:** Tři referenční pohledy bez placeholderu i spritu (13 nových generátorů v `landmarks.ts`, schváleny v galerii 2026-12-17), export 8 192 px 9–11 s, pokrytí 207 map 99,1 %, úvodní JS 212 kB gzip. FPS na Intel UHD: střední 62–90 FPS na menším plátně, 29 FPS při 1 600 × 1 080 (nízká 43 FPS); notebook zbývá. Tabulka ověření v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66). **M4 uzavřen.**
 
 ## Zbytky z M2
 

@@ -203,8 +203,8 @@ frakce + opevnění + kapitol (budovy v M8), referenční pohledy ze stanovišť
       kamera se natočí na bránu a město má 3D model podle frakce a opevnění (hradby, věže, kapitol —
       u savu ze stavu města, u mapy z definice města v `.h3m`); jednotlivé budovy až v M8 — T63, T64
 
-**Uzavřeno 2026-12-17 (T66)** — ověření v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66); FPS na notebooku
-z T43 a schválení 13 modelů z T66 v galerii zbývají.
+**Uzavřeno 2026-12-17 (T66)** — ověření v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66); modely z T66 schváleny
+2026-12-17, FPS na notebooku z T43 zbývá.
 
 **Hotovo, když:** na 3 referenčních pohledech (tráva, sníh/poušť, podzemí) neruší žádný 2D placeholder ani
 artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 30 FPS na střední kvalitě.

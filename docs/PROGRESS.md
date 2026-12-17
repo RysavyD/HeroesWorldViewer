@@ -166,7 +166,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T63:** města podle frakce — budovy z mapy i savu, 8 stylů × 4 opevnění, kapitol, cech mágů; čeká na schválení.
 - 2026-12-17 — **T64:** pohled na hrad zvenku — natočení na bránu, přepínač v UI.
 - 2026-12-17 — **T65:** kvalita nízká / střední / vysoká, automatická volba, export 8 192 px; FPS předvoleb na notebooku.
-- 2026-12-17 — **T66:** uzavření M4 — referenční pohledy bez spritů (13 nových generátorů, čekají na galerii), export 8 192 px, pokrytí 99,1 %, FPS na Intel UHD (střední na hraně v plném okně).
+- 2026-12-17 — **T66:** uzavření M4 — referenční pohledy bez spritů (13 nových generátorů, schváleny 2026-12-17), export 8 192 px, pokrytí 99,1 %, FPS na Intel UHD (střední na hraně v plném okně).
 
 ## Další kroky
 
@@ -176,16 +176,14 @@ v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66)). Další je **M5 
 
 Pořadí pro příští session:
 
-1. **Schválit v galerii 13 modelů z T66** (👀 v `ASSETS.md`): loď, vír, oltář, plášť tmy, doupě zlodějů, černý trh, ohnivý sloup,
-   vězení, tržiště, písečná jáma, cech žoldnéřů, strážce úkolu, vůz (`/gallery?g=landmark.boat` …).
-2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
+1. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
    Na Intel UHD (tento PC) drží střední 29 FPS při 1 600 × 1 080 — pokud notebook taky ne, zlevnit střední (stíny 1 024, bez bloomu).
-3. **Rozpad M5 na tasky** (M5_TASKS.md): zapamatování složky hry, XMP GPano v PNG, volba stanoviště klikem na minimapu,
+2. **Rozpad M5 na tasky** (M5_TASKS.md): zapamatování složky hry, XMP GPano v PNG, volba stanoviště klikem na minimapu,
    pohyb po mapě po gridu, snapshot `v1` a sdílení na mobil.
-4. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 99,1 %): chýše věštce 83, aréna 4, bóje 11, labutí jezírko 14,
+3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 99,1 %): chýše věštce 83, aréna 4, bóje 11, labutí jezírko 14,
    hraniční stráž 9, oko mágů 27, hradiště 35, stáje 94 — kdykoli do `visitables.ts` / `landmarks.ts`.
-5. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
-6. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek v savu, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
+4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
+5. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek v savu, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

@@ -75,19 +75,19 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `landmark.temple` | landmark | 96 | `landmarks.ts` | ✅ 2026-12-17 | sloupový chrám na stupních se sedlovou střechou |
 | `landmark.shipwreck` | landmark | 85, 24 | `landmarks.ts` | ✅ 2026-12-17 | převrácený trup, žebra, zlomený stěžeň s cárem plachty |
 | `landmark.shipyard` | landmark | 87 | `landmarks.ts` | ✅ 2026-12-17 | dílna, rozestavěná loď na skluzu, molo; vlajka vlastníka |
-| `landmark.boat` | landmark | 8 | `landmarks.ts` | 👀 | trup s plachtou na stěžni, plove na hladině (T66) |
-| `landmark.whirlpool` | landmark | 111 | `landmarks.ts` | 👀 | tmavá nálevka a pěnové prstence na vodě (T66) |
-| `landmark.altar` | landmark | 2 | `landmarks.ts` | 👀 | stupňovitý oltář s ohnivou mísou a dvěma pánvemi (T66) |
-| `landmark.cover-darkness` | landmark | 15 | `landmarks.ts` | 👀 | kruh tmavých kamenů, sloup s černým mrakem (T66) |
-| `landmark.den-thieves` | landmark | 97 | `landmarks.ts` | 👀 | skalní úkryt s tmavým vstupem (průchod `gate`), sudy a lucerna (T66) |
-| `landmark.black-market` | landmark | 7 | `landmarks.ts` | 👀 | dva stánky pod tmavou látkou, bedny, lampa (T66) |
-| `landmark.pillar-fire` | landmark | 60 | `landmarks.ts` | 👀 | kamenný sloup s hořící mísou (T66) |
-| `landmark.prison` | landmark | 62 | `landmarks.ts` | 👀 | nízká kamenná věznice s mřížovaným oknem a cimbuřím (T66) |
-| `landmark.trading-post` | landmark | 99, 221 | `landmarks.ts` | 👀 | dům obchodníka, stánek, bedny a váhy (T66) |
-| `landmark.wagon` | landmark | 105 | `landmarks.ts` | 👀 | opuštěný vůz s koly, ojí na zemi, pytlem a bednami (T66) |
-| `landmark.sand-pit` | landmark | 149 | `landmarks.ts` | 👀 | zapadlá písečná plocha s věncem kamenů (T66) |
-| `landmark.freelancers-guild` | landmark | 213 | `landmarks.ts` | 👀 | dřevěná síň s vývěsním štítem, stojan se zbraněmi, prapor (T66) |
-| `landmark.quest-guard` | landmark | 215 | `landmarks.ts` | 👀 | kamenná brána se zavřenou mříží a strážcem (T66) |
+| `landmark.boat` | landmark | 8 | `landmarks.ts` | ✅ 2026-12-17 | trup s plachtou na stěžni, plove na hladině (T66) |
+| `landmark.whirlpool` | landmark | 111 | `landmarks.ts` | ✅ 2026-12-17 | tmavá nálevka a pěnové prstence na vodě (T66) |
+| `landmark.altar` | landmark | 2 | `landmarks.ts` | ✅ 2026-12-17 | stupňovitý oltář s ohnivou mísou a dvěma pánvemi (T66) |
+| `landmark.cover-darkness` | landmark | 15 | `landmarks.ts` | ✅ 2026-12-17 | kruh tmavých kamenů, sloup s černým mrakem (T66) |
+| `landmark.den-thieves` | landmark | 97 | `landmarks.ts` | ✅ 2026-12-17 | skalní úkryt s tmavým vstupem (průchod `gate`), sudy a lucerna (T66) |
+| `landmark.black-market` | landmark | 7 | `landmarks.ts` | ✅ 2026-12-17 | dva stánky pod tmavou látkou, bedny, lampa (T66) |
+| `landmark.pillar-fire` | landmark | 60 | `landmarks.ts` | ✅ 2026-12-17 | kamenný sloup s hořící mísou (T66) |
+| `landmark.prison` | landmark | 62 | `landmarks.ts` | ✅ 2026-12-17 | nízká kamenná věznice s mřížovaným oknem a cimbuřím (T66) |
+| `landmark.trading-post` | landmark | 99, 221 | `landmarks.ts` | ✅ 2026-12-17 | dům obchodníka, stánek, bedny a váhy (T66) |
+| `landmark.wagon` | landmark | 105 | `landmarks.ts` | ✅ 2026-12-17 | opuštěný vůz s koly, ojí na zemi, pytlem a bednami (T66) |
+| `landmark.sand-pit` | landmark | 149 | `landmarks.ts` | ✅ 2026-12-17 | zapadlá písečná plocha s věncem kamenů (T66) |
+| `landmark.freelancers-guild` | landmark | 213 | `landmarks.ts` | ✅ 2026-12-17 | dřevěná síň s vývěsním štítem, stojan se zbraněmi, prapor (T66) |
+| `landmark.quest-guard` | landmark | 215 | `landmarks.ts` | ✅ 2026-12-17 | kamenná brána se zavřenou mříží a strážcem (T66) |
 
 ## Materiály
 
