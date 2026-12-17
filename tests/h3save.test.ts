@@ -10,7 +10,7 @@ import { defaultHeroIndex } from '../src/model/heroes.ts';
 import { blockMasks, templateTiles } from '../src/model/world.ts';
 import { inspectBytes } from '../tools/inspect/lib.ts';
 import { saveSections } from '../tools/inspect/save.ts';
-import { buildSave, buildSodMap, gzip, savePlayerRecords, type TestSave, type TestSaveHero, type TestSaveTemplate } from './builders.ts';
+import { buildHotaMap, buildSave, buildSodMap, gzip, savePlayerRecords, type TestSave, type TestSaveHero, type TestSaveTemplate } from './builders.ts';
 
 const mine = blockMasks(3, 2, { dx: -1, dy: 0 });
 const town = blockMasks(5, 3, { dx: -2, dy: 0 });
@@ -205,6 +205,18 @@ describe('save variants', () => {
     expect(merged.tiles[0][0].terrain).toBe(8);
     expect(merged.currentPlayer).toBe(0);
   });
+
+  it('a HotA save with highlands and wasteland merges with its HotA map (T83)', async () => {
+    const tile = (x: number) => [x % 2 ? 10 : 11, 0, 0, 0, 0, 0, 0];
+    const saved = await loadWorldFile('hota.GM1', await gzip(buildSave(save('HotA', { tile }))));
+    expect(saved.tiles[0][3].terrain).toBe(10);
+    expect(saved.tiles[0][4].terrain).toBe(11);
+    const map = await loadWorldFile('hota.h3m', await gzip(buildHotaMap({ revision: 10, size: 36, levels: 2, templates: [{ def: 'AVLtree1.def', cls: 140, sub: 2 }], objects: [{ x: 5, y: 5, z: 0, template: 0 }] })));
+    const merged = mergeSaveWithMap(saved, map);
+    expect(merged.objects).toHaveLength(8); // the save's own object list wins (picked-up objects stay away)
+    expect(merged.heroes).toHaveLength(4);
+    expect(merged.tiles[0][3].terrain).toBe(10);
+  });
 });
 
 describe('player on turn', () => {
@@ -212,5 +224,27 @@ describe('player on turn', () => {
     const players = findSavePlayers(savePlayerRecords('SoD', { 0: { heroes: [9], kind: 0 }, 1: { heroes: [2], kind: 3 } }))!;
     expect(players.recordSize).toBe(0x8f);
     expect(currentPlayerOf(players.players)).toBe(1);
+  });
+});
+
+describe('HotA town record faction (T83)', async () => {
+  const { readSaveTown, TOWN_RECORD } = await import('../src/formats/h3save.ts');
+  /** A HotA town record: faction byte, a name, then the built / effective building masks. */
+  const record = (faction: number) => {
+    const name = 'Port';
+    const data = new Uint8Array(0x200);
+    data[TOWN_RECORD.faction] = faction;
+    data[TOWN_RECORD.hotaNameLength] = name.length;
+    for (let i = 0; i < name.length; i++) data[TOWN_RECORD.hotaNameLength + 2 + i] = name.charCodeAt(i);
+    const p = TOWN_RECORD.hotaNameLength + 2 + name.length + TOWN_RECORD.hotaAfterName;
+    const v = new DataView(data.buffer);
+    const built = (1n << 10n) | (1n << 8n) | (1n << 7n) | 1n | 2n; // hall, citadel, fort, guild 2
+    v.setBigUint64(p, built, true);
+    v.setBigUint64(p + 8, built | (1n << 13n), true);
+    return data;
+  };
+  it('keeps the HotA factions 9–11 (cove, factory, bulwark), drops values past them', () => {
+    for (const f of [0, 8, 9, 10, 11]) expect(readSaveTown(record(f), 0, 0x200, 'HotA')).toMatchObject({ faction: f, fort: 2, mageGuild: 2 });
+    expect(readSaveTown(record(12), 0, 0x200, 'HotA')?.faction).toBeUndefined();
   });
 });

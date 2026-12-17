@@ -1,6 +1,7 @@
 import { BinReader, decodeText } from './binreader.ts';
 import type { GameDate, Hero, MapObject, ObjectTemplate, PlayerInfo, Tile, TownInfo, World } from '../model/world.ts';
 import { OBJ } from '../model/h3objects.ts';
+import { FACTION_COUNT } from './h3m.ts';
 import { PLAYER_NAMES, templateTiles, townFromBuildings } from '../model/world.ts';
 
 /**
@@ -462,7 +463,7 @@ export function readSaveTown(data: Uint8Array, start: number, end: number, game:
   }
   const faction = data[start + TOWN_RECORD.faction];
   const all = new DataView(data.buffer, data.byteOffset).getBigUint64(p + 8, true);
-  return townFromBuildings(all, faction < 8 ? faction : undefined);
+  return townFromBuildings(all, faction < FACTION_COUNT ? faction : undefined); // HotA cove, factory, bulwark 9–11 (T83)
 }
 
 /** Player record size: SoD / HD Edition 0x8F B, HotA 0x95 B (verified 2026-12-16, docs/SAVEGAME_FORMAT.md). */

@@ -196,6 +196,13 @@ Udělá uživatel na `C:\Prace` (HotA z GOG), výsledek zkopírovat i na `C:\Dus
 - **Hotovo, když:** `hm1a`, `hm1b`, `hm2` se načtou, hrdinové stojí na pozicích ze screenů, sebraný objekt v `hm1b` chybí,
   obsazený důl má vlastníka, terén ze savu sedí s mapou na 100 % dlaždic.
 
+**Stav (2026-12-17):** částečně, zbytek čeká na savy z T82.
+- Hotovo bez savů: `readSaveTown` bere frakci 0–11 (dřív jen < 8, takže Přístav, Továrna a Bulwark ze savu neměly frakci);
+  `saveTileOk` bere terén ≤ 11; `loader.ts` HotA mapy čte (T89), takže se HotA save spojí s HotA mapou. Testy jsou syntetické
+  (`h3save.test.ts`: záznam města HotA s frakcí 9–11, save s vysočinou a pustinou spojený s mapou rev. 10).
+- Čeká na `hm1a`, `hm1b`, `hm2` z T82: pozice hrdinů proti screenům, sebraný objekt, vlastník dolu, shoda terénu, posun
+  příšer (T23) na HotA mapě a lokální test nad `hm*`.
+
 ## T84 — Terény vysočina a pustina ✅ (čeká na schválení v galerii)
 
 **Stav 2026-12-17:** hotovo v kódu, vzhled čeká na schválení v galerii (pohled Terény).

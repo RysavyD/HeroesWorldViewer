@@ -236,7 +236,9 @@ Zbylé otevřené otázky nebrání zobrazení světa (M2 uzavřen 2026-12-16), 
 - [x] Kampaň `kampan1.cgm`: pole hrdinů nenalezeno — kvůli jménu „Gen. Kendal“ s tečkou, opraveno (2026-12-16)
 - [x] HotA: hlavička a pole hrdinů — zmapované výše a `h3save.ts` je čte (2026-12-15)
 - [x] HotA: pole dlaždic a objekty (T17, T18, T23)
-- [ ] HotA: nové terény a objekty jen rozpoznat a nakreslit (grafika v šifrovaném `HotA.lod`), HotA mapy `.h3m` 0x20 → M6
+- [ ] HotA: nové terény a objekty jen rozpoznat a nakreslit (grafika v šifrovaném `HotA.lod`), HotA mapy `.h3m` 0x20 → M6.
+  Částečně (2026-12-17, T83): dlaždice savu berou terén ≤ 11, záznam města frakci ≤ 11, HotA save se spojí s HotA mapou
+  (syntetické testy). Ověření na skutečných savech z HotA map (`hm1a`, `hm1b`, `hm2`) čeká na T82.
 - [x] Hráči, hráč na tahu, datum (2026-12-16, T16)
 - [ ] Bajt +0x0E záznamu hráče (3 = člověk?) ověřit na hotseatu nebo savu se dvěma lidmi
 - [ ] Vlastníci dalších objektů s vlajkou (loděnice, posádky) a barvy vlajek v rendereru (odložený nápad)
