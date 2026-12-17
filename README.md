@@ -24,7 +24,7 @@ Bez vlastních souborů to jde vyzkoušet tlačítkem **Načíst demo svět**.
 
 | Co | Kde (typická instalace ve Windows) |
 |---|---|
-| Savy | složka `Games` v instalaci hry, např. `C:\GOG Games\HoMM 3 Complete\Games\` — když ji nenajdeš, vyhledej ve Windows `*.GM1` |
+| Savy | Complete / HotA: složka `Games` v instalaci hry (např. `C:\GOG Games\HoMM 3 Complete\Games\`); HD Edition: `Dokumenty\Ubisoft\Heroes of Might & Magic III - HD Edition\pref\games\`. Když je nenajdeš, vyhledej ve Windows `*.GM1` |
 | Mapy | složka `Maps` v instalaci hry (`*.h3m`) |
 | Herní grafika (volitelná) | složka `Data` v instalaci: Complete z GOG `…\HoMM 3 Complete\Data`, HD Edition ze Steamu `…\steamapps\common\Heroes of Might & Magic III - HD Edition\data`, HotA `…\Heroes of Might and Magic III - Horn of the Abyss\Data` |
 

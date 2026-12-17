@@ -167,26 +167,38 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T64:** pohled na hrad zvenku — natočení na bránu, přepínač v UI.
 - 2026-12-17 — **T65:** kvalita nízká / střední / vysoká, automatická volba, export 8 192 px; FPS předvoleb na notebooku.
 - 2026-12-17 — **T66:** uzavření M4 — referenční pohledy bez spritů (13 nových generátorů, schváleny 2026-12-17), export 8 192 px, pokrytí 99,1 %, FPS na Intel UHD (střední na hraně v plném okně).
+- 2026-12-17 — **T67:** stanoviště jako jeden stav (`model/viewpoint.ts`), města jako stanoviště (3 dlaždice před branou), `?at=&yaw=` v URL u světů z odkazu.
+- 2026-12-17 — **T68:** pohyb po gridu — kříž 3 × 3, šipky, numerická klávesnice, PageUp/Down; neprůchodné s hláškou; krok ~330 ms na Intel UHD. Shift + šipky otáčí.
+- 2026-12-17 — **T69:** minimapa vlevo nahoře — stanoviště, výseč pohledu, dohled, klik = přesun.
+- 2026-12-17 — **T70:** zapamatování herních souborů — složka (File System Access API) nebo kopie LOD v IndexedDB, „Zapomenout“.
+- 2026-12-17 — **T71:** XMP GPano v exportu, JPEG výchozí (Facebook), PNG volba; název souboru podle stanoviště.
+- 2026-12-17 — **T72:** snapshot `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`) — medián 3,5 k znaků, max 5,8 k přes 207 map, pevný vzorek.
+- 2026-12-17 — **T73:** „Sdílet“ a režim prohlížeče `#v1=…`; fotka z odkazu = originál až na animace.
+- 2026-12-17 — **T74:** mobil — spodní panel, pinch, dvojí ťuk, gyroskop, celá obrazovka / PWA, obnova WebGL kontextu.
+- 2026-12-17 — **T75:** chybové hlášky — `LoadError` (HotA, WoG, kampaň, prázdný, neznámý, poškozený), odkaz, bez WebGL 2.
+- 2026-12-17 — **T76:** README pro hráče. **T77:** posuvník denní doby (`?time=`, i v odkazu); vzhled čeká na schválení.
+- 2026-12-17 — **T78:** M5 připravené k uzavření — zbývá ověření na telefonech, Facebooku / Google Photos a s novým uživatelem.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M4 jsou uzavřené** (M4: T46–T66, 2026-12-17, ověření
-v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66)). Další je **M5 — UX, export a sdílení na mobil**
-([ROADMAP.md](ROADMAP.md#m5--ux-export-a-sdílení-na-mobil)); rozpad na tasky T67–T78 v [M5_TASKS.md](M5_TASKS.md).
+v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66)). **M5 (T67–T77) je naprogramované** a čeká na ověření člověkem
+(T78, tabulka v [M5_TASKS.md](M5_TASKS.md)). Pak **M6 — HotA**.
 
 Pořadí pro příští session:
 
 1. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
    Na Intel UHD (tento PC) drží střední 29 FPS při 1 600 × 1 080 — pokud notebook taky ne, zlevnit střední (stíny 1 024, bez bloomu).
-2. **M5 podle [M5_TASKS.md](M5_TASKS.md):** začít T67 (stanoviště jako jeden stav, města jako stanoviště), pak paralelně
-   T68 (pohyb po gridu), T69 (minimapa), T72 (snapshot `v1`); T70 a T71 kdykoli.
+2. **Ověření M5 (T78, 👤 📱):** nasadit na Netlify (deploy je ruční), otevřít sdílený odkaz na iPhonu a Androidu
+   (gyroskop, ⛶, `?bench` ≥ 30 FPS na nízké), nahrát `local/out/m5/360-test-gpano.jpg` na Facebook a do Google Photos,
+   zapamatovanou složku v Chrome / Edge, schválit denní dobu (`local/out/m5/t77-*.png`), zkouška README s novým uživatelem.
+   Krok po gridu změřit i na notebooku z T43 (cíl ≤ 300 ms, `hwv.lastStepMs`).
 3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 99,1 %): chýše věštce 83, aréna 4, bóje 11, labutí jezírko 14,
    hraniční stráž 9, oko mágů 27, hradiště 35, stáje 94 — kdykoli do `visitables.ts` / `landmarks.ts`.
 4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 5. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek v savu, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
 
-Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
-XMP/GPano metadata v PNG, HotA mapy, HoMM2.
+Odložené nápady (po M1): HotA mapy (M6), HoMM2 (M7).
 
 Nové úkoly od uživatele (2026-12-15), zařazené v ROADMAP: výběr hrdiny ze savu na webu (M2), pohyb
 po mapě tlačítky po gridu (M5), pohled na hrad zvenku (M4), pohled uvnitř hradu (nový M8), hrady z HotA (M6).

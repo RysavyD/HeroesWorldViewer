@@ -217,28 +217,32 @@ Rozpad na tasky T67–T78: [M5_TASKS.md](M5_TASKS.md) (2026-12-17).
 Rozhodnutí 2026-12-17 ([M5_TASKS.md](M5_TASKS.md#rozhodnutí-uživatele-2026-12-17)): nová minimapa v rohu pohledu,
 bez File System Access API se LOD ukládá do úložiště prohlížeče, neprůchodnou dlaždici pohyb nepustí a upozorní.
 
-- [ ] Zapamatovat složku hry (File System Access API + IndexedDB), fallback pro prohlížeče bez API
-- [ ] XMP metadata GPano v PNG (Facebook, Google Photos poznají 360°)
-- [ ] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště
-- [ ] *Nice-to-have:* posuvník denní doby (poloha slunce, barva oblohy a mlhy; M4 má pevné odpoledne a `?sun=` pro ladění)
-      — rozhodnutí 2026-12-17: není podmínkou M5, lze přesunout do kteréhokoli pozdějšího milníku
-- [ ] **Pohyb po mapě na webu** (přidáno 2026-12-15) — tlačítka (a šipky na klávesnici) pro posun
+- [x] Zapamatovat složku hry (File System Access API + IndexedDB), fallback pro prohlížeče bez API — T70, 2026-12-17
+- [x] XMP metadata GPano v PNG (Facebook, Google Photos poznají 360°) — T71 (i JPEG, výchozí), 2026-12-17
+- [x] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště — T67, T69, 2026-12-17
+- [x] *Nice-to-have:* posuvník denní doby (poloha slunce, barva oblohy a mlhy; M4 má pevné odpoledne a `?sun=` pro ladění)
+      — rozhodnutí 2026-12-17: není podmínkou M5 — T77, 2026-12-17 (vzhled čeká na schválení)
+- [x] **Pohyb po mapě na webu** (přidáno 2026-12-15) — tlačítka (a šipky na klávesnici) pro posun
       stanoviště o 1 dlaždici po čtvercovém gridu (8 směrů, případně i přepnutí nadzemí/podzemí);
       po posunu se přegeneruje 360° pohled se zachovaným směrem kamery. Neprůchodné dlaždice
-      (maska z T4) přeskočit nebo upozornit. Lze začít dřív než zbytek M5 — stačí model světa a scéna.
-- [ ] Formát snapshotu `v1` (`src/model/snapshot.ts`): výřez světa v dohledu + kamera, binárně, deflate,
-      base64url; verzovaný, s testy kódování/dekódování a limitem velikosti (≤ 8 kB)
-- [ ] Tlačítko „Sdílet“: vytvoří odkaz `…/#v1=…` (Web Share API na mobilu, jinak kopírování do schránky)
-- [ ] Režim prohlížeče: při otevření odkazu se nezobrazí nahrávání souborů, jen 3D pohled
-- [ ] Mobil: dotyk a gyroskop (DeviceOrientation, žádost o povolení na iOS), celá obrazovka,
-      automaticky nižší kvalita podle výkonu zařízení
-- [ ] Chybové hlášky pro nepodporované soubory (HotA, poškozený save, chybějící LOD) a neplatný odkaz
-- [ ] README s návodem pro uživatele (kde v Complete najít LOD a savy, jak sdílet)
+      (maska z T4) přeskočit nebo upozornit — T68, 2026-12-17 (neprůchodné nepustí a upozorní)
+- [x] Formát snapshotu `v1` (`src/model/snapshot.ts`): výřez světa v dohledu + kamera, binárně, deflate,
+      base64url; verzovaný, s testy kódování/dekódování a limitem velikosti (≤ 8 kB) — T72, 2026-12-17
+- [x] Tlačítko „Sdílet“: vytvoří odkaz `…/#v1=…` (Web Share API na mobilu, jinak kopírování do schránky) — T73, 2026-12-17
+- [x] Režim prohlížeče: při otevření odkazu se nezobrazí nahrávání souborů, jen 3D pohled — T73, 2026-12-17
+- [x] Mobil: dotyk a gyroskop (DeviceOrientation, žádost o povolení na iOS), celá obrazovka,
+      automaticky nižší kvalita podle výkonu zařízení — T74, 2026-12-17 (ověření na telefonech zbývá)
+- [x] Chybové hlášky pro nepodporované soubory (HotA, poškozený save, chybějící LOD) a neplatný odkaz — T75, 2026-12-17
+- [x] README s návodem pro uživatele (kde v Complete najít LOD a savy, jak sdílet) — T76, 2026-12-17
 
 **Hotovo, když:** nový uživatel podle README zobrazí svůj save na Netlify verzi do 2 minut a vytvoří odkaz;
 ten odkaz se na iPhonu i Androidu otevře jako 3D pohled ovládaný gyroskopem (≥ 30 FPS na nízké kvalitě);
 při dalším otevření na desktopu není třeba znovu vybírat složku hry a export se na Facebooku/Google Photos
 zobrazí jako 360° fotka.
+
+**Stav 2026-12-17 (T78):** vše naprogramováno a ověřeno v prohlížeči a v emulaci telefonu; k uzavření zbývá ověření člověkem
+— skutečný iPhone a Android (gyroskop, celá obrazovka, ≥ 30 FPS), Facebook / Google Photos, zkouška README s novým
+uživatelem na Netlify a zapamatovaná složka v Chrome. Tabulka v [M5_TASKS.md](M5_TASKS.md), T78.
 
 ---
 

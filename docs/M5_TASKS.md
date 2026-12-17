@@ -1,6 +1,6 @@
 # M5 — rozpad na tasky pro vývojáře
 
-Analýza a návrh: 2026-12-17. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m5--ux-export-a-sdílení-na-mobil).
+Analýza a návrh: 2026-12-17. **T67–T77 hotové 2026-12-17, T78 čeká na ověření člověkem.** Zdroj cílů: [ROADMAP.md](ROADMAP.md#m5--ux-export-a-sdílení-na-mobil).
 Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
 Číslování navazuje na M4 (T46–T66).
 
@@ -80,7 +80,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T75 ✅ | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
 | T76 ✅ | README pro uživatele: kde najít LOD a savy (Complete, HD, GOG, HotA), postup, sdílení, mobil, soukromí | 👤 | T70–T75 | S |
 | T77 ✅ | *Nice-to-have:* posuvník denní doby (slunce, obloha, mlha), hodnota i v odkazu | 🧪 + 👤 | T72 | M |
-| T78 | Uzavření M5: „Hotovo, když“ na Netlify, iPhone, Android, Facebook / Google Photos; ROADMAP, PROGRESS | 📱 + 👤 | vše kromě T77 | S |
+| T78 ⏳ | Uzavření M5: „Hotovo, když“ na Netlify, iPhone, Android, Facebook / Google Photos; ROADMAP, PROGRESS | 📱 + 👤 | vše kromě T77 | S |
 
 Pořadí: **T67** → paralelně **T68, T69, T72** a kdykoli nezávisle **T70, T71** → T73 → T74 → T75 → T76 → T78.
 T77 je volitelný a nesmí blokovat uzavření (rozhodnutí 2026-12-17); jen T72 pro něj **rezervuje pole** v hlavičce `v1`.
@@ -342,7 +342,7 @@ scéna se přestaví po puštění, `?time=0–1`, hodnota jde do snapshotu (rez
 aktuální vzhled. Snímky ke schválení `local/out/m5/t77-rano.png`, `t77-vecer.png` (demo, vysoká kvalita). Testy
 `tests/timeofday.test.ts`. **Zbývá** (👤) schválit ranní a večerní vzhled.
 
-## T78 — Uzavření M5
+## T78 — Uzavření M5 ⏳
 
 - Ověřit „Hotovo, když“ z ROADMAP: nový uživatel podle README do 2 minut (T76); odkaz na iPhonu i Androidu jako 3D pohled
   s gyroskopem, ≥ 30 FPS na nízké (T74); na desktopu bez nového výběru složky (T70); export na Facebooku a v Google Photos
@@ -350,6 +350,21 @@ aktuální vzhled. Snímky ke schválení `local/out/m5/t77-rano.png`, `t77-vece
 - Úvodní JS v rozpočtu (`npm run build`), nové moduly (snapshot, gyroskop, minimapa) nenafouknou úvodní načtení
   v režimu prohlížeče.
 - Odškrtat M5 v `ROADMAP.md`, `PROGRESS.md` přepnout na M6.
+
+**Stav 2026-12-17:** položky M5 v `ROADMAP.md` odškrtnuté, `PROGRESS.md` a `CLAUDE.md` aktualizované. Úvodní JS **223,7 kB**
+gzip (rozpočet 1 MB; z 212 kB v M4). Ověření „Hotovo, když“:
+
+| Kritérium | Stav | Jak ověřeno / co zbývá |
+|---|---|---|
+| Nový uživatel podle README zobrazí save na Netlify do 2 minut | ⏳ 👤 | README přepsané (T76); zbývá nasadit na Netlify (deploy je ruční) a zkouška s člověkem |
+| Vytvoří odkaz | ✅ | „Sdílet“ → `#v1=…`, 466 stanovišť ve 207 mapách ≤ 5 834 znaků (T72, T73) |
+| Odkaz se otevře jako 3D pohled (bez nahrávání souborů) | ✅ | panel prohlížeče i emulace telefonu 375 × 812; fotka z odkazu = originál až na animace (T73) |
+| … na iPhonu i Androidu s gyroskopem | ⏳ 📱 | gyroskop ověřen syntetickými událostmi a testy 4 orientací (T74); zbývají skutečné telefony (iOS povolení) |
+| ≥ 30 FPS na nízké kvalitě na telefonech | ⏳ 📱 | mobil dostane nízkou kvalitu automaticky; zbývá `?bench` na telefonech |
+| Na desktopu není třeba znovu vybírat složku hry | ✅ / ⏳ 👤 | kopie LOD v IndexedDB ověřena (T70); složka přes File System Access API zbývá vyzkoušet v Chrome / Edge |
+| Export se na Facebooku a v Google Photos zobrazí jako 360° | ⏳ 👤 | GPano v JPEG / PNG s testy (T71); vzorek `local/out/m5/360-test-gpano.jpg` zbývá nahrát |
+
+M5 se uzavře, až člověk potvrdí řádky ⏳.
 
 ## Rozhodnutí uživatele (2026-12-17)
 
