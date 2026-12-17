@@ -11,7 +11,8 @@ const RIVER_DEFS = ['', 'clrrvr', 'icyrvr', 'mudrvr', 'lavrvr'];
 const ROAD_DEFS = ['', 'dirtrd', 'gravrd', 'cobbrd'];
 
 /** Average colours used by the procedural fallback (no game files loaded). */
-export const TERRAIN_COLORS = ['#7a5a33', '#d8c27a', '#3f8a2e', '#e8eef2', '#4d6b45', '#8a7550', '#5a4a3a', '#5a3030', '#2a5a9a', '#111111'];
+/** Flat terrain colours (minimap, 2D placeholder ground, top view); 10 highlands, 11 wasteland (HotA, T84). */
+export const TERRAIN_COLORS = ['#7a5a33', '#d8c27a', '#3f8a2e', '#e8eef2', '#4d6b45', '#8a7550', '#5a4a3a', '#5a3030', '#2a5a9a', '#111111', '#5f7034', '#a47a54'];
 const RIVER_COLORS = ['', '#4a8ad0', '#a0d0f0', '#6a5a30', '#d04010'];
 const ROAD_COLORS = ['', '#a07a4a', '#9a9a8a', '#707070'];
 

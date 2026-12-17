@@ -3,6 +3,7 @@
  * the material set, and a side-by-side comparison with the game sprite from the user's own LOD files.
  * A human approves models here; the verdict is written to docs/ASSETS.md (read-only for this page).
  */
+import { TERRAIN_NAMES } from '../model/tileinfo.ts';
 import { PARAM_CHOICES } from './choices.ts';
 import { FACTIONS } from '../render/models/towns.ts';
 import {
@@ -497,21 +498,22 @@ function showMaterials(): void {
 }
 
 /**
- * Terrain view (T51): a strip of land with all ten terrains in bands, a hill, a road and a river, with the scene's terrain
+ * Terrain view (T51, HotA terrains T84): a strip of land with all twelve terrains in bands, a hill, a road and a river, with the scene's terrain
  * material (height blending, roughness, micro relief, rock on steep slopes) — for approving the terrain look.
  */
 function showTerrains(): void {
   clearContent();
-  const size = 34;
+  const size = 40;
   const tiles: Tile[] = [];
-  const order = [Terrain.Grass, Terrain.Dirt, Terrain.Sand, Terrain.Snow, Terrain.Swamp, Terrain.Rough, Terrain.Subterranean, Terrain.Lava, Terrain.Rock, Terrain.Water];
+  // highlands and wasteland next to grass, dirt and sand, so their transitions can be judged
+  const order = [Terrain.Grass, Terrain.Highlands, Terrain.Dirt, Terrain.Wasteland, Terrain.Sand, Terrain.Snow, Terrain.Swamp, Terrain.Rough, Terrain.Subterranean, Terrain.Lava, Terrain.Rock, Terrain.Water];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const band = Math.min(order.length - 1, Math.floor((x - 2) / 3));
-      tiles.push({ terrain: x < 2 ? Terrain.Grass : order[Math.max(0, band)], terrainFrame: 0, river: y === 22 && x < 26 ? 1 : 0, riverFrame: 0, road: y === 12 && x < 26 ? 2 : 0, roadFrame: 0, mirror: 0 });
+      tiles.push({ terrain: x < 2 ? Terrain.Grass : order[Math.max(0, band)], terrainFrame: 0, river: y === 22 && x < 30 ? 1 : 0, riverFrame: 0, road: y === 12 && x < 30 ? 2 : 0, roadFrame: 0, mirror: 0 });
     }
   }
-  const hills: MapObject[] = [6, 15, 24].map((x) => ({ x, y: 7, z: 0, template: { defName: 'hill.def', ...blockMasks(3, 2), objClass: 134, objSubclass: 0, printPriority: 0 } }));
+  const hills: MapObject[] = [6, 15, 24, 33].map((x) => ({ x, y: 7, z: 0, template: { defName: 'hill.def', ...blockMasks(3, 2), objClass: 134, objSubclass: 0, printPriority: 0 } }));
   const world: World = { source: 'demo', name: 'terény', size, levels: 1, tiles: [tiles], objects: hills, heroes: [], notes: [] };
   const rect = { x0: 0, y0: 0, w: size, h: size, z: 0 };
   const hf = buildHeightfield(world, rect, { x: 1, y: 30 });
@@ -529,8 +531,7 @@ function showTerrains(): void {
   const mesh = new Mesh(geo, mat);
   mesh.position.set(size / 2, 0, size / 2);
   content.add(mesh);
-  const names = ['tráva', 'hlína', 'písek', 'sníh', 'bažina', 'pustina', 'podzemí', 'láva', 'skála', 'voda'];
-  names.forEach((n, i) => addLabel(n, new Vector3(2 + i * 3 + 1.5, 1, 30)));
+  order.forEach((t, i) => addLabel(TERRAIN_NAMES[t], new Vector3(2 + i * 3 + 1.5, 1, 36)));
   frameObject(content, 0.55, new Vector3(0, 0.8, 1));
 }
 

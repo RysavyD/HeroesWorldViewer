@@ -73,7 +73,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T81 ✅ | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
 | T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
 | T83 | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
-| T84 | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
+| T84 ✅ | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
 | T85 | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
 | T86 | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
 | T87 | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
@@ -196,7 +196,21 @@ Udělá uživatel na `C:\Prace` (HotA z GOG), výsledek zkopírovat i na `C:\Dus
 - **Hotovo, když:** `hm1a`, `hm1b`, `hm2` se načtou, hrdinové stojí na pozicích ze screenů, sebraný objekt v `hm1b` chybí,
   obsazený důl má vlastníka, terén ze savu sedí s mapou na 100 % dlaždic.
 
-## T84 — Terény vysočina a pustina
+## T84 — Terény vysočina a pustina ✅ (čeká na schválení v galerii)
+
+**Stav 2026-12-17:** hotovo v kódu, vzhled čeká na schválení v galerii (pohled Terény).
+
+- Shader (`material.ts`): **vysočina** = olivové vřesoviště, skvrny fialového vřesu, mech, prosvítající šedý kámen.
+  **Pustina** = vyprahlá okrová zem, jemné polygonové praskliny, světlý prach, drť. Barvy skal na svazích jsou šedá žula
+  a červenohnědé útesy.
+- Reliéf (`heightmap.ts`): vysočina má výrazné zvlnění (šum 0,3, základ 0,12), pustina je rovná a nerovná (šum 0,12).
+- Rozptýlené drobnosti (`scatter.ts`, `scatter3d.ts`): vřesová tráva, suché trsy a kameny na vysočině, suché trsy a drť
+  na pustině. Barvy na obzoru, minimapě, v 2D a v pohledu shora (`TERRAIN_COLORS`).
+- Galerie: pohled Terény má 12 pásů (vysočina vedle trávy a hlíny, pustina vedle hlíny a písku), výběr podkladu umí 10 a 11.
+- Mapy z kamenů a stromů HotA řeší T85 (objekty).
+
+Původní zadání:
+
 
 - `terrain/heightmap.ts` (vysočina: zvlněné travnaté kopce s výchozy skály; pustina: suchá rozpraskaná pláň, nízké duny/terasy),
   `material.ts` (vlastní vrstvy a přechody k sousedům), `scatter3d.ts` (vřes a balvany / suché trsy a kamení),

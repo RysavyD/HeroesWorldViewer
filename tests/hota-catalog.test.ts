@@ -57,3 +57,14 @@ describe('HotA catalogue (T81)', () => {
     expect(catalogEntry(134, 5)).toBe(catalogEntry(134));
   });
 });
+
+describe('HotA terrains in the renderer (T84)', async () => {
+  const { TERRAIN } = await import('../src/render/terrain/heightmap.ts');
+  const { TERRAIN_COLORS } = await import('../src/render/assets.ts');
+  it('has height, noise and flat colour for all 12 terrains', () => {
+    expect(TERRAIN.base).toHaveLength(12);
+    expect(TERRAIN.noise).toHaveLength(12);
+    expect(TERRAIN_COLORS).toHaveLength(12);
+    expect(TERRAIN.noise[Terrain.Highlands]).toBeGreaterThan(TERRAIN.noise[Terrain.Grass]); // rolling hills
+  });
+});

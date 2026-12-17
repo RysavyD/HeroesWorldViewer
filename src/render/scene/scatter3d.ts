@@ -27,10 +27,10 @@ const TUFTS: Record<Exclude<ScatterKind, 'pebble'>, TuftShape> = {
 
 /** Blade colours (sRGB) per kind and terrain, close to the terrain shader's ground colours. */
 const TINT: Record<ScatterKind, Partial<Record<number, string>> & { default: string }> = {
-  grass: { default: '#5b8a2e', [Terrain.Swamp]: '#4f6a2a', [Terrain.Dirt]: '#6b7a30' },
-  dry: { default: '#a08850', [Terrain.Snow]: '#8a8060', [Terrain.Sand]: '#c0a468' },
+  grass: { default: '#5b8a2e', [Terrain.Swamp]: '#4f6a2a', [Terrain.Dirt]: '#6b7a30', [Terrain.Highlands]: '#6a7a38' },
+  dry: { default: '#a08850', [Terrain.Snow]: '#8a8060', [Terrain.Sand]: '#c0a468', [Terrain.Highlands]: '#8a6a7a', [Terrain.Wasteland]: '#a88a5c' },
   reed: { default: '#56703a' },
-  pebble: { default: '#c8c0b4', [Terrain.Sand]: '#e8cfa0', [Terrain.Lava]: '#4a3c36', [Terrain.Subterranean]: '#8a7e70', [Terrain.Snow]: '#a8a8a8' },
+  pebble: { default: '#c8c0b4', [Terrain.Sand]: '#e8cfa0', [Terrain.Lava]: '#4a3c36', [Terrain.Subterranean]: '#8a7e70', [Terrain.Snow]: '#a8a8a8', [Terrain.Highlands]: '#9a9a94', [Terrain.Wasteland]: '#8a6a50' },
 };
 
 /** Deterministic pseudo random for geometry building. */

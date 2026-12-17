@@ -188,6 +188,25 @@ HwvSurf hwvTerrain(int id, vec2 p) {
   }
   if (id == 8) return hwvSurf(mix(vec3(0.55, 0.50, 0.36), vec3(0.30, 0.40, 0.36), n1), 0.3 + 0.2 * n2, 0.7); // sea bed
   if (id == 9) return hwvSurf(mix(vec3(0.10, 0.10, 0.10), vec3(0.18, 0.17, 0.16), n1), 0.5 + 0.4 * n2, 0.85); // rock
+  if (id == 10) { // highlands (HotA, T84): olive heath with heather patches, moss and grey stone showing through
+    float heather = smoothstep(0.58, 0.74, hwvFbm(p * 1.6 + 7.0)) * (0.6 + 0.4 * n3);
+    float stone = smoothstep(0.74, 0.8, n2) * step(0.5, macro);
+    vec3 c = mix(vec3(0.33, 0.40, 0.21), vec3(0.45, 0.47, 0.27), n1) * (0.82 + 0.22 * n3 + 0.1 * n4);
+    c = mix(c, vec3(0.42, 0.29, 0.36), heather * 0.7);
+    c = mix(c, vec3(0.30, 0.36, 0.18), smoothstep(0.35, 0.15, macro) * 0.5);
+    c = mix(c, vec3(0.50, 0.50, 0.47) * (0.8 + 0.3 * n4), stone);
+    return hwvSurf(c, 0.5 + 0.25 * n4 + 0.35 * stone + 0.1 * heather, mix(0.93, 0.8, stone));
+  }
+  if (id == 11) { // wasteland (HotA, T84): parched ochre earth, polygon cracks, pale dust, scattered grit
+    float cells = abs(hwvNoise(p * 2.3) - hwvNoise(p * 2.3 + 41.0));
+    float crack = smoothstep(0.03, 0.0, cells) * smoothstep(0.3, 0.6, n2) * 0.75;
+    float dust = smoothstep(0.5, 0.8, macro + 0.2 * n1);
+    vec3 c = mix(vec3(0.55, 0.38, 0.25), vec3(0.64, 0.48, 0.32), n1) * (0.88 + 0.18 * n3);
+    c = mix(c, vec3(0.72, 0.62, 0.48), dust * 0.4);
+    c = mix(c, vec3(0.48, 0.42, 0.36), smoothstep(0.82, 0.88, n4) * 0.5);
+    c = mix(c, c * 0.45, crack);
+    return hwvSurf(c, 0.45 + 0.15 * n2 - 0.3 * crack, 0.95);
+  }
   return hwvSurf(vec3(0.03), 0.0, 1.0);                                                                   // off the map
 }
 
@@ -199,6 +218,8 @@ vec3 hwvSlopeTint(int id) {
   if (id == 1) return vec3(0.72, 0.58, 0.40);
   if (id == 7) return vec3(0.20, 0.17, 0.16);
   if (id == 6) return vec3(0.33, 0.29, 0.25);
+  if (id == 11) return vec3(0.62, 0.45, 0.32); // red-brown cliffs of the wasteland
+  if (id == 10) return vec3(0.46, 0.46, 0.44); // grey granite of the highlands
   return vec3(0.50, 0.48, 0.45);
 }
 
@@ -318,6 +339,6 @@ export function terrainMaterial({ tiles, mask, rect }: TerrainMaterialInput): TH
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += hwvGlow;');
   };
-  mat.customProgramCacheKey = () => 'hwv-terrain-2';
+  mat.customProgramCacheKey = () => 'hwv-terrain-3';
   return withOcclusion(mat);
 }

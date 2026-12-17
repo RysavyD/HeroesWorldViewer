@@ -182,6 +182,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T79:** formát HotA map rev. 10 (HotA 1.8.1, 12. frakce Bulwark) v `H3M_NOTES.md`; `h3m.ts` čte HotA mapy i globální události, 276/276 map striktně až na konec dat (3 mapy se skripty přeskočeny k dlaždicím). Aplikace HotA mapy zatím dál odmítá.
 - 2026-12-17 — **T80:** syntetická HotA mapa (`buildHotaMap`, revize 0–10) a `tests/hota-map.test.ts`; nový `tests/local/maps.test.ts` (276 map až na konec dat); frakce měst z mapy 0–11.
 - 2026-12-17 — **T81:** katalog HotA (terény 10/11, jména podtypů 139–146, frakce bytostí, třídy hrdinů 156–214 ze savu), katalog modelů podle `třída:podtyp`, `OBJECT_STATS_HOTA.md`; pokrytí HotA map 79,1 %.
+- 2026-12-17 — **T84:** terény vysočina a pustina (shader, reliéf, drobnosti, barvy, galerie 12 pásů); čeká na schválení v galerii.
 
 ## Další kroky
 

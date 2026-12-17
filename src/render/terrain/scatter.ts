@@ -20,6 +20,9 @@ export const SCATTER_DENSITY: Partial<Record<number, Partial<Record<ScatterKind,
   [Terrain.Snow]: { pebble: 0.8, dry: 0.4 },
   [Terrain.Swamp]: { reed: 6, grass: 4 },
   [Terrain.Rough]: { dry: 4, pebble: 3 },
+  // HotA (T84): heath grass and stones on the highlands, dry tufts and grit on the wasteland
+  [Terrain.Highlands]: { grass: 10, dry: 2, pebble: 2 },
+  [Terrain.Wasteland]: { dry: 2.5, pebble: 3.5 },
   [Terrain.Subterranean]: { pebble: 2.5 },
   [Terrain.Lava]: { pebble: 2 },
 };

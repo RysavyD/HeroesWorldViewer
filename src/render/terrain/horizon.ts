@@ -27,6 +27,8 @@ export const HORIZON_COLORS: Record<number, string> = {
   [Terrain.Lava]: '#3a302a',
   [Terrain.Water]: '#2e5a6e',
   [Terrain.Rock]: '#3a3634',
+  [Terrain.Highlands]: '#5a6a36',
+  [Terrain.Wasteland]: '#9a7452',
 };
 const MOUNTAIN_COLOR = '#6e665c';
 

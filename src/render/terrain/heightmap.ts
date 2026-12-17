@@ -35,9 +35,10 @@ export function offMapLand(beyond: number): number {
 /** Tunable numbers (docs/RENDER_3D.md: *laditelné*). */
 export const TERRAIN = {
   /** Base height by terrain id (Dirt … Rock). Water is handled separately. */
-  base: [0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0.8] as readonly number[],
+  // HotA (T84): highlands roll in low hills (strong noise), the wasteland is flat but uneven
+  base: [0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0.8, 0.12, 0.02] as readonly number[],
   /** Noise amplitude by terrain id. */
-  noise: [0.08, 0.06, 0.08, 0.15, 0.05, 0.15, 0.08, 0.1, 0.03, 0.15] as readonly number[],
+  noise: [0.08, 0.06, 0.08, 0.15, 0.05, 0.15, 0.08, 0.1, 0.03, 0.15, 0.3, 0.12] as readonly number[],
   /** Water next to land (shoreline exactly at the tile border: (0 + -0.3) / 2 = WATER_LEVEL). */
   shallow: -0.3,
   deep: -0.6,
