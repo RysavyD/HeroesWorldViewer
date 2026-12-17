@@ -69,7 +69,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T27 ✅ | Rozhraní generátoru, deterministický RNG, cache geometrie, `docs/ASSETS.md` | 🧪 | T25 | S–M |
 | T28 ✅ | Katalog „třída/podtyp → generátor“, lazy načítání po kategoriích, `inspect coverage` | 🧪 + 🗺️ | T27 | M |
 | T29 ✅ | Rozmístění podle masky obsazení: jeden model, skupina, natočení, volné stanoviště | 🧪 + 🗺️ | T27 | M |
-| T30 | Záloha: neutrální placeholder podle stopy, billboard ze spritu při načteném LOD | 🧪 | T26, T29 | S |
+| T30 ✅ | Záloha: neutrální placeholder podle stopy, billboard ze spritu při načteném LOD | 🧪 | T26, T29 | S |
 | T31 ✅ | 3D terén: výšková mapa, mesh, `heightAt()`, reliéf hor a kopců | 🧪 + 🗺️ | T26 | L |
 | T32 ✅ | Materiál terénu a plynulé přechody mezi typy | 🧪 | T31 | M |
 | T33 ✅ | Voda (hladina níž, vlnky, odraz), řeky a cesty v terénu | 🧪 + 🗺️ | T31 | M–L |
@@ -207,7 +207,15 @@ Testy `tests/placement.test.ts`. Ověřeno v prohlížeči na `save-1`: lesy roz
 
 **Hotovo, když:** v pohledu shora (`?view=top`) i ve 3D sedí modely na blokovaných dlaždicích a nezakrývají vstupy.
 
-## T30 — Záloha pro objekty bez modelu
+## ✅ T30 — Záloha pro objekty bez modelu
+
+**Stav 2026-12-17:** hotovo. Třídy bez pravidla dostanou v katalogu (`catalog.ts`) záznam `placeholder` s výškou podle kategorie
+(`PLACEHOLDER_HEIGHT`, z tabulky T25: artefakt 0,5, zdroj 0,45, obydlí 1,6, město 2,5…), stopa zmenšená na 0,85. Ve scéně
+(`layers3d.ts`, `PLACEHOLDER`) zaoblený kvádr, kužel (strom, příšera, hrdina) nebo jehlan (hora) v tlumené barvě kategorie, instancovaný
+jako dřív. S načteným LOD a zapnutou volbou „Sprity místo zástupných tvarů (3D, s LOD)“ (výchozí zapnuto) má objekt bez modelu místo
+tvaru billboard ze spritu postavený na reliéfu (`objectSpriteBillboard` sdílený s 2D vrstvou); bez DEF v LOD zůstane tvar.
+`?stats` ukazuje `placeholdery` a `billboardy`, popisek dlaždice v pohledu shora píše „3D: bez modelu (zástupný tvar)“ (`needsFallback`).
+Testy `tests/fallback.test.ts` (neznámá třída 9999 bez LOD i s LOD, nic nespadne). Na demo světě je bez modelu jen větrný mlýn (112).
 
 - Neutrální placeholder podle stopy a kategorie (zaoblený kvádr / kužel s barvou kategorie, výška z T25 tabulky),
   aby bylo vidět, co chybí, ale nerušilo.

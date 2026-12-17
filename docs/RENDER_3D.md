@@ -91,7 +91,8 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
   stavěné předem (ne dynamické přepínání), protože kamera se nehýbe — o úrovni rozhoduje vzdálenost od stanoviště.
 - **Rozmístění** (`placement.ts`): jeden model přes stopu (důl, město, obydlí), nebo skupina kusů po blokovaných
   dlaždicích (les, skalní masiv, keře); vstupní dlaždice a okolí oka (< 0,6) zůstanou volné; `y = heightAt` pod každým kusem.
-- **Bez modelu:** neutrální placeholder podle stopy a kategorie, s LOD volitelně billboard ze spritu (T30).
+- **Bez modelu (T30):** neutrální placeholder podle stopy a kategorie (zaoblený kvádr / kužel / jehlan v tlumené barvě kategorie,
+  výška `PLACEHOLDER_HEIGHT` v `catalog.ts`); s LOD a volbou „Sprity místo zástupných tvarů“ billboard ze spritu na reliéfu.
 - **Lazy načítání:** generátory po kategoriích jako chunky (`import('./models/trees.ts')`), načtou se jen kategorie
   v dohledu; katalog (mapování tříd) je malý a je v hlavním bundlu.
 

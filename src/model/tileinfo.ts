@@ -52,8 +52,13 @@ export class TileIndex {
   }
 }
 
+export interface DescribeOptions {
+  /** True for classes the 3D look shows as a placeholder (no model yet, T30); marks them in the text. */
+  needsFallback?: (cls: number) => boolean;
+}
+
 /** Tooltip text for a tile: coordinates, terrain, river/road, objects and heroes. */
-export function describeTile(index: TileIndex, x: number, y: number): string[] {
+export function describeTile(index: TileIndex, x: number, y: number, opts: DescribeOptions = {}): string[] {
   const { world, z } = index;
   const t = tileAt(world, x, y, z);
   if (!t) return [];
@@ -65,7 +70,8 @@ export function describeTile(index: TileIndex, x: number, y: number): string[] {
     const where = h.anchor ? '' : ` @${h.object.x},${h.object.y}`;
     const hidden = isHiddenClass(tpl.objClass) ? ' (skrytý)' : '';
     const owner = h.object.owner === undefined ? '' : ` — vlastník: ${PLAYER_NAMES[h.object.owner] ?? 'nikdo'}`;
-    lines.push(`${describeObject(tpl.objClass, tpl.objSubclass)}${hidden}${owner} — ${tpl.defName}, třída ${tpl.objClass}/${tpl.objSubclass}${where} [${flags}]`);
+    const fallback = opts.needsFallback?.(tpl.objClass) ? ' — 3D: bez modelu (zástupný tvar)' : '';
+    lines.push(`${describeObject(tpl.objClass, tpl.objSubclass)}${hidden}${owner} — ${tpl.defName}, třída ${tpl.objClass}/${tpl.objSubclass}${where} [${flags}]${fallback}`);
   }
   for (const h of world.heroes) {
     if (h.x === x && h.y === y && h.z === z) lines.push(`Hrdina ${h.name} (${PLAYER_NAMES[h.owner] ?? 'bez hráče'})`);

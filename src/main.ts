@@ -6,6 +6,7 @@ import { defaultHeroIndex, heroGroups, heroLabel } from './model/heroes.ts';
 import { AssetProvider } from './render/assets.ts';
 import { DEFAULT_VIEW, EYE_HEIGHT, PanoramaView, type Look, type ViewOptions } from './render/scene/view.ts';
 import { TileIndex, describeTile } from './model/tileinfo.ts';
+import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
 
@@ -21,6 +22,7 @@ const radius = $<HTMLInputElement>('radius');
 const pixelated = $<HTMLInputElement>('pixelated');
 const lookSelect = $<HTMLSelectElement>('look');
 const gameTexture = $<HTMLInputElement>('gameTexture');
+const spriteFallback = $<HTMLInputElement>('spriteFallback');
 const exportBtn = $<HTMLButtonElement>('exportBtn');
 const exportSize = $<HTMLSelectElement>('exportSize');
 const notesEl = $<HTMLUListElement>('notes');
@@ -56,10 +58,12 @@ let look: Look = params.get('look') === '3d' ? '3d' : '2d';
 lookSelect.value = look;
 eyeHeight.value = String(EYE_HEIGHT[look]);
 
-/** The game terrain texture is a 3D-only option and needs the LOD (user decision 2026-12-16): hidden otherwise. */
+/** Game terrain texture and sprite fallback are 3D-only options and need the LOD (user decision 2026-12-16): hidden otherwise. */
 function syncLookOptions(): void {
-  gameTexture.disabled = !lod.size || look !== '3d';
-  gameTexture.closest('label')!.hidden = gameTexture.disabled;
+  for (const box of [gameTexture, spriteFallback]) {
+    box.disabled = !lod.size || look !== '3d';
+    box.closest('label')!.hidden = box.disabled;
+  }
 }
 syncLookOptions();
 const benchBtn = $<HTMLButtonElement>('benchBtn');
@@ -87,7 +91,7 @@ async function readFile(f: File): Promise<Uint8Array> {
 }
 
 function options(): ViewOptions {
-  return { ...DEFAULT_VIEW, look, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked, gameTexture: gameTexture.checked };
+  return { ...DEFAULT_VIEW, look, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked, gameTexture: gameTexture.checked, spriteFallback: spriteFallback.checked };
 }
 
 function selectedHero(): Pick<Hero, 'x' | 'y' | 'z'> | undefined {
@@ -194,7 +198,7 @@ for (const el of Object.values(overlayInputs)) el.addEventListener('change', () 
 
 topEl.addEventListener('mousemove', (e) => {
   const t = tileFromEvent(e);
-  const lines = t && topIndex ? describeTile(topIndex, t.x, t.y) : [];
+  const lines = t && topIndex ? describeTile(topIndex, t.x, t.y, { needsFallback }) : [];
   tooltip.hidden = lines.length === 0;
   if (!lines.length) return;
   tooltip.textContent = lines.join('\n');
@@ -391,6 +395,7 @@ for (const el of [eyeHeight, radius]) {
 }
 pixelated.addEventListener('change', () => void render());
 gameTexture.addEventListener('change', () => void render());
+spriteFallback.addEventListener('change', () => void render());
 lookSelect.addEventListener('change', () => {
   look = lookSelect.value === '3d' ? '3d' : '2d';
   eyeHeight.value = String(EYE_HEIGHT[look]);

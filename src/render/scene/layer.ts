@@ -15,6 +15,8 @@ export interface ViewOptions {
   pixelated: boolean;
   /** 3D look with game LOD loaded: drape the game's ground texture over the relief instead of procedural terrain (T32). */
   gameTexture?: boolean;
+  /** 3D look with game LOD loaded: objects without a model show their game sprite as a billboard, not a placeholder (T30). */
+  spriteFallback?: boolean;
 }
 
 /** Default eye height per look: 2D sprites are drawn low, 3D follows docs/RENDER_3D.md (rider on a horse). */
