@@ -73,7 +73,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T48 ✅ | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
 | T49 ✅ | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
 | T50 ✅ | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
-| T51 ✅ (👤 čeká) | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
+| T51 ✅ | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
 | T52 | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
 | T53 | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
 | T54 | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
