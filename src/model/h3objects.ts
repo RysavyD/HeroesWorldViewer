@@ -224,7 +224,7 @@ const TABLE: Record<number, Entry> = {
   136: ['Outcropping', 'mountain'],
   137: ['Pine Trees', 'tree'],
   138: ['Plant', 'terrain-decor'],
-  143: ['River Delta', 'water-decor'],
+  143: ['River Delta', 'water-decor', 'flat'],
   147: ['Rock', 'mountain'],
   148: ['Sand Dune', 'terrain-decor'],
   149: ['Sand Pit', 'terrain-decor'],

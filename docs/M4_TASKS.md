@@ -84,7 +84,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T59 ✅ | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
 | T60 ✅ | Katalog: artefakty a malé navštěvovatelné objekty (obelisk, kámen moudrosti, studna, svatyně…) | 🧪 + 👤 | T52 | M |
 | T61 ✅ | Katalog: navštěvovatelné budovy (banky bytostí, mlýny, chýše, brány, monolity, loděnice…) | 🧪 + 👤 | T52 | L |
-| T62 | Plochá a terénní: jezera, lávová jezera, díra, magické a prokleté pole, mech → ≥ 95 % | 🧪 + 🗺️ | T51 | S–M |
+| T62 ✅ | Plochá a terénní: jezera, lávová jezera, díra, magické a prokleté pole, mech → ≥ 95 % | 🧪 + 🗺️ | T51 | S–M |
 | T63 | Města podle frakce: frakce a opevnění z mapy i savu, 8 frakcí SoD, schválení v galerii | 🗺️ + 💾 + 👤 | T52 | L |
 | T64 | Pohled na hrad zvenku: kamera natočená na bránu, když stanoviště sousedí se vstupem města | 🧪 + 🗺️ | T63 | S |
 | T65 | Nastavení kvality (nízká / střední / vysoká), automatická volba, export 8 192 px | 🧪 + 👤 | T49–T59 | M |
@@ -306,7 +306,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** 19 generátorů v novém chunku `landmarks.ts` (banky bytostí podle podtypu, krypta, dračí utopie, mlýn a vodní kolo s otáčivými lopatkami, chýše, učenec, trosečník, tábory, stany, věže, observatoř, školy, chrám, vrak, loděnice, podzemní brána, monolity a posádky s průchodem `gate`). Pokrytí 207 map **95,4 % → 98,2 %**. **Čeká na schválení v galerii** (stav 👀 v `ASSETS.md`).
 
-## T62 — Plochá a terénní
+## T62 — Plochá a terénní ✅
 
 - Jezero 126 a lávové jezero 128: prohlubeň ve výškové mapě (podle masky šablony) s vodní / lávovou hladinou, ne model.
 - Díra 124, magické pole 46, prokleté pole 21, mech 132, případně další ploché třídy (`isFlatClass`): obtisky (decal) nebo úprava
@@ -314,6 +314,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - `inspect coverage` musí tyto třídy počítat jako pokryté (dnes placeholder).
 
 **Hotovo, když:** jezera vypadají jako jezera v terénu, ploché objekty nemají placeholder, pokrytí zapsané.
+
+**Stav 2026-12-17:** jezera, zamrzlá a lávová jezera jako prohlubně s hladinou svého druhu, magické a prokleté pole v materiálu terénu (alfa mapy dlaždic), díra a mech jako modely, delta řeky plochá. Pokrytí 207 map **98,2 % → 98,6 %**. **Čeká na schválení** (jezero v Zakopaném pokladu [66, 34, 0] k severu, magické pole v All for One [33, 50, 0], díra a mech v galerii).
 
 ## T63 — Města podle frakce
 

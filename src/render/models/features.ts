@@ -347,4 +347,59 @@ export const dune: ModelGenerator<FeatureParams> = {
   },
 };
 
-export const generators = [crater, lavaFlow, volcano, reef, kelp, cactus, dune];
+// ---------- hole and moss (T62) ----------
+
+/** Rim material by terrain: soil, sand in the desert, snow, ash on lava. */
+function rimMaterial(ctx: ModelContext): MaterialKey {
+  return ctx.terrain === T.sand ? 'sand' : ctx.terrain === T.snow ? 'snow' : ctx.terrain === T.lava ? 'lava-rock' : 'soil';
+}
+
+/** Hole (124): a dark round pit with a low rim of thrown-up earth and a few clods. */
+export const hole: ModelGenerator<FeatureParams> = {
+  id: 'feature.hole',
+  category: 'terrain-feature',
+  defaults: { w: 1, h: 1, height: 0.15 },
+  meta,
+  build(p, rng, ctx) {
+    const r = Math.min(p.w, p.h) / 2 - 0.08;
+    const noise = waveNoise(rng.fork('n'), 4, [2, 5]);
+    const g = field(p, segments(p, ctx, 500), (x, z) => {
+      const d = Math.hypot(x, z) / r;
+      const rim = Math.exp(-((d - 0.75) ** 2) / 0.04);
+      return (0.01 + p.height * rim * (0.75 + 0.35 * noise(x, 0, z))) * edgeFade(p, x, z, 0.12);
+    });
+    const [pit, rim] = classify(g, 2, (x, y, z) => {
+      const d = Math.hypot(x, z) / r;
+      if (d > 1.05 + 0.12 * noise(x, 3, z)) return -1;
+      return d < 0.55 && y < p.height * 0.3 ? 0 : 1;
+    });
+    const clods: BufferGeometry[] = [];
+    for (let i = 0; i < (ctx.detail === 'high' ? 5 : 2); i++) {
+      const a = rng.range(0, Math.PI * 2), d = rng.range(0.8, 1.0) * r;
+      clods.push(lump(rng.fork(i), 0, [Math.cos(a) * d, 0.02, Math.sin(a) * d], rng.range(0.04, 0.07), 0.6));
+    }
+    const m = rimMaterial(ctx);
+    return out([[pit, 'shadow'], [rim, m], [merge(clods), m]], p);
+  },
+};
+
+/** Moss (132): flat cushions of moss spreading over the ground in an irregular patch. */
+export const moss: ModelGenerator<FeatureParams> = {
+  id: 'feature.moss',
+  category: 'terrain-feature',
+  defaults: { w: 1, h: 1, height: 0.06 },
+  meta,
+  build(p, rng, ctx) {
+    const noise = waveNoise(rng.fork('n'), 5, [2, 6]);
+    const fine = waveNoise(rng.fork('f'), 4, [8, 14]);
+    const cover = (x: number, z: number) => noise(x, 0, z) * 0.6 + 0.4 - Math.hypot(x / (p.w / 2), z / (p.h / 2)) * 0.55;
+    const g = field(p, segments(p, ctx, 600), (x, z) => {
+      const c = Math.max(0, cover(x, z));
+      return Math.min(1, c * 4) * p.height * (0.6 + 0.4 * fine(x, 0, z)) * edgeFade(p, x, z, 0.1);
+    });
+    const [patch] = classify(g, 1, (x, _y, z) => (cover(x, z) > 0.02 ? 0 : -1));
+    return out([[patch, 'moss']], p);
+  },
+};
+
+export const generators = [crater, lavaFlow, volcano, reef, kelp, cactus, dune, hole, moss];

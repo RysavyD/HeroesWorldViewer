@@ -9,8 +9,8 @@
  * terrains, large-scale variation against repetition, rock with triplanar pattern on steep slopes. All procedural in the shader.
  */
 import * as THREE from 'three';
-import { type World } from '../../model/world.ts';
-import { tileOrEdge } from './heightmap.ts';
+import { templateFootprint, type World } from '../../model/world.ts';
+import { lakeTiles, tileOrEdge } from './heightmap.ts';
 import { makeCanvas } from '../assets.ts';
 import type { TileRect } from './heightmap.ts';
 import { networkSegments } from './network.ts';
@@ -22,22 +22,50 @@ export const MASK_PX = 16;
 /** Road band half-width in tiles. */
 export const ROAD_HALF_WIDTH = 0.2;
 
-/** Tile map texture: R = terrain id (off the map: the edge tile's; 255 = none), G = road type. One texel per tile, 1-tile margin. */
+/** Ground overlays (T62) in the tile map's alpha: magic plains 46 → 1, cursed ground 21 → 2. */
+export const OVERLAY: Readonly<Record<number, number>> = { 46: 1, 21: 2 };
+/**
+ * Area of an overlay object: its passable templates carry no footprint, so the tiles the sprite usually covers —
+ * at least 3 × 2 ending at the anchor (bottom-right) — stand in for it.
+ */
+export const OVERLAY_MIN = { w: 3, h: 2 };
+
+/** Overlay code by tile key `y * 65536 + x` for level `z` near the rectangle. */
+export function overlayTiles(world: World, rect: TileRect): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const o of world.objects) {
+    const code = OVERLAY[o.template.objClass];
+    if (code === undefined || o.z !== rect.z) continue;
+    if (o.x < rect.x0 - 2 || o.y < rect.y0 - 2 || o.x > rect.x0 + rect.w + 10 || o.y > rect.y0 + rect.h + 8) continue;
+    const f = templateFootprint(o.template);
+    const w = Math.max(f.w, OVERLAY_MIN.w), h = Math.max(f.h, OVERLAY_MIN.h);
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) out.set((o.y - dy) * 65536 + (o.x - dx), code);
+  }
+  return out;
+}
+
+/**
+ * Tile map texture: R = terrain id (off the map: the edge tile's; 255 = none; lake objects show sea bed), G = road
+ * type, B = river type, A = ground overlay (`OVERLAY`, 0 = none). One texel per tile, 1-tile margin.
+ */
 export function tileMapTexture(world: World, rect: TileRect): { texture: THREE.DataTexture; x0: number; y0: number; w: number; h: number } {
   const x0 = rect.x0 - 1;
   const y0 = rect.y0 - 1;
   const w = rect.w + 2;
   const h = rect.h + 2;
   const data = new Uint8Array(w * h * 4);
+  const lakes = lakeTiles(world, rect);
+  const overlays = overlayTiles(world, rect);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       // off the map the edge tile's terrain continues (T54)
       const t = tileOrEdge(world, x0 + x, y0 + y, rect.z)?.tile;
       const o = (y * w + x) * 4;
-      data[o] = t ? t.terrain : 255;
+      const key = (y0 + y) * 65536 + x0 + x;
+      data[o] = t ? (lakes.has(key) ? 8 : t.terrain) : 255;
       data[o + 1] = t ? t.road : 0;
       data[o + 2] = t ? t.river : 0;
-      data[o + 3] = 255;
+      data[o + 3] = overlays.get(key) ?? 0;
     }
   }
   const texture = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -163,6 +191,7 @@ HwvSurf hwvTerrain(int id, vec2 p) {
   return hwvSurf(vec3(0.03), 0.0, 1.0);                                                                   // off the map
 }
 
+float hwvOverlay(ivec2 t) { return floor(texelFetch(hwvTiles, clamp(t, ivec2(0), ivec2(hwvTileRect.zw) - 1), 0).a * 255.0 + 0.5); }
 int hwvTile(ivec2 t) { return int(texelFetch(hwvTiles, clamp(t, ivec2(0), ivec2(hwvTileRect.zw) - 1), 0).r * 255.0 + 0.5); }
 
 // rock tint of steep slopes per terrain (sandstone in the desert, dark basalt on lava, grey elsewhere)
@@ -229,6 +258,27 @@ vec3 hwvAlbedo(vec2 p, out vec3 glowColor) {
     glow *= 1.0 - road;
   }
   glowColor = hwvLin(vec3(1.0, 0.38, 0.08)) * glow * 2.5;
+
+  // ground overlays (T62): magic plains glitter violet, cursed ground is drained of colour with dark cracks
+  vec2 ou = p - hwvTileRect.xy - 0.5;
+  ivec2 o0 = ivec2(floor(ou));
+  vec2 of = smoothstep(0.0, 1.0, fract(ou));
+  vec4 oa = vec4(hwvOverlay(o0), hwvOverlay(o0 + ivec2(1, 0)), hwvOverlay(o0 + ivec2(0, 1)), hwvOverlay(o0 + ivec2(1, 1)));
+  vec4 ow = vec4((1.0 - of.x) * (1.0 - of.y), of.x * (1.0 - of.y), (1.0 - of.x) * of.y, of.x * of.y);
+  float oedge = (hwvNoise(p * 2.3) - 0.5) * 0.5;
+  float magic = smoothstep(0.3, 0.7, dot(ow, vec4(equal(oa, vec4(1.0)))) + oedge);
+  float curse = smoothstep(0.3, 0.7, dot(ow, vec4(equal(oa, vec4(2.0)))) + oedge);
+  if (magic > 0.0) {
+    c = mix(c, c * vec3(0.85, 0.8, 1.2) + vec3(0.04, 0.02, 0.08), magic);
+    float spark = step(0.96, hwvNoise(floor(p * 24.0) + 3.0)) * step(0.5, hwvNoise(p * 24.0));
+    glowColor += hwvLin(vec3(0.7, 0.6, 1.0)) * spark * magic * 1.5;
+  }
+  if (curse > 0.0) {
+    float lum = dot(c, vec3(0.3, 0.55, 0.15));
+    float crack = 0.4 + 0.6 * smoothstep(0.0, 0.04, abs(hwvNoise(p * 3.1) - 0.5));
+    c = mix(c, vec3(lum) * vec3(0.62, 0.56, 0.6) * crack, curse * 0.85);
+    hwvRough = mix(hwvRough, 0.95, curse);
+  }
   return hwvLin(c);
 }
 

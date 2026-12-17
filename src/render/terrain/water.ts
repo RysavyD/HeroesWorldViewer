@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { Terrain, type World } from '../../model/world.ts';
-import { tileOrEdge, WATER_LEVEL, type Heightfield, type TileRect } from './heightmap.ts';
+import { lakeTiles, tileOrEdge, WATER_LEVEL, type Heightfield, type TileRect } from './heightmap.ts';
 import { networkSegments, segmentDistance } from './network.ts';
 
 /** Surface colour (sRGB) by kind: 0 sea, 1–4 river type (clear, icy, muddy, lava). */
@@ -17,10 +17,13 @@ const SEGMENTS = 2;
 
 /** Builds the water geometry; undefined when there is no water in the rectangle. */
 export function waterGeometry(world: World, rect: TileRect, hf: Heightfield): THREE.BufferGeometry | undefined {
+  const lakes = lakeTiles(world, rect);
   const kindAt = (x: number, y: number): number => {
     const t = tileOrEdge(world, x, y, rect.z)?.tile; // edge water continues as open sea (T54)
     if (!t) return -1;
     if (t.terrain === Terrain.Water) return 0;
+    const lake = lakes.get(y * 65536 + x); // lake objects (T62)
+    if (lake !== undefined) return lake;
     return t.river ? t.river : -1;
   };
   const pos: number[] = [];

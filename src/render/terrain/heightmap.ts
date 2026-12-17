@@ -45,7 +45,28 @@ export const TERRAIN = {
   lift: { 134: 0.8, 123: 0.4, 206: 0.4, 207: 0.4, 208: 0.4, 209: 0.4, 158: 1.0 } as Readonly<Record<number, number>>,
   /** River channel (T33): bed height, flat bottom half-width and outer bank half-width in tiles. */
   river: { bed: -0.32, core: 0.16, bank: 0.42 },
+  /** Lake objects (T62): inner tiles; shore tiles take `shallow`. */
+  lake: { deep: -0.45 },
 };
+
+/**
+ * Lakes as objects (T62): the blocked tiles of their templates sink like shallow water and get a water surface of the
+ * kind (water.ts: 1 clear, 2 icy, 4 lava). Lake tiles are keyed `y * 65536 + x`.
+ */
+export const LAKE_KIND: Readonly<Record<number, number>> = { 126: 1, 121: 2, 128: 4 };
+
+/** Lake tiles of level `z` near the rectangle (blocked tiles of lake objects) → water kind. */
+export function lakeTiles(world: World, rect: TileRect, margin = 2): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const o of world.objects) {
+    // frozen lakes also come as class 126 with the frozen-lake sprites (AVLflk*)
+    const kind = /^avlflk/i.test(o.template.defName) ? LAKE_KIND[121] : LAKE_KIND[o.template.objClass];
+    if (kind === undefined || o.z !== rect.z) continue;
+    if (o.x < rect.x0 - margin || o.y < rect.y0 - margin || o.x > rect.x0 + rect.w + 8 + margin || o.y > rect.y0 + rect.h + 6 + margin) continue;
+    for (const t of templateTiles(o.template)) if (t.blocked) out.set((o.y + t.dy) * 65536 + (o.x + t.dx), kind);
+  }
+  return out;
+}
 
 /** Objects whose footprint is levelled (buildings would look broken on a slope). */
 const LEVELLED = new Set(['town', 'mine', 'dwelling', 'visitable', 'resource', 'artifact']);
@@ -78,6 +99,7 @@ function tileField(world: World, rect: TileRect, viewpoint: { x: number; y: numb
   const inside = (x: number, y: number) => x >= x0 && y >= y0 && x < x0 + w && y < y0 + h;
   const lift = new Float32Array(w * h);
   const flat = new Uint8Array(w * h);
+  const lakes = lakeTiles(world, rect);
 
   // objects: mountains/hills lift their blocked tiles; buildings and entrances are levelled
   for (const o of world.objects) {
@@ -128,6 +150,14 @@ function tileField(world: World, rect: TileRect, viewpoint: { x: number; y: numb
           }
         }
         height[i] = shore ? TERRAIN.shallow : TERRAIN.deep;
+        amp[i] = TERRAIN.noise[Terrain.Water];
+        continue;
+      }
+      if (lakes.has(y * 65536 + x)) {
+        // a lake object: shallow along its shore, deeper inside (T62)
+        let inner = true;
+        for (let dy = -1; dy <= 1 && inner; dy++) for (let dx = -1; dx <= 1; dx++) if (!lakes.has((y + dy) * 65536 + x + dx)) inner = false;
+        height[i] = inner ? TERRAIN.lake.deep : TERRAIN.shallow;
         amp[i] = TERRAIN.noise[Terrain.Water];
         continue;
       }

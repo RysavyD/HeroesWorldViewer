@@ -336,3 +336,10 @@ describe('turning parts (T61)', () => {
 it('landmarks build from the footprint alone (the scene passes no kind / gate unless the catalog says so)', () => {
   for (const g of landmarks) expect(() => g.build({ w: 2, h: 1, height: 1.5 } as never, createRng(1), { detail: 'low' }), g.id).not.toThrow();
 });
+
+// T62: hole and moss
+import { hole, moss } from '../src/render/models/features.ts';
+checkGenerator(hole);
+checkGenerator(moss);
+checkGenerator(moss, { w: 2, h: 1, height: 0.06 });
+for (const terrain of [1, 3, 7]) it(`hole rim on terrain ${terrain}`, () => expect(hole.build(hole.defaults, createRng(1), { detail: 'high', terrain }).parts.length).toBeGreaterThan(1));

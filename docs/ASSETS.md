@@ -39,6 +39,8 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `feature.kelp` | terrain-feature | 125 | `features.ts` | ✅ 2026-12-16 | zvlněné zelené pruhy řas na hladině |
 | `feature.cactus` | terrain-feature | 116 | `features.ts` | ✅ 2026-12-16 | ostnatá růžice (agáve) s občasným květním stvolem, někdy sloupovitý kaktus s rameny |
 | `feature.dune` | terrain-feature | 148 | `features.ts` | ✅ 2026-12-16 | písečný val s hřebenem, prudší závětrnou stranou a čeřinami |
+| `feature.hole` | terrain-feature | 124 | `features.ts` | 👀 | tmavá kruhová díra s nízkým valem vyhrabané hlíny (písek, sníh, popel podle terénu) a hroudami |
+| `feature.moss` | terrain-feature | 132 | `features.ts` | 👀 | ploché polštáře mechu v nepravidelné skvrně |
 | `building.town` | building | 98, 77 | `buildings.ts` | ✅ 2026-12-16 | hradby s cimbuřím, 4 nárožní a 2 brankové věže, brána nad vstupem, donjon a domy na nádvoří; vlajka vlastníka na donjonu (frakce až v M4) |
 | `visitable.artifact` | visitable | 5, 65–69, 93 | `visitables.ts` | 👀 | kamenný podstavec s předmětem ze seedu: meč, koule, koruna, amulet (T60) |
 | `visitable.obelisk` | visitable | 57 | `visitables.ts` | 👀 | čtyřboká jehla z tmavého kamene se zlatým hrotem na stupních |

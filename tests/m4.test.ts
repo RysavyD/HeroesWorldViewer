@@ -390,3 +390,60 @@ describe('post-processing (T59)', () => {
     expect(lookFromParams(new URLSearchParams('bloom=1.2')).bloom).toBe(1.2);
   });
 });
+
+import { LAKE_KIND, lakeTiles } from '../src/render/terrain/heightmap.ts';
+import { OVERLAY, overlayTiles, tileMapTexture } from '../src/render/terrain/material.ts';
+import { isFlatClass } from '../src/model/h3objects.ts';
+import { generators as features } from '../src/render/models/features.ts';
+import { hasModel } from '../src/render/models/catalog.ts';
+
+describe('flat and terrain objects (T62)', () => {
+  const rect = { x0: 0, y0: 0, w: 30, h: 30, z: 0 };
+  const obj = (cls: number, x: number, y: number, w: number, h: number, blocked = true): MapObject => ({
+    x, y, z: 0,
+    template: { defName: 'o.def', ...(blocked ? blockMasks(w, h) : { passable: new Uint8Array(6).fill(255), visitable: new Uint8Array(6) }), objClass: cls, objSubclass: 0, printPriority: 0 },
+  });
+
+  it('lakes sink below the water level and get a surface of their kind (water, ice, lava)', () => {
+    const w = grassWorld([obj(126, 12, 12, 4, 3), obj(128, 22, 22, 2, 2), obj(121, 6, 24, 3, 1)]);
+    const lakes = lakeTiles(w, rect);
+    expect(lakes.size).toBe(12 + 4 + 3);
+    expect(lakes.get(11 * 65536 + 10)).toBe(LAKE_KIND[126]);
+    const hf = buildHeightfield(w, rect, { x: 2, y: 2 });
+    expect(hf.heightAt(10.5, 11.5)).toBeLessThan(WL - 0.1); // inner lake tile
+    expect(hf.heightAt(3.5, 3.5)).toBeGreaterThan(WL); // dry land
+    const geo = waterGeometry(w, rect, hf)!;
+    const pos = geo.getAttribute('position'), glow = geo.getAttribute('glow'), depth = geo.getAttribute('depth');
+    let lake = 0, lava = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (x > 9.2 && x < 12.8 && z > 10.2 && z < 12.8) (lake++, expect(depth.getX(i)).toBeGreaterThan(0));
+      if (x > 21.2 && x < 22.8 && z > 21.2 && z < 22.8) (lava++, expect(glow.getX(i)).toBe(1));
+    }
+    expect(lake).toBeGreaterThan(0);
+    expect(lava).toBeGreaterThan(0);
+  });
+
+  it('the tile map shows sea bed under lakes and carries magic / cursed ground in alpha', () => {
+    const w = grassWorld([obj(126, 12, 12, 2, 2), obj(46, 20, 8, 1, 1, false), obj(21, 6, 20, 1, 1, false)]);
+    expect(overlayTiles(w, rect).get(7 * 65536 + 18)).toBe(OVERLAY[46]); // 3 × 2 ending at the anchor
+    const t = tileMapTexture(w, rect);
+    const at = (x: number, y: number) => ((y - t.y0) * t.w + (x - t.x0)) * 4;
+    const d = t.texture.image.data as Uint8Array;
+    expect(d[at(12, 12)]).toBe(8);
+    expect(d[at(20, 8) + 3]).toBe(1);
+    expect(d[at(4, 19) + 3]).toBe(2);
+    expect(d[at(2, 2) + 3]).toBe(0);
+    const m = terrainMaterial({ tiles: t, mask: new THREE.Texture(), rect });
+    const s = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} } as never;
+    m.onBeforeCompile(s, undefined as never);
+    expect((s as { fragmentShader: string }).fragmentShader).toContain('hwvOverlay');
+  });
+
+  it('hole and moss have models, the river delta lies in the terrain', () => {
+    expect(hasModel(124)).toBe(true);
+    expect(hasModel(132)).toBe(true);
+    expect(isFlatClass(143)).toBe(true);
+    for (const id of ['feature.hole', 'feature.moss']) expect(features.some((g) => g.id === id)).toBe(true);
+  });
+});

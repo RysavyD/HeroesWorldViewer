@@ -162,6 +162,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T59:** bloom (slunce, odlesky, láva) a export s ochranným okrajem stěn; FPS zbývá změřit.
 - 2026-12-17 — **T60:** artefakty a malé navštěvovatelné objekty (14 generátorů), pokrytí 91,8 → 95,4 %; čeká na galerii.
 - 2026-12-17 — **T61:** navštěvovatelné budovy (19 generátorů, otáčivé lopatky mlýnů a vodních kol), pokrytí 95,4 → 98,2 %; čeká na galerii.
+- 2026-12-17 — **T62:** plochá a terénní: jezera v reliéfu, magické a prokleté pole v terénu, díra a mech, pokrytí 98,6 %; čeká na schválení.
 
 ## Další kroky
 
@@ -171,10 +172,14 @@ v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. **T49** (stíny: jedna shadow mapa přes dohled), paralelně T51, T52, T57. Na notebooku změřit `?bench` po T47/T48.
-2. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
-3. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
-4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek (teď součást T57), bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
+1. **Schválení v galerii a v referenčních pohledech** pro T49–T62 (stav 👀 v `ASSETS.md`, „Čeká na schválení“ v `M4_TASKS.md`).
+   Na notebooku změřit `?bench` po T53 (tráva), T55 (voda v2) a T59 (bloom) — snímky se na tomto PC počítaly ve skrytém panelu.
+2. **T63** (města podle frakce: budovy z `.h3m`, ze savu rozdílovými savy), pak T64–T66 podle `M4_TASKS.md`.
+3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 98,6 %): doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11,
+   labutí jezírko 14, tržiště 99, hraniční stráž 9, oltář 2, oko mágů 27 — kdykoli do `visitables.ts` / `landmarks.ts`.
+4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
+5. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
+6. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek (teď součást T57), bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

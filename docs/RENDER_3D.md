@@ -471,6 +471,23 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - **Pokrytí 207 map: 95,4 % → 98,2 %** (`inspect coverage`). Zbývá díra 124, mech 132 a delta řeky 143 (T62), pak
   doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11, labutí jezírko 14, tržiště 99, hraniční stráž 9 (každá ≤ 0,1 %).
 
+### Plochá a terénní (T62)
+
+- **Jezera** 126, zamrzlá jezera 121 (i třída 126 se sprity `AVLflk*`) a **lávová jezera** 128: blokované dlaždice šablony
+  (`lakeTiles` v `heightmap.ts`) klesnou jako mělká voda (`TERRAIN.shallow`), vnitřní dlaždice hlouběji (`TERRAIN.lake.deep`
+  −0,45). Vodní vrstva je bere jako vodu svého druhu (`LAKE_KIND`: 1 čistá, 2 ledová, 4 láva se září), mapa dlaždic
+  pod nimi ukáže mořské dno (id 8). Žádný model, žádný sprite.
+- **Magické pole 46 a prokleté pole 21:** alfa kanál mapy dlaždic (`OVERLAY`, `overlayTiles` v `material.ts`). Šablony jsou
+  průchozí a stopu nemají, proto oblast = stopa šablony, nejméně 3 × 2 dlaždice končící v kotvě (`OVERLAY_MIN`).
+  Shader: magické pole má fialový nádech a jiskry ve vyzařování, prokleté pole je odbarvené s tmavými prasklinami. Kraje
+  jsou měkké a zvlněné šumem.
+- **Díra 124** (`feature.hole`: tmavá jáma s valem hlíny, písku, sněhu nebo popela podle terénu) a **mech 132**
+  (`feature.moss`: ploché polštáře v nepravidelné skvrně) jsou modely v `features.ts`.
+- **Delta řeky 143** je nově plochá (`isFlatClass`). Ve 2D se maluje do země, ve 3D ústí řeky do moře už kreslí síť řek.
+- **Pokrytí 207 map: 98,2 % → 98,6 %** (ploché třídy se do jmenovatele nepočítají: 8 601 objektů v terénu). Nejčastější
+  zbývající třídy bez modelu mají každá ≤ 0,1 %: doupě zlodějů 97, chýše věštce 83, aréna 4, vír 111, bóje 11, labutí
+  jezírko 14, tržiště 99, hraniční stráž 9.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

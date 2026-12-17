@@ -69,6 +69,8 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'feature.kelp': 'terrain-feature',
   'feature.cactus': 'terrain-feature',
   'feature.dune': 'terrain-feature',
+  'feature.hole': 'terrain-feature',
+  'feature.moss': 'terrain-feature',
   'visitable.artifact': 'visitable',
   'visitable.obelisk': 'visitable',
   'visitable.learning-stone': 'visitable',
@@ -183,6 +185,9 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   125: e('feature.kelp', 'scatter', 0.06, { density: 1.5, size: 0.9, float: 0.03 }),
   116: e('feature.cactus', 'scatter', 0.9, { density: 1, size: 0.8, scale: [0.6, 1.3] }),
   148: e('feature.dune', 'single', 0.4, { rotation: 'fixed', scale: [1, 1] }),
+  // T62: hole and moss lie on the ground (lakes sink into the relief, magic / cursed ground tint the terrain)
+  124: e('feature.hole', 'single', 0.15, { rotation: 'random' }),
+  132: e('feature.moss', 'single', 0.06, { rotation: 'random', scale: [0.9, 1.1] }),
   // 13. artifacts and small visitables (T60); heights from the sprites (k = 0.8)
   5: e('visitable.artifact', 'single', 0.55, { rotation: 'random' }),
   65: e('visitable.artifact', 'single', 0.55, { rotation: 'random' }),
