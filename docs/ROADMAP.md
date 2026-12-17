@@ -144,7 +144,7 @@ Rozpad na tasky T25–T45: [M3_TASKS.md](M3_TASKS.md) (2026-12-16).
 - [x] Rozmístění modelu podle masky obsazení dlaždic (víc dlaždic = větší model / skupina modelů) — T29, 2026-12-16
 - [x] Záloha: objekt bez modelu → neutrální placeholder (nebo billboard ze spritu, je-li načtený LOD) — T30, 2026-12-17
 - [x] První sada modelů pro nejčastější objekty dle statistiky z M1: stromy, hory/skály, zdroje, doly,
-      města, hrdina na koni, příšery (obecná postava) — T36–T42, 2026-12-16 (příšera zatím procedurální záloha, GLB podle T41)
+      města, hrdina na koni, příšery (obecná postava) — T36–T42, 2026-12-16 (příšera schválená 2026-12-17 jako procedurální záloha, GLB podle T41)
   Pořadí generátorů podle `docs/OBJECT_STATS.md` (207 map RoE/AB/SoD, 485 774 objektů; T9).
   Procenta = podíl všech objektů, v závorce kumulativně:
   1. hory a skály (134, 147, 136, 210) — 19,3 % (19,3 %)

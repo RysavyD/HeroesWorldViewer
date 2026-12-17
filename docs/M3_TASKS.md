@@ -478,7 +478,7 @@ oběma směry včetně URL; volba „Herní textura terénu“ je vidět jen ve 
 | Podmínka | Výsledek | Splněno |
 |---|---|---|
 | ≥ 70 % objektů v dohledu má 3D model | `inspect coverage --near …,24`: Ivor v Zakopaném pokladu (save-1, [2,67,0]) **93,0 %** (227 z 244), Ivor ve Vikingovi (save-2, [57,102,0]) **91,7 %** (352 z 384); celé referenční mapy a savy 90,6–93,0 % | ✅ |
-| modely první sady schválené v galerii | všechny generátory v `ASSETS.md` ✅ 2026-12-16 kromě `creature.monster` (👀, procedurální záloha do GLB podle T41) | ✅ s výhradou |
+| modely první sady schválené v galerii | všechny generátory v `ASSETS.md` ✅ 2026-12-16; `creature.monster` schválená uživatelem 2026-12-17 jako procedurální záloha do GLB (T41) | ✅ |
 | terén má reliéf a vodu | T31–T33; vidět na 360° snímcích obou stanovišť (hory, pobřeží, řeky) | ✅ |
 | ≥ 30 FPS na běžném notebooku | T43: 119,7 FPS ⌀, GTX 1660 Ti, Viking | ✅ |
 | export 4096 px | ze 3D s LOD a referenčním savem (headless Chromium, SwiftShader): Ivor save-1 3,0 s (6,9 MB PNG), Viking 2,7 s (5,1 MB); 2D a demo v T44 | ✅ |

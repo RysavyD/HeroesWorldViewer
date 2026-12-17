@@ -130,8 +130,8 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   demo 3D 2,9 s. Volby „Herní textura terénu“ a „Sprity místo zástupných tvarů“ jen ve 3D s LOD. Ověřit na notebooku s LOD a referenčním savem.
 - 2026-12-17 — **M3 uzavřen (T45).** Pokrytí 3D modely v dohledu 24 dlaždic: Ivor v Zakopaném pokladu 93,0 %, Ivor ve Vikingovi 91,7 %;
   119,7 FPS na notebooku (T43); export 4096 px ze 3D s `H3SPRITE_HD.LOD` a referenčními savy ~3 s; úvodní JS 191 kB gzip. **3D je výchozí
-  vzhled**, klasický 2D přes přepínač nebo `?look=2d`. `ASSETS.md` doplněný o GLB hrdinů (CC BY 4.0, Meshy). Výhrada: `creature.monster`
-  je procedurální záloha a čeká na schválení v galerii nebo GLB příšer. Tabulka ověření v `M3_TASKS.md`, T45.
+  vzhled**, klasický 2D přes přepínač nebo `?look=2d`. `ASSETS.md` doplněný o GLB hrdinů (CC BY 4.0, Meshy). `creature.monster`
+  uživatel schválil jako procedurální zálohu, dokud příšery nemají GLB. Tabulka ověření v `M3_TASKS.md`, T45.
 
 ## Další kroky
 
@@ -143,7 +143,7 @@ Pořadí pro příští session:
 
 1. Rozpad M4 na tasky (`docs/M4_TASKS.md`): PBR materiály terénu, slunce a stíny, vegetace, atmosféra, podzemí, barvy hráčů,
    post-processing, katalog ≥ 95 %, nastavení kvality, pohled na hrad zvenku.
-2. Příšery: schválit procedurální `creature.monster` v galerii, nebo GLB podle potřeby (`creature.<id>`, postup v `ASSETS.md`).
+2. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 3. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
 4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
 
