@@ -186,6 +186,9 @@ export 4096 px ze 3D ~3 s, úvodní JS 191 kB gzip. 3D je výchozí vzhled. Ově
 Cíl: pohled působí jako fotografie / moderní hra, ne jako schéma.
 
 Rozpad na tasky T46–T66: [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
+Rozhodnutí 2026-12-17 ([M4_TASKS.md](M4_TASKS.md#rozhodnutí-uživatele-2026-12-17)): terén nejdřív procedurální v2 (CC0 jen
+pro terén, když neobstojí), horizont podle okraje mapy, **pevné odpoledne** (bez posuvníku denní doby), města zvenku jen
+frakce + opevnění + kapitol (budovy v M8), referenční pohledy ze stanovišť v `local/maps`.
 
 - [ ] PBR materiály terénu (tráva, písek, sníh, bažina, láva, podzemí…) s detailními texturami a blendingem — T47, T51
 - [ ] Osvětlení: slunce + obloha (fyzikální model atmosféry), stíny (cascaded shadow maps), ambient occlusion — T48–T50
@@ -197,8 +200,8 @@ Rozpad na tasky T46–T66: [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 - [ ] Rozšířit katalog modelů na ≥ 95 % výskytů objektů v Complete mapách — T60–T62
 - [ ] Nastavení kvality (nízká/střední/vysoká) a vysoká kvalita pro export (8192 px) — T65
 - [ ] **Pohled na hrad zvenku** (přidáno 2026-12-15) — když stanoviště sousedí se vchodem města,
-      kamera se natočí na bránu a město má detailní 3D model podle frakce (hradby, věže, budovy podle
-      toho, co je ve městě postavené — u savu ze stavu města, u mapy z definice města v `.h3m`) — T63, T64
+      kamera se natočí na bránu a město má 3D model podle frakce a opevnění (hradby, věže, kapitol —
+      u savu ze stavu města, u mapy z definice města v `.h3m`); jednotlivé budovy až v M8 — T63, T64
 
 **Hotovo, když:** na 3 referenčních pohledech (tráva, sníh/poušť, podzemí) neruší žádný 2D placeholder ani
 artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 30 FPS na střední kvalitě.
@@ -209,7 +212,9 @@ artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 3
 
 - [ ] Zapamatovat složku hry (File System Access API + IndexedDB), fallback pro prohlížeče bez API
 - [ ] XMP metadata GPano v PNG (Facebook, Google Photos poznají 360°)
-- [ ] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště, nastavení denní doby
+- [ ] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště
+- [ ] *Nice-to-have:* posuvník denní doby (poloha slunce, barva oblohy a mlhy; M4 má pevné odpoledne a `?sun=` pro ladění)
+      — rozhodnutí 2026-12-17: není podmínkou M5, lze přesunout do kteréhokoli pozdějšího milníku
 - [ ] **Pohyb po mapě na webu** (přidáno 2026-12-15) — tlačítka (a šipky na klávesnici) pro posun
       stanoviště o 1 dlaždici po čtvercovém gridu (8 směrů, případně i přepnutí nadzemí/podzemí);
       po posunu se přegeneruje 360° pohled se zachovaným směrem kamery. Neprůchodné dlaždice
