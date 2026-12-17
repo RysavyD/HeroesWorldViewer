@@ -47,7 +47,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
    Kamera se ale nehýbe a dohled je jen 24 dlaždic: **jedna shadow mapa 4 096 px přes celý dohled** (~70 texelů na dlaždici) stačí,
    platí pro živý pohled i export stejně a počítá se jednou. CSM jen kdyby to nestačilo zblízka.
 3. **„Realistický“ je subjektivní.** Procedurální textury mají strop. Kontrola zůstává v galerii (👤), u terénu je otevřená
-   otázka, jestli zkusit CC0 fotografické textury (viz Otevřené otázky).
+   rozhodnuto: nejdřív procedurální v2, CC0 jen pro terén, když neobstojí (viz Rozhodnutí uživatele).
 4. **Výkon na integrované grafice a mobilu (M5).** Všechno nové musí mít vypínač v nastavení kvality (T65), nízká kvalita
    ≈ dnešní M3 vzhled.
 5. **Frakční města** potřebují data, která dnes nečteme: frakci a budovy z `.h3m` (dnes `r.skip(6)` v `town()`) i ze savu
@@ -109,7 +109,7 @@ Pokrytí ≥ 95 % dají T60 + T62 (~3 procentní body) a T61; města (T63) jsou 
 - **Tři referenční pohledy** pro „Hotovo, když“: tráva = Ivor v Zakopaném pokladu (save-1, [2, 67, 0]); sníh nebo poušť
   a podzemí = stanoviště vybraná v `local/maps` přes pohled shora (`?view=top`, klik). Zapsat soubor a souřadnice, snímky „před“
   do `local/out/m4/` (ne do gitu).
-- Rozhodnutí z Otevřených otázek zapsat sem a do `ROADMAP.md`.
+- ~~Rozhodnutí z Otevřených otázek zapsat sem a do `ROADMAP.md`.~~ Hotovo 2026-12-17 (Rozhodnutí uživatele na konci).
 
 **Hotovo, když:** sekce M4 v `RENDER_3D.md` je potvrzená uživatelem, referenční pohledy jsou vybrané a mají snímky „před“.
 
@@ -129,7 +129,7 @@ Pokrytí ≥ 95 % dají T60 + T62 (~3 procentní body) a T61; města (T63) jsou 
 - Atmosférická obloha (Preetham / `Sky` z three.js examples nebo vlastní jednodušší model rozptylu) místo gradientu, kotouč slunce,
   procedurální mraky (2D šum ve výšce, pomalý posun v živém pohledu).
 - Poloha slunce z parametru (azimut, výška) v `look.ts`. Výchozí: odpoledne z jihozápadu (stíny ve hře padají doprava dolů).
-  Parametr `?sun=az,el` pro ladění; nastavení denní doby v UI je v M5.
+  Parametr `?sun=az,el` pro ladění; posuvník denní doby v UI je nice-to-have pro pozdější milník (rozhodnutí 2026-12-17).
 - **Osvětlení z oblohy:** z oblohy se při stavbě scény vytvoří environment mapa (`PMREMGenerator`) jako `scene.environment`
   → PBR materiály dostanou odlesky a ambient z oblohy; `HemisphereLight` zeslabit nebo zrušit.
 - Barva slunce a mlhy odvozená z polohy slunce (nízko = teplejší), aby obloha, mlha a voda ladily.
@@ -161,7 +161,7 @@ Pokrytí ≥ 95 % dají T60 + T62 (~3 procentní body) a T61; města (T63) jsou 
 
 - Pro každý terén (tráva, hlína, písek, sníh, bažina, pustina, skála, láva, podzemí, dno vody) sada albedo + normála + drsnost
   (+ výška pro přechody), generovaná procedurálně při startu do texturového pole (`DataArrayTexture`, 512–1 024 px podle kvality),
-  nebo CC0 textury podle rozhodnutí (Otevřené otázky).
+  CC0 textury jen tehdy, když procedurální v galerii neobstojí (rozhodnutí 2026-12-17).
 - Přechody mezi terény **podle výšky textury** (tráva prorůstá mezi kameny) místo lineárního prolnutí, triplanár na strmých svazích
   (skála na stěnách hor), makro variace a míchání dvou měřítek proti viditelnému opakování.
 - Sníh se drží na plochách, ne na svazích; mokrý tmavší pás u vody a řek zůstává (T33).
@@ -194,7 +194,7 @@ Pokrytí ≥ 95 % dají T60 + T62 (~3 procentní body) a T61; města (T63) jsou 
   při zachování radiální vzdálenosti (T44).
 - **Horizont:** dnes terén za dohledem a za okrajem mapy klesá do mlhy. Nový prstenec nízkého detailu do ~200 jednotek:
   pokračování terénu mapy v hrubém rozlišení (hory podle skutečných hor mapy), za okrajem mapy podle okrajových dlaždic
-  — voda → moře k obzoru, jinak zvlněné kopce / vzdálené hory v oparu (podle rozhodnutí v Otevřených otázkách).
+  — voda → moře k obzoru, jinak zvlněné kopce / vzdálené hory v oparu (rozhodnutí 2026-12-17).
 - Dohled pro objekty (24 dlaždic) se nemění, prstenec je jen terén a siluety.
 
 **Hotovo, když:** obzor je vidět ve všech směrech (moře / hory), nikde se svět „neutrhne“ do šedé mlhy.
@@ -327,15 +327,17 @@ Ze starších tasků zůstalo otevřené jen málo; většina už je hotová:
 - **Bajt +0x0E hráče (člověk / AI) na hotseatu** — s vzhledem nesouvisí, zůstává jako otevřený bod v `SAVEGAME_FORMAT.md`;
   hodí se k M5 (chybové hlášky a výběr hráče), až bude save z hotseatu.
 
-## Otevřené otázky (k rozhodnutí uživatele)
+## Rozhodnutí uživatele (2026-12-17)
 
-- **Textury terénu: procedurální, nebo CC0 fotografické?** Procedurální (jako M3) nic neváží a nemají licenční starosti, ale
-  „fotografický“ dojem mají těžko. CC0 sady (ambientCG, Poly Haven) jako KTX2 by pro ~10 terénů vyšly na ~6–10 MB v rámci
-  rozpočtu ≤ 20 MB z ROADMAP. **Návrh:** v T51 nejdřív procedurální v2; když v galerii neobstojí, zkusit CC0 jen pro terén
-  (největší plocha obrazu), modely nechat procedurální.
-- **Horizont za okrajem mapy:** podle okraje (voda → moře, jinak kopce a hory v oparu), nebo jen mlha? **Návrh:** podle okraje (T54).
-- **Denní doba v M4:** pevné odpoledne + `?sun=` pro ladění a posuvník až v M5 (jak je v ROADMAP), nebo posuvník už teď?
-  **Návrh:** pevné odpoledne, UI v M5 — obloha a stíny z T48/T49 ho ale umožní bez další práce.
-- **Města zvenku — kolik podrobností:** jen frakce + opevnění + kapitol (jako na mapě ve hře), nebo všechny postavené budovy?
-  **Návrh:** frakce a opevnění (T63); jednotlivé budovy patří do pohledu uvnitř hradu (M8).
-- **Referenční pohledy sníh/poušť a podzemí:** stačí stanoviště vybraná v mapách z `local/maps` (bez nového savu)? **Návrh:** ano (T46).
+Odpovědi na otevřené otázky z rozpadu M4:
+
+1. **Textury terénu:** v T51 nejdřív **procedurální v2**; když v galerii neobstojí, zkusit **CC0 fotografické jen pro terén**
+   (ambientCG / Poly Haven jako KTX2, ~6–10 MB, evidence v `ASSETS.md`). Modely zůstávají procedurální.
+2. **Horizont za okrajem mapy podle okraje** (T54): okrajové dlaždice s vodou → moře k obzoru, jinak zvlněné kopce
+   a vzdálené hory v oparu. Ne jen mlha.
+3. **Denní doba: pevné odpoledne** (slunce z jihozápadu) + `?sun=az,el` jen pro ladění. **Posuvník denní doby je nice-to-have**
+   do pozdějšího milníku (ROADMAP, M5 a dál), v M4 se nedělá; obloha a stíny z T48/T49 ho ale nesmí znemožnit
+   (poloha slunce je jeden parametr v `look.ts`).
+4. **Města zvenku jen frakce + opevnění (+ kapitol)** (T63). Jednotlivé postavené budovy a jejich detaily patří do pohledu
+   uvnitř hradu (**M8**).
+5. **Referenční pohledy sníh/poušť a podzemí** stačí ze stanovišť v mapách z `local/maps`, **bez nového savu** (T46).
