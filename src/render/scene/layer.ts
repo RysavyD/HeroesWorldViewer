@@ -48,6 +48,8 @@ export interface LayerContext {
   sun: SunPosition;
   /** Shadow map size in px, 0 = no shadows (T49). */
   shadowMapSize: number;
+  /** Scattered grass and pebbles density (T53); missing/0 = none. */
+  scatter?: number;
 }
 
 export interface BuiltLayer {

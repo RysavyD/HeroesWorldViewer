@@ -3,6 +3,7 @@ import type { AssetProvider } from '../assets.ts';
 import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
+import { scatterLayer } from './scatter3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
 import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
 import { skyMaterial, type SkyParams } from './sky.ts';
@@ -24,7 +25,7 @@ const RELIEF: Record<Look, boolean> = { '2d': false, '3d': true };
 /** Layers per look, in build order. */
 const LOOKS: Record<Look, Layer[]> = {
   '2d': [groundPlaneLayer(false), billboardLayer],
-  '3d': [lightsLayer, terrainLayer, waterLayer, objectLayer],
+  '3d': [lightsLayer, terrainLayer, scatterLayer, waterLayer, objectLayer],
 };
 
 /**
@@ -308,6 +309,7 @@ export class PanoramaView {
       rig: rigFor(this.lookFor3d(opts), viewpoint.z === 1),
       sun: this.lookFor3d(opts).sun,
       shadowMapSize: this.lookFor3d(opts).shadowMapSize,
+      scatter: this.lookFor3d(opts).scatter,
     };
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];

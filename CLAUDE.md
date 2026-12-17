@@ -51,7 +51,7 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
 - `src/render/scene/` — Three.js scéna: `view.ts` (`PanoramaView`: kamera, ovládání, obloha, export PNG, `?stats`, měření `bench.ts`),
   `look.ts` (vzhled M4: tone mapping, expozice, slunce, světla a barvy oblohy; `?tone=`, `?exposure=`, `?sun=az,el`, `?clouds=`),
   `sky.ts` (obloha se sluncem a mraky, zdroj environment mapy),
-  `batching.ts` (dávky instancí → `BatchedMesh` po materiálech),
+  `batching.ts` (dávky instancí → `BatchedMesh` po materiálech), `scatter3d.ts` (tráva a kamínky, T53),
   vrstvy `layers2d.ts` (klasický 2D vzhled: zem jako canvas textura, billboardy) a `layers3d.ts` (3D vzhled, výchozí od T45; 2D `?look=2d`)
 - `src/render/terrain/` — 3D terén: `heightmap.ts` (výšky, `heightAt`, koryta řek; bez DOM), `network.ts` (průběh cest a řek),
   `material.ts` (procedurální shader terénu s přechody), `water.ts` (vodní hladina)

@@ -168,3 +168,51 @@ describe('materials and models v2 (T52)', () => {
     expect(pine.parts.some((p) => p.material.startsWith('leaf-card'))).toBe(false);
   });
 });
+
+import { SCATTER_CLEAR, SCATTER_FAR, scatterFalloff, scatterPieces } from '../src/render/terrain/scatter.ts';
+import { tuftGeometry } from '../src/render/scene/scatter3d.ts';
+import { DEFAULT_LOOK as LOOK_T53 } from '../src/render/scene/look.ts';
+
+describe('scattered ground detail (T53)', () => {
+  const rect = { x0: 0, y0: 0, w: 30, h: 30, z: 0 };
+  it('deterministic, dense near the viewer, nothing beyond the far edge or at the eye', () => {
+    const w = grassWorld([]);
+    const a = scatterPieces(w, rect, 15.5, 15.5);
+    const b = scatterPieces(w, rect, 15.5, 15.5);
+    expect(a.get('grass')!.length).toBeGreaterThan(1000);
+    expect(a.get('grass')).toEqual(b.get('grass'));
+    for (const p of a.get('grass')!) {
+      const d = Math.hypot(p.x - 15.5, p.z - 15.5);
+      expect(d).toBeGreaterThanOrEqual(SCATTER_CLEAR);
+      expect(d).toBeLessThan(SCATTER_FAR + 2);
+    }
+    expect(scatterFalloff(3)).toBe(1);
+    expect(scatterFalloff(14)).toBeLessThan(1);
+    expect(scatterFalloff(SCATTER_FAR)).toBe(0);
+  });
+
+  it('no scatter on roads, rivers, water or under objects; density 0 = off', () => {
+    const w = grassWorld([{ x: 12, y: 12, z: 0, template: { defName: 't.def', ...blockMasks(2, 2), objClass: 135, objSubclass: 0, printPriority: 0 } }]);
+    const t = w.tiles[0];
+    t[15 * 30 + 18].road = 1;
+    t[15 * 30 + 19].river = 1;
+    t[15 * 30 + 20].terrain = Terrain.Water;
+    const pieces = [...scatterPieces(w, rect, 15.5, 15.5).values()].flat();
+    const on = (x: number, y: number) => pieces.some((p) => Math.floor(p.x) === x && Math.floor(p.z) === y);
+    expect(on(18, 15) || on(19, 15) || on(20, 15)).toBe(false);
+    expect(on(11, 11) || on(12, 12) || on(12, 11) || on(11, 12)).toBe(false);
+    expect(on(14, 15)).toBe(true);
+    expect([...scatterPieces(w, rect, 15.5, 15.5, 0).values()].flat()).toHaveLength(0);
+  });
+
+  it('tufts: 3 triangles per blade, sway 0 at the root; on by default, off with ?grass=0', () => {
+    const g = tuftGeometry({ blades: 5, height: [0.1, 0.2], width: 0.02, spread: 0.05, lean: 0.3 });
+    expect(g.getAttribute('position').count).toBe(5 * 9);
+    const sway = g.getAttribute('sway');
+    const pos = g.getAttribute('position');
+    for (let i = 0; i < sway.count; i++) if (pos.getY(i) === 0) expect(sway.getX(i)).toBe(0);
+    expect(LOOK_T53.scatter).toBe(1);
+    expect(M3_LOOK.scatter).toBe(0);
+    expect(lookFromParams(new URLSearchParams('grass=0')).scatter).toBe(0);
+  });
+});

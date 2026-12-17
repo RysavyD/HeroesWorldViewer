@@ -75,7 +75,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T50 ✅ | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
 | T51 ✅ | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
 | T52 ✅ | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
-| T53 | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
+| T53 ✅ | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
 | T54 | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
 | T55 | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
 | T56 | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
@@ -201,7 +201,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** materiály dostaly mikroreliéf a proměnnou drsnost z triplanární textury (`BUMP` v `materials.ts`, `hwvBump` sdílený s terénem v `models/shading.ts`), listí translucenci proti slunci, koruny listnáčů 120 alpha-tested karet listí ve vysokém detailu (rozpočet △ drží). Viz `RENDER_3D.md`, „Materiály a modely v2 (T52)“. **Čeká na schválení v galerii** (`/gallery.html?g=tree.broadleaf`, budovy, skály) — pak doplnit stav v `ASSETS.md`.
 
-## T53 — Rozptýlená vegetace a drobnosti
+## T53 — Rozptýlená vegetace a drobnosti ✅
 
 - Na volných dlaždicích (ne cesty, vstupy, voda, okolí oka) instancované trsy trávy, kamínky, lístí, keříky, sněhové jazyky,
   pouštní kameny — sada podle terénu, hustota podle terénu a vzdálenosti (do ~10 dlaždic hustě, dál řídce a pak nic — kryje to mlha a detail terénu).
@@ -209,6 +209,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Vítr ve vertex shaderu (napojí T58), na nízké kvalitě tráva vypnutá.
 
 **Hotovo, když:** louka u Ivora (save-1) působí jako tráva, ne jako barva (👤), FPS v rozpočtu.
+
+**Stav 2026-12-17:** tráva, rákos, suchá tráva a kamínky na volných dlaždicích podle terénu (`terrain/scatter.ts`, vrstva `scene/scatter3d.ts`), deterministicky, hustě do 8 dlaždic, do 18 řídce; `?grass=0..3`. Viz `RENDER_3D.md`, „Rozptýlená tráva a drobnosti (T53)“. Louka: save-1 [5, 41, 0]. **Čeká na schválení** (tráva jako tráva) a měření FPS na notebooku.
 
 ## T54 — Atmosféra a dálka
 

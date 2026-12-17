@@ -350,6 +350,18 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   `pow(max(dot(pohled, slunce), 0), 4)` plus slabé světlo na odvrácené straně, síla `rig.sun × 0,35`. Směr a barvu slunce
   nastavuje vrstva světel (`setFoliageSun`), v podzemí je vypnutá.
 
+### Rozptýlená tráva a drobnosti (T53)
+
+- `terrain/scatter.ts` (bez DOM): na volných dlaždicích (souš bez cesty a řeky, bez objektu včetně vstupů a plochých objektů)
+  rozmístí kusy podle terénu — tráva 20/dlaždici, bažina rákos 6 + tráva 4, hlína suchá tráva a kamínky, hrubý terén suchá tráva
+  a kameny, písek, sníh, podzemí a láva kamínky (`SCATTER_DENSITY`). Pozice deterministicky z hashe dlaždice.
+- Hustota: plná do 8 dlaždic, k 18 dlaždicím klesá na 15 %, dál nic (kryje mlha a detail terénu). U oka (0,7) nic.
+- `scene/scatter3d.ts`: jeden `InstancedMesh` na druh (tráva, rákos, suchá tráva, kamínky). Trsy jsou zúžené pásy
+  (3 △ na stéblo, bez alfy — žádné třídění ani overdraw), normály nahoru (stínují se jako zem), u kořene tmavší.
+  Barva instancí podle terénu ±12 %. Stíny přijímají, nevrhají. Translucence jako listí (T52).
+- Vítr: atribut `sway` a uniformy `WIND` (`hwvTime`, `hwvWind`) — kmitání špiček, fáze podle polohy. Napojení a export bez času v T58.
+- Hustota je `look.scatter` (1, M3 vzhled 0), `?grass=0..3`; nízká kvalita (T65) trávu vypne.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |
