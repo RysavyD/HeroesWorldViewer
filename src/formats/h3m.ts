@@ -322,7 +322,10 @@ class H3mParser {
       const obj: MapObject = { x, y, z, template };
       const bodyStart = r.pos;
       try {
+        this.bodyOwner = undefined;
         const hero = this.objectBody(template);
+        // initial owner of flaggable objects (T57); a save overrides it where it has the object's record
+        if (this.bodyOwner !== undefined) obj.owner = this.bodyOwner;
         if (hero && template.objClass !== OBJ.PRISON) {
           // Hero sprite anchor is one tile right of the tile the hero stands on.
           heroes.push({ ...hero, x: x - 1, y, z });
@@ -481,10 +484,13 @@ class H3mParser {
     return { name: name || `Hrdina #${heroType === 0xff ? '?' : heroType}`, x: 0, y: 0, z: 0, owner, heroType };
   }
 
+  /** Owner read from the last object body (towns, mines, dwellings, shipyards, lighthouses, garrisons). */
+  private bodyOwner: number | undefined;
+
   private town(): void {
     const r = this.r;
     if (this.isAB) r.u32();
-    r.u8(); // owner
+    this.bodyOwner = r.u8();
     if (r.bool()) r.str();
     if (r.bool()) this.creatureSet(7);
     r.u8(); // formation
@@ -559,7 +565,7 @@ class H3mParser {
         return;
       case OBJ.GARRISON:
       case OBJ.GARRISON2:
-        r.u8();
+        this.bodyOwner = r.u8();
         r.skip(3);
         this.creatureSet(7);
         if (this.isAB) r.u8();
@@ -593,7 +599,8 @@ class H3mParser {
       case OBJ.CREATURE_GENERATOR4:
       case OBJ.SHIPYARD:
       case OBJ.LIGHTHOUSE:
-        r.skip(4);
+        this.bodyOwner = r.u8(); // u32, owner in the low byte
+        r.skip(3);
         return;
       case OBJ.SHRINE_1:
       case OBJ.SHRINE_2:
@@ -610,7 +617,8 @@ class H3mParser {
       case OBJ.RANDOM_DWELLING:
       case OBJ.RANDOM_DWELLING_LVL:
       case OBJ.RANDOM_DWELLING_FACTION: {
-        r.u32(); // owner
+        this.bodyOwner = r.u8(); // u32 owner
+        r.skip(3);
         if (t.objClass !== OBJ.RANDOM_DWELLING_FACTION) {
           if (r.u32() === 0) r.u16();
         }

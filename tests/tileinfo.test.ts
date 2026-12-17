@@ -50,8 +50,8 @@ describe('describeTile', () => {
   it('lists ground, objects with flags and the anchor of non-anchor tiles', () => {
     const lines = describeTile(index, 9, 9);
     expect(lines[0]).toBe('9, 9, 0 — tráva, čistá řeka, dlážděná cesta');
-    expect(describeTile(index, 9, 8)[1]).toBe('Mine: Ore Pit — AVMore0.def, třída 53/2 @10,8 [vstup, blok]');
-    expect(describeTile(index, 10, 8)[1]).toBe('Mine: Ore Pit — AVMore0.def, třída 53/2 [kotva, blok]');
+    expect(describeTile(index, 9, 8)[1]).toBe('Mine: Ore Pit — vlastník: nikdo — AVMore0.def, třída 53/2 @10,8 [vstup, blok]');
+    expect(describeTile(index, 10, 8)[1]).toBe('Mine: Ore Pit — vlastník: nikdo — AVMore0.def, třída 53/2 [kotva, blok]');
     expect(describeTile(index, 20, 20)[1]).toContain('Event (skrytý)');
   });
 
@@ -75,6 +75,7 @@ describe('describeTile with owners (T19)', () => {
     expect(describeTile(index, 10, 8)[1]).toContain('Ore Pit — vlastník: Zelený');
     const free = new TileIndex({ ...world, objects: world.objects.map((o, i) => (i === 0 ? { ...o, owner: 255 } : o)) }, 0);
     expect(describeTile(free, 10, 8)[1]).toContain('vlastník: nikdo');
-    expect(describeTile(new TileIndex(world, 0), 10, 8)[1]).not.toContain('vlastník'); // map: unknown
+    // the map gives the initial owner (T57); unknown only for objects without an owner field
+    expect(describeTile(new TileIndex({ ...world, objects: world.objects.map((o) => ({ ...o, owner: undefined })) }, 0), 10, 8)[1]).not.toContain('vlastník');
   });
 });

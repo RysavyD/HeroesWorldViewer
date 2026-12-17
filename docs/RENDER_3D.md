@@ -403,6 +403,17 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - Sprity bez modelu (neosvětlené billboardy) mají v podzemí jas 0,35, aby ve tmě nesvítily.
 - Stín ze stropu nevzniká (v podzemí není slunce); pochodně stíny nevrhají (bodová stínová mapa = 6 průchodů na světlo).
 
+### Barvy hráčů (T57)
+
+- Mapa `.h3m` nově dává **počátečního vlastníka** měst, dolů, obydlí (i náhodných), loděnic, majáků a posádek
+  (`MapObject.owner`, `h3m.ts`). Save ho přepíše tam, kde má záznam objektu (doly + majáky, obydlí, města — `OWNED_ARRAYS`).
+- **Samostatná vlajka** (`models/flag.ts`, `ownerFlag`): objekty s vlastníkem, jejichž model ani sprite vlajku nemá
+  (sprity mají oblast vlajky průhlednou), dostanou tyč s látkou barvy hráče v zadním pravém rohu kotevní dlaždice.
+  Látka má 4 segmenty (vítr v T58). Neutrální objekty vlajku nemají; počet ve `?stats` (`vlajky`).
+- Hrdinové mají barvu hráče na plášti, čabraku a praporu od T41.
+- **Neudělané:** vlastníci loděnic a posádek v savu — hledání rozdílovými savy (jako T19) potřebuje uložené hry z běžící hry;
+  do té doby platí vlastník z mapy (u savu může být zastaralý).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

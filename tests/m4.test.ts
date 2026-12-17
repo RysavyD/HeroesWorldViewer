@@ -317,3 +317,33 @@ describe('underground (T56)', () => {
     for (const h of c) expect(h).toBeGreaterThanOrEqual(1);
   });
 });
+
+import { parseH3m } from '../src/formats/h3m.ts';
+import { buildSodMap } from './builders.ts';
+import { ownerFlag } from '../src/render/models/flag.ts';
+
+describe('player colours on flagged objects (T57)', () => {
+  it('the map gives the initial owner of shipyards, lighthouses, garrisons and mines', () => {
+    const map = parseH3m(
+      buildSodMap({
+        size: 36,
+        levels: 1,
+        templates: [{ def: 'AVXshyd0.def', cls: 87 }, { def: 'AVCgar10.def', cls: 33 }, { def: 'AVMgold.def', cls: 53 }, { def: 'AVXlth0.def', cls: 42 }],
+        objects: [
+          { x: 3, y: 3, z: 0, template: 0, body: (w) => w.u32(2) },
+          { x: 8, y: 3, z: 0, template: 1, body: (w) => w.u8(5).zeros(3).zeros(7 * 4).u8(0).zeros(8) },
+          { x: 12, y: 3, z: 0, template: 2, body: (w) => w.u32(0xff) },
+          { x: 16, y: 3, z: 0, template: 3, body: (w) => w.u32(1) },
+        ],
+      }),
+      { strict: true },
+    );
+    expect(map.objects.map((o) => o.owner)).toEqual([2, 5, 255, 1]);
+  });
+
+  it('stand-alone flag: a pole and a segmented cloth that can wave', () => {
+    const f = ownerFlag();
+    expect(f.parts.map((p) => p.material)).toEqual(['metal', 'flag']);
+    expect(f.parts[1].geometry.getAttribute('position').count).toBeGreaterThan(4);
+  });
+});

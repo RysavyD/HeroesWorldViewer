@@ -24,6 +24,7 @@ import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/
 import { waterGeometry, waterMaterial } from '../terrain/water.ts';
 import { terrainOcclusion } from '../terrain/occlusion.ts';
 import { setFoliageSun, TRANSLUCENCY } from '../models/shading.ts';
+import { ownerFlag } from '../models/flag.ts';
 import { HORIZON_RADIUS, horizonRing } from '../terrain/horizon.ts';
 import { WATER_LEVEL } from '../terrain/heightmap.ts';
 
@@ -318,14 +319,32 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   let modelled = 0;
   let placeholders = 0;
   let billboards = 0;
+  // stand-alone owner flags (T57) for owned objects that show no flag of their own
+  let flagModel: ReturnType<typeof ownerFlag> | undefined;
+  let flags = 0;
+  const addOwnerFlag = (o: MapObject) => {
+    if (o.owner === undefined || !(o.owner in PLAYER_COLORS)) return;
+    if (!flagModel) {
+      flagModel = ownerFlag();
+      for (const part of flagModel.parts) d.add(part.geometry);
+    }
+    // back right corner of the anchor tile, the cloth towards the east
+    const x = o.x + 0.8, z = o.y + 0.2;
+    const m = new THREE.Matrix4().makeTranslation(x, ctx.heightAt(x, z), z);
+    const tint = PLAYER_COLORS[o.owner];
+    flagModel.parts.forEach((part, i) => add(`owner-flag|${i}|${part.material === 'flag' ? tint : ''}`, part.geometry, materials.get(part.material, part.material === 'flag' ? tint : undefined), m));
+    flags++;
+  };
   for (const { o, entry, pieces } of placed) {
     const sprite = sprites.get(o);
+    let flagged = false;
     if (sprite) {
       const mesh = objectSpriteBillboard(o, sprite, ctx, d);
       // unlit sprites would glow in the dark cave: dim them to the cave light (T56)
       if (mesh && ctx.viewpoint.z === 1) (mesh.material as THREE.MeshBasicMaterial).color.setScalar(UNDERGROUND_SPRITE);
       if (mesh) group.add(mesh);
       billboards++;
+      addOwnerFlag(o);
       continue;
     }
     const gen: ModelGenerator<FootprintParams> | undefined = isAvailable(entry.generator) ? gens.get(entry.generator) : undefined;
@@ -343,6 +362,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
         const model = models.get(gen, params, v, mctx);
         const base = modelKey(gen, params, v, mctx); // same shape → same InstancedMesh
         const m = pieceMatrix(p, false);
+        if (model.parts.some((part) => part.material === 'flag')) flagged = true;
         model.parts.forEach((part, i) => {
           // flags fly the owner's colour (T19 data); unowned ones stay white
           const tint = part.material === 'flag' ? (PLAYER_COLORS[o.owner ?? 255] ?? NEUTRAL_FLAG) : undefined;
@@ -355,6 +375,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
         placeholders++;
       }
     }
+    if (!flagged && !glb) addOwnerFlag(o);
   }
   // other heroes on horseback (T41): the owner's colour on cloak, saddle cloth and banner; side view to the viewer
   const heroGen: ModelGenerator<FootprintParams & { magic: number }> | undefined = gens.get('creature.hero');
@@ -388,5 +409,5 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     group.add(d.add(mesh));
   }
 
-  return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders, billboardy: billboards } };
+  return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders, billboardy: billboards, vlajky: flags } };
 };

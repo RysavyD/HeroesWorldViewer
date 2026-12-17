@@ -10,6 +10,7 @@
 import { BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, PlaneGeometry } from 'three';
 import { fitToFootprint, lump, merge, parts, splitBySlope, T, tube, waveNoise } from './geom.ts';
 import { resourceHeap } from './resources.ts';
+import { flag } from './flag.ts';
 import type { Rng } from './rng.ts';
 import type { MaterialKey, ModelContext, ModelGenerator, ModelParts } from './types.ts';
 
@@ -90,20 +91,6 @@ function gableRoof(r: Rect, y: number, rh: number, o = 0.06): BufferGeometry {
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   g.computeVertexNormals();
   return g;
-}
-
-/** Flag on a pole standing at (x, y, z): pole `metal`, cloth `flag`. */
-function flag(x: number, y: number, z: number, size: number, high: boolean): Part[] {
-  const pole = tube([x, y, z], [x, y + size * 1.6, z], size * 0.04, size * 0.03, high ? 5 : 3);
-  const cloth = new PlaneGeometry(size * 0.8, size * 0.5, high ? 4 : 1, 1);
-  const pos = cloth.getAttribute('position');
-  for (let i = 0; i < pos.count; i++) {
-    const u = (pos.getX(i) + size * 0.4) / (size * 0.8);
-    pos.setZ(i, Math.sin(u * Math.PI * 1.5) * size * 0.06 * u);
-  }
-  cloth.computeVertexNormals();
-  cloth.translate(x + size * 0.4, y + size * 1.35, z);
-  return [[pole, 'metal'], [cloth, 'flag']];
 }
 
 /** Dark rectangle (door, window, tunnel) on a plane facing +Z at depth z. */

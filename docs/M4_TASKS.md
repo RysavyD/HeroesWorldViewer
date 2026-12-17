@@ -79,7 +79,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T54 ✅ | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
 | T55 ✅ | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
 | T56 ✅ | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
-| T57 | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
+| T57 ✅ | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
 | T58 | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
 | T59 | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
 | T60 | Katalog: artefakty a malé navštěvovatelné objekty (obelisk, kámen moudrosti, studna, svatyně…) | 🧪 + 👤 | T52 | M |
@@ -248,7 +248,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** jeskynní strop s krápníky, světla z lávy a pochodní u vstupů (≤ 8 dynamických), teplý hustší opar, ztlumené sprity (`terrain/cave.ts`, `scene/cave3d.ts`). Referenční pohled [34, 40, 1] už není černá prázdnota (`local/out/m4/t56/`). **Čeká na schválení.**
 
-## T57 — Barvy hráčů na objektech
+## T57 — Barvy hráčů na objektech ✅
 
 - Dnes mají vlajku doly, obydlí a města. Doplnit majáky, loděnice, posádky (garrisony, 33 a 219), hrdinové (prapor), případně
   další objekty s vlastníkem; neutrální objekty bez vlajky.
@@ -257,6 +257,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Vlajka jako látka (pár segmentů), aby šla rozvlnit v T58.
 
 **Hotovo, když:** na savu s obsazenými objekty mají všechny objekty s vlastníkem vlajku jeho barvy, vlastník loděnice sedí s hrou.
+
+**Stav 2026-12-17:** mapa dává počátečního vlastníka měst, dolů, obydlí, loděnic, majáků a posádek; objekty s vlastníkem bez vlastní vlajky dostanou samostatnou vlajku barvy hráče (`models/flag.ts`). Viz `RENDER_3D.md`, „Barvy hráčů (T57)“. **Zbývá:** vlastníci loděnic a posádek v savu (rozdílové savy z hry) — zatím platí vlastník z mapy.
 
 ## T58 — Animace
 
