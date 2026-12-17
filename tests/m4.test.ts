@@ -216,3 +216,40 @@ describe('scattered ground detail (T53)', () => {
     expect(lookFromParams(new URLSearchParams('grass=0')).scatter).toBe(0);
   });
 });
+
+import { HORIZON_RADIUS, horizonRing, tileOrEdge } from '../src/render/terrain/horizon.ts';
+import { WATER_LEVEL as WL } from '../src/render/terrain/heightmap.ts';
+import { atmosphereFog, atmosphereFogFactor, NEAR_FOG } from '../src/render/scene/equirect.ts';
+
+describe('atmosphere and horizon (T54)', () => {
+  it('off the map the edge tile continues (no road or river), with the distance beyond the edge', () => {
+    const w = grassWorld([]);
+    w.tiles[0][0].road = 2;
+    const e = tileOrEdge(w, -3, -1, 0)!;
+    expect(e.tile.terrain).toBe(Terrain.Grass);
+    expect(e.tile.road).toBe(0);
+    expect(e.beyond).toBe(3);
+    expect(tileOrEdge(w, 4, 4, 0)!.beyond).toBe(0);
+  });
+
+  it('ring: joins the detailed terrain at the inner edge, sea below the water level, land rises into hills', () => {
+    const w = grassWorld([]);
+    for (let y = 0; y < 30; y++) for (let x = 20; x < 30; x++) w.tiles[0][y * 30 + x].terrain = Terrain.Water; // east coast
+    const ring = horizonRing(w, 0, 15.5, 15.5, 10.2, () => 0.3, 64, 20);
+    const at = (r: number, s: number) => ring.positions[(r * 64 + s) * 3 + 1];
+    expect(at(0, 10)).toBeCloseTo(0.3 - 0.06, 5);
+    expect(at(20, 0)).toBeLessThan(WL); // east: open sea to the horizon
+    expect(at(20, 32)).toBeGreaterThan(1); // west: hills beyond the edge
+    const r = ring.positions;
+    expect(Math.hypot(r[20 * 64 * 3] - 15.5, r[20 * 64 * 3 + 2] - 15.5)).toBeCloseTo(HORIZON_RADIUS, 3);
+    expect(ring.index.length).toBe(20 * 64 * 6);
+  });
+
+  it('two-stage fog: most of it at the edge of the built area, horizon colour far away; flagged by negative near', () => {
+    expect(atmosphereFogFactor(5, 10, 24)).toBe(0);
+    expect(atmosphereFogFactor(24, 10, 24)).toBeCloseTo(NEAR_FOG, 5);
+    expect(atmosphereFogFactor(60, 10, 24)).toBeLessThan(0.9);
+    expect(atmosphereFogFactor(24 * 9, 10, 24)).toBeCloseTo(1, 5);
+    expect(atmosphereFog('#fff', 10, 24).near).toBeLessThan(0);
+  });
+});

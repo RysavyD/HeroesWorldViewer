@@ -8,13 +8,29 @@
  *
  * Units: tiles; +X east, +Z south; tile (x, y) spans [x, x+1] × [y, y+1].
  */
-import { Terrain, templateTiles, tileAt, type World } from '../../model/world.ts';
+import { Terrain, templateTiles, tileAt, type Tile, type World } from '../../model/world.ts';
 import { objectCategory } from '../../model/h3objects.ts';
 import { mixSeed } from '../models/rng.ts';
 import { networkSegments, segmentDistance, type Segment } from './network.ts';
 
 /** Water surface height (T33 puts the water plane here). */
 export const WATER_LEVEL = -0.15;
+
+/** Tile at (x, y), or off the map the nearest edge tile's terrain (no road or river) and the distance beyond the edge. */
+export function tileOrEdge(world: World, x: number, y: number, z: number): { tile: Tile; beyond: number } | undefined {
+  const t = tileAt(world, x, y, z);
+  if (t) return { tile: t, beyond: 0 };
+  const cx = Math.min(Math.max(x, 0), world.size - 1);
+  const cy = Math.min(Math.max(y, 0), world.size - 1);
+  const e = tileAt(world, cx, cy, z);
+  if (!e) return undefined;
+  return { tile: { ...e, road: 0, river: 0, roadFrame: 0, riverFrame: 0 }, beyond: Math.max(Math.abs(x - cx), Math.abs(y - cy)) };
+}
+
+/** Height of land off the map `beyond` tiles past the edge: a gentle rise into hills (before noise). */
+export function offMapLand(beyond: number): number {
+  return Math.min(beyond * 0.12, 1.2);
+}
 
 /** Tunable numbers (docs/RENDER_3D.md: *laditelné*). */
 export const TERRAIN = {
@@ -25,8 +41,6 @@ export const TERRAIN = {
   /** Water next to land (shoreline exactly at the tile border: (0 + -0.3) / 2 = WATER_LEVEL). */
   shallow: -0.3,
   deep: -0.6,
-  /** Outside the map: the ground sinks into the fog. */
-  offMap: -0.8,
   /** Lift of the ground under blocked tiles of mountains and hills (the model stands on top). */
   lift: { 134: 0.8, 123: 0.4, 206: 0.4, 207: 0.4, 208: 0.4, 209: 0.4, 158: 1.0 } as Readonly<Record<number, number>>,
   /** River channel (T33): bed height, flat bottom half-width and outer bank half-width in tiles. */
@@ -88,9 +102,13 @@ function tileField(world: World, rect: TileRect, viewpoint: { x: number; y: numb
   for (let y = y0; y < y0 + h; y++) {
     for (let x = x0; x < x0 + w; x++) {
       const i = idx(x, y);
-      const t = tileAt(world, x, y, rect.z);
-      if (!t) {
-        height[i] = TERRAIN.offMap;
+      const te = tileOrEdge(world, x, y, rect.z);
+      if (!te) continue;
+      const t = te.tile;
+      if (te.beyond && t.terrain !== Terrain.Water) {
+        // off the map the edge land rises into hills (T54); edge water continues as open sea (below)
+        height[i] = (TERRAIN.base[t.terrain] ?? 0) + offMapLand(te.beyond);
+        amp[i] = 0.3;
         continue;
       }
       // roads run half a tile lower than their tile (network.ts), so the tile below is levelled too
@@ -102,7 +120,7 @@ function tileField(world: World, rect: TileRect, viewpoint: { x: number; y: numb
         let shore = false;
         for (let dy = -1; dy <= 1 && !shore; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
-            const n = tileAt(world, x + dx, y + dy, rect.z);
+            const n = tileOrEdge(world, x + dx, y + dy, rect.z)?.tile;
             if (n && n.terrain !== Terrain.Water) {
               shore = true;
               break;

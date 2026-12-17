@@ -5,8 +5,8 @@
  * `time` is advanced by the view; export takes whatever frame is current (static image).
  */
 import * as THREE from 'three';
-import { Terrain, tileAt, type World } from '../../model/world.ts';
-import { WATER_LEVEL, type Heightfield, type TileRect } from './heightmap.ts';
+import { Terrain, type World } from '../../model/world.ts';
+import { tileOrEdge, WATER_LEVEL, type Heightfield, type TileRect } from './heightmap.ts';
 
 /** Surface colour (sRGB) by kind: 0 sea, 1–4 river type (clear, icy, muddy, lava). */
 const KIND_COLOR = ['#1f5a7a', '#3a7aa0', '#8ab8d0', '#6a5a38', '#ff6a1a'];
@@ -17,7 +17,7 @@ const SEGMENTS = 2;
 /** Builds the water geometry; undefined when there is no water in the rectangle. */
 export function waterGeometry(world: World, rect: TileRect, hf: Heightfield): THREE.BufferGeometry | undefined {
   const kindAt = (x: number, y: number): number => {
-    const t = tileAt(world, x, y, rect.z);
+    const t = tileOrEdge(world, x, y, rect.z)?.tile; // edge water continues as open sea (T54)
     if (!t) return -1;
     if (t.terrain === Terrain.Water) return 0;
     return t.river ? t.river : -1;
@@ -29,7 +29,7 @@ export function waterGeometry(world: World, rect: TileRect, hf: Heightfield): TH
   const c = new THREE.Color();
   for (let y = rect.y0; y < rect.y0 + rect.h; y++) {
     for (let x = rect.x0; x < rect.x0 + rect.w; x++) {
-      if (!tileAt(world, x, y, rect.z)) continue;
+      if (!tileOrEdge(world, x, y, rect.z)) continue;
       // own kind, or the wet neighbour's (land next to water gets a skirt that the ground mostly covers)
       let kind = kindAt(x, y);
       for (let dy = -1; dy <= 1 && kind < 0; dy++) for (let dx = -1; dx <= 1 && kind < 0; dx++) kind = kindAt(x + dx, y + dy);

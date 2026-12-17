@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Terrain, blockMasks, type MapObject, type Tile, type World } from '../src/model/world.ts';
-import { TERRAIN, WATER_LEVEL, buildHeightfield, valueNoise } from '../src/render/terrain/heightmap.ts';
+import { TERRAIN, WATER_LEVEL, buildHeightfield, offMapLand, valueNoise } from '../src/render/terrain/heightmap.ts';
 
 const SIZE = 30;
 
@@ -71,9 +71,10 @@ describe('buildHeightfield', () => {
     for (const [x, z] of [[6.25, 7.5], [9, 9], [12.75, 5.25]] as const) expect(part.heightAt(x, z)).toBeCloseTo(hf.heightAt(x, z), 5);
   });
 
-  it('outside the map the ground sinks, buildings are levelled', () => {
+  it('outside the map the edge land rises into hills (T54), buildings are levelled', () => {
     const edge = buildHeightfield(world(), { x0: -6, y0: -6, w: 12, h: 12, z: 0 }, { x: 3, y: 3 });
-    expect(edge.heightAt(-3, -3)).toBeCloseTo(TERRAIN.offMap, 5);
+    expect(edge.heightAt(-3.5, -3.5)).toBeGreaterThanOrEqual(offMapLand(4) - 1e-6);
+    expect(edge.heightAt(-4.5, -4.5)).toBeGreaterThan(edge.heightAt(-1.5, -1.5) - 0.3);
     const mine: MapObject = { x: 8, y: 26, z: 0, template: { defName: 'x.def', ...blockMasks(3, 2), objClass: 53, objSubclass: 0, printPriority: 0 } };
     const withMine = buildHeightfield(world([mine]), rect, vp);
     for (const [x, y] of [[6, 25], [7, 26], [8, 25]] as const) expect(withMine.heightAt(...centre(x, y))).toBeCloseTo(0, 5);

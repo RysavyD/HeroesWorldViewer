@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import type { AssetProvider } from '../assets.ts';
 import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
-import { lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
+import { horizonLayer, lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { scatterLayer } from './scatter3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
 import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
 import { skyMaterial, type SkyParams } from './sky.ts';
-import { CUBE_FACES, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
+import { CUBE_FACES, atmosphereFog, equirectFaceMaterial, faceFov, faceSize, useRadialFog } from './equirect.ts';
 import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
 import { groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
@@ -25,7 +25,7 @@ const RELIEF: Record<Look, boolean> = { '2d': false, '3d': true };
 /** Layers per look, in build order. */
 const LOOKS: Record<Look, Layer[]> = {
   '2d': [groundPlaneLayer(false), billboardLayer],
-  '3d': [lightsLayer, terrainLayer, scatterLayer, waterLayer, objectLayer],
+  '3d': [lightsLayer, terrainLayer, horizonLayer, scatterLayer, waterLayer, objectLayer],
 };
 
 /**
@@ -332,7 +332,9 @@ export class PanoramaView {
     const horizon = new THREE.Color(ctx.rig.horizon);
     const zenith = new THREE.Color(ctx.rig.zenith);
     this.scene.background = horizon;
-    this.scene.fog = new THREE.Fog(horizon, R * 0.45, R * 0.97);
+    // 3D surface: two-stage aerial perspective, the horizon ring shows through haze (T54); classic look and caves: plain fog
+    this.scene.fog =
+      opts.look === '3d' && viewpoint.z === 0 ? atmosphereFog(horizon, R * 0.45, R) : new THREE.Fog(horizon, R * 0.45, R * 0.97);
     // sun disc, glow and clouds come with the lighting from the sky (T48); M3 and underground keep the plain gradient
     const physical = ctx.rig.env > 0 && ctx.rig.sun > 0;
     const sky = this.sky(

@@ -76,7 +76,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T51 ✅ | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
 | T52 ✅ | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
 | T53 ✅ | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
-| T54 | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
+| T54 ✅ | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
 | T55 | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
 | T56 | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
 | T57 | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
@@ -212,7 +212,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** tráva, rákos, suchá tráva a kamínky na volných dlaždicích podle terénu (`terrain/scatter.ts`, vrstva `scene/scatter3d.ts`), deterministicky, hustě do 8 dlaždic, do 18 řídce; `?grass=0..3`. Viz `RENDER_3D.md`, „Rozptýlená tráva a drobnosti (T53)“. Louka: save-1 [5, 41, 0]. **Čeká na schválení** (tráva jako tráva) a měření FPS na notebooku.
 
-## T54 — Atmosféra a dálka
+## T54 — Atmosféra a dálka ✅
 
 - **Vzdušná perspektiva:** barva mlhy podle směru ke slunci a výšky (opar u země, dál modravý), exponenciální mlha místo lineární
   při zachování radiální vzdálenosti (T44).
@@ -222,6 +222,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Dohled pro objekty (24 dlaždic) se nemění, prstenec je jen terén a siluety.
 
 **Hotovo, když:** obzor je vidět ve všech směrech (moře / hory), nikde se svět „neutrhne“ do šedé mlhy.
+
+**Stav 2026-12-17:** za okrajem mapy pokračuje okrajová dlaždice (moře / kopce), prstenec nízkého detailu do 250 dlaždic (`terrain/horizon.ts`, `horizonLayer`) s mořem k obzoru a horami podle mapy, dvoustupňová radiální mlha (`atmosphereFog`). Obzor je vidět ve všech směrech (save-1 [5, 41, 0], export `local/out/m4/t54/`). Barva mlhy podle slunce zatím ne.
 
 ## T55 — Voda v2
 

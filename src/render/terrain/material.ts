@@ -9,7 +9,8 @@
  * terrains, large-scale variation against repetition, rock with triplanar pattern on steep slopes. All procedural in the shader.
  */
 import * as THREE from 'three';
-import { tileAt, type World } from '../../model/world.ts';
+import { type World } from '../../model/world.ts';
+import { tileOrEdge } from './heightmap.ts';
 import { makeCanvas } from '../assets.ts';
 import type { TileRect } from './heightmap.ts';
 import { networkSegments } from './network.ts';
@@ -21,7 +22,7 @@ export const MASK_PX = 16;
 /** Road band half-width in tiles. */
 export const ROAD_HALF_WIDTH = 0.2;
 
-/** Tile map texture: R = terrain id (255 = off the map), G = road type. One texel per tile, 1-tile margin. */
+/** Tile map texture: R = terrain id (off the map: the edge tile's; 255 = none), G = road type. One texel per tile, 1-tile margin. */
 export function tileMapTexture(world: World, rect: TileRect): { texture: THREE.DataTexture; x0: number; y0: number; w: number; h: number } {
   const x0 = rect.x0 - 1;
   const y0 = rect.y0 - 1;
@@ -30,7 +31,8 @@ export function tileMapTexture(world: World, rect: TileRect): { texture: THREE.D
   const data = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const t = tileAt(world, x0 + x, y0 + y, rect.z);
+      // off the map the edge tile's terrain continues (T54)
+      const t = tileOrEdge(world, x0 + x, y0 + y, rect.z)?.tile;
       const o = (y * w + x) * 4;
       data[o] = t ? t.terrain : 255;
       data[o + 1] = t ? t.road : 0;

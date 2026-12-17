@@ -24,6 +24,8 @@ import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/
 import { waterGeometry, waterMaterial } from '../terrain/water.ts';
 import { terrainOcclusion } from '../terrain/occlusion.ts';
 import { setFoliageSun, TRANSLUCENCY } from '../models/shading.ts';
+import { HORIZON_RADIUS, horizonRing } from '../terrain/horizon.ts';
+import { WATER_LEVEL } from '../terrain/heightmap.ts';
 
 /** Sun and sky light (docs/RENDER_3D.md, "Světlo"): no shadows in M3; underground only a dim warm fill. */
 export const lightsLayer: Layer = async (ctx) => {
@@ -130,6 +132,57 @@ export const waterLayer: Layer = async (ctx) => {
     },
     update: (t) => {
       mat.uniforms.time.value = t;
+    },
+  };
+};
+
+/**
+ * Horizon beyond the built area (T54): low-detail terrain ring out to `HORIZON_RADIUS` and an open sea plane under it,
+ * both seen through the far fog stage (`atmosphereFog`). Surface only; underground the cave closes the view.
+ */
+export const horizonLayer: Layer = async (ctx) => {
+  const group = new THREE.Group();
+  if (!ctx.heightfield || ctx.viewpoint.z !== 0) return { object: group, dispose: () => {} };
+  const d = new Disposer();
+  const inner = Math.round(ctx.opts.radius) + 0.2;
+  const ring = horizonRing(ctx.world, ctx.viewpoint.z, ctx.cx, ctx.cz, inner, ctx.heightAt);
+  const geo = d.add(new THREE.BufferGeometry());
+  geo.setAttribute('position', new THREE.BufferAttribute(ring.positions, 3));
+  const lin = new Float32Array(ring.colors.length);
+  const c = new THREE.Color();
+  for (let i = 0; i < lin.length; i += 3) {
+    c.setRGB(ring.colors[i], ring.colors[i + 1], ring.colors[i + 2], THREE.SRGBColorSpace);
+    lin.set([c.r, c.g, c.b], i);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(lin, 3));
+  geo.setIndex(new THREE.BufferAttribute(ring.index, 1));
+  geo.computeVertexNormals();
+  const mat = d.add(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  const land = new THREE.Mesh(geo, mat);
+  land.name = 'horizon-land';
+  group.add(land);
+  // open sea to the horizon, just under the detailed water so they never fight
+  const seaGeo = d.add(new THREE.RingGeometry(inner, HORIZON_RADIUS, 128, 6));
+  seaGeo.rotateX(-Math.PI / 2);
+  seaGeo.translate(ctx.cx, WATER_LEVEL - 0.02, ctx.cz);
+  const n = seaGeo.getAttribute('position').count;
+  const sea = new THREE.Color('#1f5a7a').convertSRGBToLinear();
+  seaGeo.setAttribute('depth', new THREE.BufferAttribute(new Float32Array(n).fill(3), 1));
+  seaGeo.setAttribute('waterColor', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => [sea.r, sea.g, sea.b][i % 3]), 3));
+  seaGeo.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n), 1));
+  const sun = sunDirection(ctx.sun);
+  const seaMat = d.add(
+    waterMaterial({ horizon: new THREE.Color(ctx.rig.horizon), zenith: new THREE.Color(ctx.rig.zenith), sun: new THREE.Vector3(...sun).normalize() }),
+  );
+  const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+  seaMesh.name = 'horizon-sea';
+  seaMesh.renderOrder = 1;
+  group.add(seaMesh);
+  return {
+    object: group,
+    dispose: () => d.dispose(),
+    update: (t) => {
+      seaMat.uniforms.time.value = t;
     },
   };
 };

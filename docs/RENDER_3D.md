@@ -362,6 +362,21 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
 - Vítr: atribut `sway` a uniformy `WIND` (`hwvTime`, `hwvWind`) — kmitání špiček, fáze podle polohy. Napojení a export bez času v T58.
 - Hustota je `look.scatter` (1, M3 vzhled 0), `?grass=0..3`; nízká kvalita (T65) trávu vypne.
 
+### Atmosféra a obzor (T54)
+
+- **Za okrajem mapy** pokračuje okrajová dlaždice (`tileOrEdge` v `heightmap.ts`, bez cest a řek): voda → otevřené moře
+  (výšky, materiál terénu i vodní hladina), souš → mírný výstup do kopců (`offMapLand`, 0,12 na dlaždici, max 1,2 + šum).
+  Dřívější „propad do tmy“ (`TERRAIN.offMap`) zmizel.
+- **Prstenec obzoru** (`terrain/horizon.ts`, vrstva `horizonLayer`): polární síť 128 × 30 od okraje postaveného čtverce
+  (R + 0,2) do `HORIZON_RADIUS` = 250 dlaždic, poloměry geometricky. Na vnitřním okraji kopíruje detailní terén o 6 cm níž
+  (detailní vyhrává), dál hrubé výšky: voda pod hladinou, souš zvlněné kopce rostoucí se vzdáleností, hory podle objektů
+  třídy 134 na mapě, za okrajem mapy kopce až hory. Barvy vrcholů podle terénu (`HORIZON_COLORS`). Pod ním mořská plocha
+  s materiálem vody (2 cm pod hladinou, ať nebojuje s blízkou vodou). Jen povrch; podzemí ne.
+- **Dvoustupňová mlha** (`atmosphereFog` v `equirect.ts`): radiální, do okraje postavené oblasti (R) naroste na 80 %,
+  zbytek pomalu do 9 R (~216 dlaždic) — obzor prosvítá oparem, objekty na okraji dohledu mizí jako dřív.
+  Příznak je záporné `near` (žádné nové uniformy pro všechny shadery); klasický vzhled a jeskyně mají lineární mlhu.
+- Neudělané: barva mlhy podle směru ke slunci (vyžaduje vlastní uniformu ve všech shaderech) — případně s post-processingem (T59).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

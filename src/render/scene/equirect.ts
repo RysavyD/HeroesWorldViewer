@@ -154,4 +154,33 @@ export function useRadialFog(): void {
   swap('fog_vertex', 'vFogDepth = - mvPosition.z;', 'vFogPosition = mvPosition.xyz;');
   swap('fog_pars_fragment', 'varying float vFogDepth;', 'varying vec3 vFogPosition;');
   swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tfloat vFogDepth = length( vFogPosition );');
+  // two-stage atmosphere (T54), flagged by a negative `near` (`atmosphereFog`)
+  swap(
+    'fog_fragment',
+    'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
+    `float fogFactor = smoothstep( abs( fogNear ), fogFar, vFogDepth );
+\t\tif ( fogNear < 0.0 ) fogFactor = fogFactor * ${NEAR_FOG.toFixed(3)} + ${(1 - NEAR_FOG).toFixed(3)} * smoothstep( fogFar, fogFar * ${FAR_FOG_FACTOR.toFixed(1)}, vFogDepth );`,
+  );
+}
+
+/** Share of the fog reached at the edge of the built area; the rest builds up out to `FAR_FOG_FACTOR` × that distance. */
+export const NEAR_FOG = 0.8;
+export const FAR_FOG_FACTOR = 9;
+
+/**
+ * Two-stage aerial perspective (T54): fog builds up to `NEAR_FOG` between `near` and `far` (the edge of the built area),
+ * then slowly to the full horizon colour at `FAR_FOG_FACTOR × far`, so the horizon ring (hills, sea) shows through haze.
+ * Needs `useRadialFog()`. Encoded as a negative `near`, so the classic look keeps its plain linear fog.
+ */
+export function atmosphereFog(color: THREE.ColorRepresentation, near: number, far: number): THREE.Fog {
+  return new THREE.Fog(color, -Math.max(near, 1e-3), far);
+}
+
+/** Fog factor of `atmosphereFog` in JS (tests, docs). */
+export function atmosphereFogFactor(d: number, near: number, far: number): number {
+  const ss = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  return ss(near, far, d) * NEAR_FOG + (1 - NEAR_FOG) * ss(far, far * FAR_FOG_FACTOR, d);
 }
