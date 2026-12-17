@@ -41,6 +41,7 @@ import { createRng, hashString, mixSeed } from '../render/models/rng.ts';
 import { triangleCount, type DetailLevel, type ModelContext, type ModelGenerator, type ModelParts } from '../render/models/types.ts';
 import { SKY } from '../render/scene/layer.ts';
 import { skyMaterial } from '../render/scene/sky.ts';
+import { bakeModelOcclusion } from '../render/models/ao.ts';
 import { TONE_MAPPINGS, lookFromParams, rigFor, sunColorAt, sunDirection } from '../render/scene/look.ts';
 import { parseAssetStatus } from './status.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
@@ -299,7 +300,7 @@ const lod = new LodLibrary();
 function build(gen: AnyGenerator, p: Record<string, number>, seed: number, ctx: ModelContext): { model: ModelParts; ms: number } {
   const t0 = performance.now();
   // Same seeding as ModelCache, so seeds 0–7 are exactly the in-game variants.
-  const model = gen.build(p, createRng(mixSeed(hashString(gen.id), seed)), ctx);
+  const model = bakeModelOcclusion(gen.build(p, createRng(mixSeed(hashString(gen.id), seed)), ctx));
   return { model, ms: performance.now() - t0 };
 }
 

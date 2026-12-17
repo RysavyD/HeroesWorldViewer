@@ -72,7 +72,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T47 ✅ | Barvy: tone mapping, expozice, kalibrace materiálů, oblohy a vody, tone mapping i v exportu | 🧪 | T46 | S–M |
 | T48 ✅ | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
 | T49 ✅ | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
-| T50 | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
+| T50 ✅ | Ambient occlusion: zapečené AO v modelech a terénu, kontaktní stín pod objekty | 🧪 | T49 | M |
 | T51 | PBR materiály terénu: detailní textury, normály, přechody podle výšky, proti opakování | 🧪 + 👤 | T47 | L |
 | T52 | Materiály a modely první sady v2: listí z karet, normal mapy, translucence, schválení v galerii | 🧪 + 👤 | T47 | L |
 | T53 | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
@@ -164,7 +164,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** hotovo. Jedna statická shadow mapa 4 096 px přes dohled + délku stínu (`shadowHalfExtent`), PCF soft, počítá se jednou po stavbě scény; terén i objekty vrhají a přijímají, galerie stejně. `?shadows=`. FPS na notebooku neměřené.
 
-## T50 — Ambient occlusion
+## T50 — Ambient occlusion ✅
 
 - **Zapečené AO** (bez švů v exportu, levné i na mobilu): v generátorech jako atribut vrcholu (spodky korun, styk se zemí,
   záhyby skal), v terénu z výškové mapy (dna údolí, paty hor) a z obsazení dlaždic (tmavší zem pod lesem a u budov).
@@ -172,6 +172,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Volitelně SSAO / GTAO jen na vysoké kvalitě v živém pohledu (a v exportu s ochranným okrajem z T59), podle měření.
 
 **Hotovo, když:** objekty nevypadají, že se vznášejí (👤 na referenčních pohledech), test generátorů hlídá rozsah atributu AO.
+
+**Stav 2026-12-17:** hotovo. Zapečené AO v modelech (atribut `occlusion`, `models/ao.ts`) a v terénu (kontaktní stín z pokrytí dlaždic + dutiny, `terrain/occlusion.ts`), shader ztlumí nepřímé světlo; test rozsahu u všech generátorů. GTAO se nedělá. Kontrola 👤 na referenčních pohledech zbývá.
 
 ## T51 — PBR materiály terénu
 

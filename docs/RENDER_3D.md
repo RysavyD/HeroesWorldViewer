@@ -311,6 +311,17 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   (vlastní shader, T55), sprity jako záloha nevrhají. `look.shadowMapSize` 4 096 (M3 0), `?shadows=0|1024|2048|4096|8192`.
 - Galerie: stejné slunce se stíny, kamera stínu se přizpůsobí obsahu.
 
+### Ambient occlusion (T50)
+
+- **Zapečené jako atribut vrcholu `occlusion`** (0 = otevřené, 1 = zakryté; `models/ao.ts`). Ukládá se zakrytí, ne AO: geometrie bez
+  atributu (GLB, zástupné tvary) čte ve shaderu výchozí 0 a zůstane bez AO. Shader (`withOcclusion`, za `aomap_fragment`) ztlumí
+  nepřímé světlo a odlesky, přímé rozptýlené ze 40 %.
+- **Modely** (`bakeModelOcclusion` v `ModelCache` i v galerii): u země AO 0,5 s přechodem do ~0,3 výšky modelu, plochy dolů
+  (spodky korun) AO 0,7. Test hlídá rozsah u všech generátorů.
+- **Terén** (`terrain/occlusion.ts`): kontaktní stín z pokrytí dlaždic stojícími objekty (rozmazané o dlaždici kolem, max 0,38)
+  + dutiny (vrchol níž než prstenec dlaždici kolem, max 0,3). Kontaktní stín tak funguje i bez shadow mapy (nízká kvalita, T65).
+- GTAO zatím ne: zapečené AO se stíny stačí, GTAO by se zvažovalo až s post-processingem (T59) podle měření.
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

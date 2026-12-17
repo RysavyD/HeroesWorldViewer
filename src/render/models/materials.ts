@@ -144,6 +144,8 @@ function applyTriplanar(m: MeshStandardMaterial, tex: DataTexture, scale: number
   m.customProgramCacheKey = () => 'hwv-triplanar';
 }
 
+import { withOcclusion } from './ao.ts';
+
 export class MaterialLibrary {
   private materials = new Map<string, Material>();
 
@@ -179,5 +181,6 @@ export function createMaterial(key: MaterialKey, tint?: string): MeshStandardMat
     m.emissiveIntensity = d.emissiveIntensity ?? 0.6;
   }
   if (d.texture) applyTriplanar(m, textureOf(d.texture), d.scale ?? 1);
-  return m;
+  // baked ambient occlusion from the geometry's `occlusion` attribute (T50); none = unoccluded
+  return withOcclusion(m);
 }

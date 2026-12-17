@@ -5,6 +5,7 @@
  * rotation/scale comes from the seed separately (docs/RENDER_3D.md). Equal keys share geometry, which is what
  * makes instancing possible.
  */
+import { bakeModelOcclusion } from './ao.ts';
 import { createRng, hashString, mixSeed } from './rng.ts';
 import type { ModelContext, ModelGenerator, ModelParts } from './types.ts';
 
@@ -33,7 +34,7 @@ export class ModelCache {
     const key = modelKey(gen as ModelGenerator<object>, params, v, ctx);
     let model = this.models.get(key);
     if (!model) {
-      model = gen.build(params, createRng(mixSeed(hashString(gen.id), v)), ctx);
+      model = bakeModelOcclusion(gen.build(params, createRng(mixSeed(hashString(gen.id), v)), ctx));
       this.models.set(key, model);
     }
     return model;

@@ -11,6 +11,7 @@ import { tileAt, type World } from '../../model/world.ts';
 import { makeCanvas } from '../assets.ts';
 import type { TileRect } from './heightmap.ts';
 import { networkSegments } from './network.ts';
+import { withOcclusion } from '../models/ao.ts';
 
 /** Pixels per tile of the road/river mask. */
 export const MASK_PX = 16;
@@ -171,5 +172,5 @@ export function terrainMaterial({ tiles, mask, rect }: TerrainMaterialInput): TH
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += hwvGlow;');
   };
   mat.customProgramCacheKey = () => 'hwv-terrain-1';
-  return mat;
+  return withOcclusion(mat);
 }

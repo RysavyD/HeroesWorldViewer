@@ -22,6 +22,7 @@ import { sunColorAt, sunDirection } from './look.ts';
 import { groundPlaneLayer, objectSpriteBillboard, otherHeroes, uprightObjects } from './layers2d.ts';
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/material.ts';
 import { waterGeometry, waterMaterial } from '../terrain/water.ts';
+import { terrainOcclusion } from '../terrain/occlusion.ts';
 
 /** Sun and sky light (docs/RENDER_3D.md, "Světlo"): no shadows in M3; underground only a dim warm fill. */
 export const lightsLayer: Layer = async (ctx) => {
@@ -88,6 +89,8 @@ export const terrainLayer: Layer = async (ctx) => {
   const pos = geo.getAttribute('position');
   for (let i = 0; i < pos.count; i++) pos.setY(i, hf.heights[i]);
   geo.computeVertexNormals();
+  // contact shadow under objects and darker valley floors, baked per vertex (T50)
+  geo.setAttribute('occlusion', new THREE.BufferAttribute(terrainOcclusion(ctx.world, rect, hf), 1));
   const tiles = tileMapTexture(ctx.world, rect);
   d.add(tiles.texture);
   const mask = d.add(networkMaskTexture(ctx.world, rect));

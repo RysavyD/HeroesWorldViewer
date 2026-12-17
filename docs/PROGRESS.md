@@ -150,6 +150,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   parametr `look.sun` (225° / 40°, `?sun=az,el`, `?clouds=`), osvětlení z oblohy přes environment mapu (PMREM), hemisféra zeslabená;
   jas kalibrovaný měřením exportů proti T47. Galerie stejné světlo. Export bez švů. Snímky `local/out/m4/t48/`. FPS ověřit na notebooku.
 - 2026-12-17 — **T49:** stíny: jedna statická shadow mapa 4 096 px přes dohled (PCF soft, kreslí se jednou po stavbě scény), terén a objekty vrhají i přijímají, galerie taky; `?shadows=`.
+- 2026-12-17 — **T50:** zapečené AO: atribut `occlusion` v modelech (země, spodky korun) a v terénu (kontaktní stín pod objekty, dutiny), bez nákladů za běhu.
 
 ## Další kroky
 

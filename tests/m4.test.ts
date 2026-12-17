@@ -19,3 +19,70 @@ describe('shadows (T49)', () => {
     expect(lookFromParams(new URLSearchParams('shadows=1234')).shadowMapSize).toBe(4096);
   });
 });
+
+import * as THREE from 'three';
+import { Terrain, blockMasks, type MapObject, type Tile, type World } from '../src/model/world.ts';
+import { bakeModelOcclusion, injectOcclusion, modelOcclusion } from '../src/render/models/ao.ts';
+import { ModelCache } from '../src/render/models/cache.ts';
+import { AVAILABLE_GENERATORS } from '../src/render/models/catalog.ts';
+import { loadCategory } from '../src/render/models/registry.ts';
+import { buildHeightfield } from '../src/render/terrain/heightmap.ts';
+import { coverage, terrainOcclusion } from '../src/render/terrain/occlusion.ts';
+
+function grassWorld(objects: MapObject[]): World {
+  const tiles: Tile[] = [];
+  for (let i = 0; i < 30 * 30; i++) tiles.push({ terrain: Terrain.Grass, terrainFrame: 0, river: 0, riverFrame: 0, road: 0, roadFrame: 0, mirror: 0 });
+  return { source: 'demo', name: 't', size: 30, levels: 1, tiles: [tiles], objects, heroes: [], notes: [] };
+}
+
+describe('baked ambient occlusion (T50)', () => {
+  it('model occlusion: dark at the ground and under crowns, open on top', () => {
+    expect(modelOcclusion(0, 0, 2)).toBeCloseTo(1 - 0.5 * 0.85, 5); // ground contact, side-facing
+    expect(modelOcclusion(2, 1, 2)).toBeCloseTo(0, 5); // top, up-facing
+    expect(modelOcclusion(1.5, -1, 2)).toBeGreaterThan(modelOcclusion(1.5, 1, 2)); // crown bottom
+  });
+
+  it('every available generator gets an occlusion attribute in range (via ModelCache)', async () => {
+    const cache = new ModelCache();
+    for (const [id, category] of Object.entries(AVAILABLE_GENERATORS)) {
+      const gen = (await loadCategory(category)).get(id)!;
+      const model = cache.get(gen, gen.defaults, 0, { detail: 'low' });
+      for (const p of model.parts) {
+        const a = p.geometry.getAttribute('occlusion');
+        expect(a, id).toBeDefined();
+        expect(a.count).toBe(p.geometry.getAttribute('position').count);
+        for (let i = 0; i < a.count; i++) {
+          expect(a.getX(i)).toBeGreaterThanOrEqual(0);
+          expect(a.getX(i)).toBeLessThanOrEqual(0.66);
+        }
+      }
+    }
+    cache.dispose();
+  });
+
+  it('baking keeps an existing attribute; the shader patch hooks into the standard chunks', () => {
+    const g = new THREE.BoxGeometry(1, 1, 1);
+    g.setAttribute('occlusion', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(0.2), 1));
+    bakeModelOcclusion({ parts: [{ geometry: g, material: 'stone' }] } as never);
+    expect(g.getAttribute('occlusion').getX(0)).toBeCloseTo(0.2);
+    const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    injectOcclusion(shader);
+    expect(shader.vertexShader).toContain('attribute float occlusion');
+    expect(shader.fragmentShader).toContain('reflectedLight.indirectDiffuse *= hwvAo');
+  });
+
+  it('terrain: contact shadow under and around objects, open ground stays open', () => {
+    const tree: MapObject = { x: 10, y: 10, z: 0, template: { defName: 't.def', ...blockMasks(2, 2), objClass: 135, objSubclass: 0, printPriority: 0 } };
+    const w = grassWorld([tree]);
+    const rect = { x0: 0, y0: 0, w: 30, h: 30, z: 0 };
+    const cov = coverage(w, rect);
+    expect(cov[10 * 30 + 10]).toBeGreaterThan(0.5);
+    expect(cov[10 * 30 + 11]).toBeGreaterThan(0); // soft margin
+    expect(cov[20 * 30 + 20]).toBe(0);
+    const hf = buildHeightfield(w, rect, { x: 25, y: 25 });
+    const occ = terrainOcclusion(w, rect, hf);
+    const at = (x: number, y: number) => occ[Math.round(y / hf.step) * hf.n + Math.round(x / hf.step)];
+    expect(at(10.5, 10.5)).toBeGreaterThan(at(20.5, 20.5) + 0.15);
+    for (const v of occ) expect(v).toBeLessThanOrEqual(0.6);
+  });
+});
