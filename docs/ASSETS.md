@@ -19,13 +19,13 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `vegetation.shrub` | vegetation | 150 | `vegetation.ts` | ✅ 2026-12-16 | 2–4 chomáče listí u země; na sněhu zasněžené, v suchu občas suché |
 | `vegetation.dead` | vegetation | 119 | `vegetation.ts` | ✅ 2026-12-16 | holý odumřelý strom, rekurzivní větvení (3 úrovně) |
 | `vegetation.stump` | vegetation | 153 | `vegetation.ts` | ✅ 2026-12-16 | pařez se šikmým řezem a kořeny |
-| `vegetation.flowers` | vegetation | 120 | `vegetation.ts` | ✅ 2026-12-16 | trsy s pestrými květy (jeden materiál `petals`) |
+| `vegetation.flowers` | vegetation | 120, 32, 55 (zahrady, T60) | `vegetation.ts` | ✅ 2026-12-16 | trsy s pestrými květy (jeden materiál `petals`) |
 | `vegetation.mushrooms` | vegetation | 129 | `vegetation.ts` | ✅ 2026-12-16 | shluk hub, hnědé tečkované klobouky |
 | `vegetation.mandrake` | vegetation | 131 | `vegetation.ts` | ✅ 2026-12-16 | růžice dlouhých listů s pupenem |
 | `vegetation.mound` | vegetation | 133 | `vegetation.ts` | ✅ 2026-12-16 | hrbolek hlíny, na sněhu sníh |
 | `vegetation.log` | vegetation | 130 | `vegetation.ts` | ✅ 2026-12-16 | ležící kmen s řezy a pahýly větví |
 | `resource.pile` | resource | 79 (typ = podtřída), 76 (typ ze seedu) | `resources.ts` | ✅ 2026-12-16 | dřevo (polena), rtuť (kovová nádoba), ruda (tmavé hroudy), síra (žlutá hromada), krystal (červené krystaly), drahokamy (4 barvy), zlato |
-| `resource.chest` | resource | 101 | `resources.ts` | ✅ 2026-12-16 | dřevěná truhla s klenutým víkem a zlatým kováním |
+| `resource.chest` | resource | 101, 82 (na moři, T60) | `resources.ts` | ✅ 2026-12-16 | dřevěná truhla s klenutým víkem a zlatým kováním |
 | `resource.flotsam` | resource | 29 | `resources.ts` | ✅ 2026-12-16 | prkna a sud na hladině (`float`) |
 | `resource.campfire` | resource | 12 | `resources.ts` | ✅ 2026-12-16 | kruh kamenů, polena, svítící plamen |
 | `building.mine` | building | 53 (typ = podtřída) | `buildings.ts` | ✅ 2026-12-16 | pila (dřevěný dům, kolo pily), alchymistova laboratoř (komín), rudný důl / sirný pahorek / krystalová jeskyně / zlatý důl (kopec s trámovým portálem, vozík nebo hromada), jezírko s drahokamy a chatrčí; vlajka vlastníka; průchod u vstupu (`gate`) |
@@ -40,6 +40,20 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `feature.cactus` | terrain-feature | 116 | `features.ts` | ✅ 2026-12-16 | ostnatá růžice (agáve) s občasným květním stvolem, někdy sloupovitý kaktus s rameny |
 | `feature.dune` | terrain-feature | 148 | `features.ts` | ✅ 2026-12-16 | písečný val s hřebenem, prudší závětrnou stranou a čeřinami |
 | `building.town` | building | 98, 77 | `buildings.ts` | ✅ 2026-12-16 | hradby s cimbuřím, 4 nárožní a 2 brankové věže, brána nad vstupem, donjon a domy na nádvoří; vlajka vlastníka na donjonu (frakce až v M4) |
+| `visitable.artifact` | visitable | 5, 65–69, 93 | `visitables.ts` | 👀 | kamenný podstavec s předmětem ze seedu: meč, koule, koruna, amulet (T60) |
+| `visitable.obelisk` | visitable | 57 | `visitables.ts` | 👀 | čtyřboká jehla z tmavého kamene se zlatým hrotem na stupních |
+| `visitable.learning-stone` | visitable | 100 | `visitables.ts` | 👀 | velký oblý kámen s modrým runovým pásem na kamenném kruhu |
+| `visitable.well` | visitable | 49 | `visitables.ts` | 👀 | kamenná studna se stříškou na dvou sloupcích, modře svítící voda |
+| `visitable.idol` | visitable | 38 | `visitables.ts` | 👀 | zlatá podsaditá soška na sloupu |
+| `visitable.star-axis` | visitable | 61 | `visitables.ts` | 👀 | armilární sféra ze zlatých prstenců s hvězdou na sloupu |
+| `visitable.shrine` | visitable | 88–90 (úroveň 1–3) | `visitables.ts` | 👀 | kruhový chrámek se sloupy a kupolí; kupole tašky / kov / zlato, koule modrá / červená / žlutá |
+| `visitable.fountain` | visitable | 30 | `visitables.ts` | 👀 | kruhová nádrž s vodou, sloup s miskou a zlatou koulí |
+| `visitable.sign` | visitable | 91 | `visitables.ts` | 👀 | dřevěný sloupek se dvěma prkny |
+| `visitable.corpse` | visitable | 22 | `visitables.ts` | 👀 | ležící kostra s cárem látky |
+| `visitable.rally-flag` | visitable | 64 | `visitables.ts` | 👀 | vysoká žerď s velkou látkovou vlajkou, kameny u paty |
+| `visitable.skull` | visitable | 151 | `visitables.ts` | 👀 | velká rohatá lebka napůl v zemi |
+| `visitable.tree-of-knowledge` | visitable | 102 | `visitables.ts` | 👀 | široký starý strom se zlatými plody a kamenným kruhem |
+| `visitable.camp` | visitable | 78 | `visitables.ts` | 👀 | dva stany a ohniště (tábor uprchlíků) |
 
 ## Materiály
 

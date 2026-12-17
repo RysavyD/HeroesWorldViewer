@@ -439,6 +439,15 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   40 % okraj — bloom v pixelech stěny je kolem okrajů krychle anizotropní (zkreslení perspektivy). Na pohled neznatelné.
 - Vinětace a hloubka ostrosti ne (360° snímek má být ostrý a rovnoměrný).
 
+### Artefakty a malé navštěvovatelné objekty (T60)
+
+- Nová kategorie a líný chunk `visitable` (`models/visitables.ts`, rozpočet 4 000 / 800 △): 14 generátorů — artefakt na
+  podstavci (5, 65–69, 93; meč / koule / koruna / amulet ze seedu), obelisk 57, kámen moudrosti 100, magická studna 49,
+  modla štěstí 38, hvězdná osa 61, svatyně 88–90 (úroveň 1–3: kupole tašky / kov / zlato), fontána štěstí 30, ukazatel 91,
+  mrtvola 22, prapor 64, lebka 151, strom poznání 102, tábor uprchlíků 78. Každá kopie má proporce ±10 % ze seedu.
+- Bez nového generátoru: truhla na moři 82 → `resource.chest` s `float`, zahrady 32 a 55 → `vegetation.flowers` rozptýleně.
+- **Pokrytí 207 map: 91,8 % → 95,4 %** (`inspect coverage`). Zbývá hlavně T61 (banky bytostí, mlýny, chýše, brány…) a díra 124 (T62).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

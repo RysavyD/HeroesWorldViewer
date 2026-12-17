@@ -8,7 +8,7 @@ import { DEFAULT_VIEW, type LayerContext } from '../src/render/scene/layer.ts';
 import { DEFAULT_LOOK } from '../src/render/scene/look.ts';
 import { objectLayer, PLACEHOLDER } from '../src/render/scene/layers3d.ts';
 
-// T30: objects without a model (unknown class 9999, artifact 5) next to one with a model (boulder 147)
+// T30: objects without a model (unknown classes 9999, 9998) next to one with a model (boulder 147)
 function tpl(cls: number, defName = `c${cls}.def`): ObjectTemplate {
   return { defName, ...blockMasks(1, 1), objClass: cls, objSubclass: 0, printPriority: 0 };
 }
@@ -21,7 +21,7 @@ function world(objects: MapObject[]): World {
 
 const objects: MapObject[] = [
   { x: 5, y: 5, z: 0, template: tpl(9999) },
-  { x: 7, y: 5, z: 0, template: tpl(5) },
+  { x: 7, y: 5, z: 0, template: tpl(9998) },
   { x: 5, y: 8, z: 0, template: tpl(147) },
 ];
 
@@ -56,8 +56,8 @@ describe('fallback for objects without a model (T30)', () => {
     expect(hasModel(147)).toBe(true);
     expect(hasModel(9999)).toBe(false);
     expect(catalogEntry(9999).generator).toBe('placeholder');
-    expect(catalogEntry(5).height).toBe(PLACEHOLDER_HEIGHT.artifact);
-    expect(catalogEntry(17).height).toBeGreaterThan(catalogEntry(5).height); // dwelling taller than an artifact
+    expect(catalogEntry(9998).height).toBe(PLACEHOLDER_HEIGHT.other);
+    expect(catalogEntry(17).height).toBeGreaterThan(catalogEntry(9998).height); // dwelling taller than an unknown object
     expect(needsFallback(9999)).toBe(true);
     expect(needsFallback(147)).toBe(false);
     for (const c of Object.values(PLACEHOLDER)) expect(c.color).toMatch(/^#[0-9a-f]{6}$/);

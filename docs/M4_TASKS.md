@@ -82,7 +82,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T57 ✅ | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
 | T58 ✅ | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
 | T59 ✅ | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
-| T60 | Katalog: artefakty a malé navštěvovatelné objekty (obelisk, kámen moudrosti, studna, svatyně…) | 🧪 + 👤 | T52 | M |
+| T60 ✅ | Katalog: artefakty a malé navštěvovatelné objekty (obelisk, kámen moudrosti, studna, svatyně…) | 🧪 + 👤 | T52 | M |
 | T61 | Katalog: navštěvovatelné budovy (banky bytostí, mlýny, chýše, brány, monolity, loděnice…) | 🧪 + 👤 | T52 | L |
 | T62 | Plochá a terénní: jezera, lávová jezera, díra, magické a prokleté pole, mech → ≥ 95 % | 🧪 + 🗺️ | T51 | S–M |
 | T63 | Města podle frakce: frakce a opevnění z mapy i savu, 8 frakcí SoD, schválení v galerii | 🗺️ + 💾 + 👤 | T52 | L |
@@ -283,7 +283,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** bloom přes `three/examples` (HDR MSAA → UnrealBloom → OutputPass, líný chunk `scene/post.ts`), `?bloom=`; export s ochranným okrajem 20 % stěny, zbytkový skok na hraně ≤ 2 úrovně (`local/out/m4/t59/`). Viz `RENDER_3D.md`, „Post-processing (T59)“. FPS na notebooku zbývá změřit.
 
-## T60 — Artefakty a malé navštěvovatelné objekty
+## T60 — Artefakty a malé navštěvovatelné objekty ✅
 
 - Artefakty 5, 65–69 (podstavec / truhlička s předmětem, náhodný vzhled ze seedu), obelisk 57, kámen moudrosti 100, magická studna 49,
   modla štěstí 38, hvězdná osa 61, svatyně 88–90, fontána štěstí 30, ukazatel 91, mrtvola 22, prapor 64, lebka 151, truhla na moři 82,
@@ -291,6 +291,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Nový chunk generátorů (`visitables.ts`), záznamy v `catalog.ts`, rozměry podle spritů jako T25, `inspect coverage` před/po.
 
 **Hotovo, když:** modely jsou schválené v galerii, pokrytí 207 map zapsané v `PROGRESS.md`.
+
+**Stav 2026-12-17:** 14 generátorů v novém chunku `visitables.ts` (artefakty, obelisk, kámen moudrosti, studna, modla, hvězdná osa, svatyně, fontána, ukazatel, mrtvola, prapor, lebka, strom poznání, tábor uprchlíků), truhla na moři a zahrady přes existující generátory. Pokrytí 207 map **91,8 % → 95,4 %**. **Čeká na schválení v galerii** (stav 👀 v `ASSETS.md`).
 
 ## T61 — Navštěvovatelné budovy
 

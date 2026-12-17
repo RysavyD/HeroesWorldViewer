@@ -160,6 +160,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T57:** vlastníci z mapy (loděnice, majáky, posádky…), samostatné vlajky barvy hráče; savy loděnic/posádek zbývají.
 - 2026-12-17 — **T58:** animace — vítr, vlajky, oheň, láva na jednom čase; `?anim=0`.
 - 2026-12-17 — **T59:** bloom (slunce, odlesky, láva) a export s ochranným okrajem stěn; FPS zbývá změřit.
+- 2026-12-17 — **T60:** artefakty a malé navštěvovatelné objekty (14 generátorů), pokrytí 91,8 → 95,4 %; čeká na galerii.
 
 ## Další kroky
 

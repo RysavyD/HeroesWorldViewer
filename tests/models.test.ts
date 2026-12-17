@@ -260,3 +260,8 @@ describe('ModelCache', () => {
   });
 });
 
+
+// T60: artifacts and small visitables
+import { generators as visitables } from '../src/render/models/visitables.ts';
+for (const g of visitables) checkGenerator(g);
+for (let level = 1; level <= 3; level++) checkGenerator(visitables.find((g) => g.id === 'visitable.shrine')!, { w: 1.4, h: 1.2, height: 1.5, level });
