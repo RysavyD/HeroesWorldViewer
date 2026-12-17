@@ -397,7 +397,7 @@ function hotaRules(): Record<string, CatalogEntry> {
     '139:26': flat('feature.fissure', 0.08, kind(3)), // limestone puddles
     '139:27': fixed('visitable.ruin', 1.3, kind(0)), // pillars
     '139:28': e('vegetation.reeds', 'scatter', 0.7, { density: 1.4, size: 0.9, scale: [0.8, 1.2] }),
-    '139:29': fixed('feature.fissure', 0.12, kind(0)), // fissures
+    '139:29': fixed('feature.fissure', 0.07, kind(0)), // fissures
     '139:30': fixed('landmark.witch-hut', 1.2), // abandoned house
     '139:31': e('visitable.ruin', 'single', 1.0, { params: { kind: 1 } }), // stele
     // 140 landscape

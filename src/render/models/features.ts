@@ -456,19 +456,20 @@ export const fissure: ModelGenerator<KindParams> = {
       const canyon = p.kind === 2;
       const lines = cracks(p, rng.fork('c'), canyon ? 1 : 2 + (p.w * p.h > 2 ? 1 : 0));
       const width = canyon ? Math.min(p.w, p.h) * 0.16 : 0.07;
-      const g = field(p, segments(p, ctx, canyon ? 1800 : 1600), (x, z) => {
+      // dense grid: the cracks are narrow, a coarse one gives them a jagged saw-tooth outline up close
+      const g = field(p, segments(p, ctx, 2600), (x, z) => {
         const d = Math.min(...lines.map((l) => polyDist(l, x, z))) / (width * (1 + 0.4 * noise(x, 0, z)));
         // a low broad lip of broken ground on both sides; the gap itself stays at the ground
         const rim = d < 1 ? 0 : Math.exp(-((d - 1.9) ** 2) / 1.6) * Math.min(1, (d - 1) * 2);
         return (0.008 + p.height * rim * (0.7 + 0.4 * noise(x, 1, z))) * edgeFade(p, x, z, 0.15);
       });
-      const [gap, edge] = classify(g, 2, (x, y, z) => {
+      const [gap, edge] = classify(g, 2, (x, _y, z) => {
         const d = Math.min(...lines.map((l) => polyDist(l, x, z))) / (width * (1 + 0.4 * noise(x, 0, z)));
         if (d > 3.6) return -1;
-        return d < 1.1 && y < p.height * 0.5 ? 0 : 1;
+        return d < 1.1 ? 0 : 1;
       });
       const list: Part[] = [[gap, 'shadow'], [edge, rock]];
-      if (canyon || ctx.detail === 'high') {
+      if (ctx.detail === 'high') {
         const stones: BufferGeometry[] = [];
         for (let i = 0; i < (canyon ? 8 : 4); i++) {
           const l = lines[rng.int(lines.length)], q = l[1 + rng.int(l.length - 2)];

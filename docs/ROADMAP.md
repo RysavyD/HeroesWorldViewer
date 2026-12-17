@@ -247,7 +247,7 @@ uživatel; tabulka v [M5_TASKS.md](M5_TASKS.md), T78.
 
 ## M6 — HotA
 
-Rozpad na tasky T79–T90: [M6_TASKS.md](M6_TASKS.md) (2026-12-17).
+Rozpad na tasky T79–T90: [M6_TASKS.md](M6_TASKS.md) (2026-12-17). Stav 2026-12-17: kód hotový (T79–T81, T83 část, T84–T89), čeká na referenční sadu T82 a schválení v galerii (T90).
 Rozhodnutí 2026-12-17 ([M6_TASKS.md](M6_TASKS.md#rozhodnutí-uživatele-2026-12-17)): Soutok (Conflux) do M6, reference
 = screeny uživatele v `local/` (`HotA.lod` se nedešifruje), pokrytí HotA map ≥ 99 %, interiér měst HotA až v M8.
 

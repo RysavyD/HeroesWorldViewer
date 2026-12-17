@@ -72,14 +72,14 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T80 ✅ | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK (čtení hotové v T79) | 🧪 + 🗺️ | T79 | M |
 | T81 ✅ | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
 | T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
-| T83 | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
+| T83 ◐ | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
 | T84 ✅ | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
 | T85 ✅ | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
 | T86 ✅ | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
 | T87 ✅ | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
 | T88 ✅ | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
 | T89 ✅ | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
-| T90 | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
+| T90 ⏳ | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
 
 Doporučené pořadí: **T82 hned** (jen PC s hrou, nic neblokuje) souběžně s T79 → T80 → T81, pak paralelně
 T83 / T84 / T85 / T87, nakonec T86, T88, T89 a T90.
@@ -320,6 +320,23 @@ Původní zadání:
     export 8 192 px, ≥ 30 FPS na střední kvalitě; zapsat do `RENDER_3D.md`.
 - Odškrtat M6 v `ROADMAP.md`, `PROGRESS.md` přepnout na další milník.
 - **Hotovo, když:** uživatel potvrdí tabulku ověření.
+
+### Tabulka ověření (připraveno 2026-12-17, čeká na T82 a potvrzení uživatele)
+
+| Kritérium | Stav | Doklad |
+|---|---|---|
+| M1: 3+ HotA mapy (s podzemím) bez chyby | ✅ | `inspect -- local/maps --strict`: 276/276, z toho 69 HotA rev. 10; lokální test `tests/local/maps.test.ts` |
+| M1: objekty na dlaždicích z editoru | ⏳ T82 | souřadnice 3–5 objektů z `h3hota_maped.exe` |
+| M1: statistika četnosti | ✅ | `docs/OBJECT_STATS_HOTA.md` (T81) |
+| M2: hrdinové na pozicích, sebrané objekty, vlastníci | ⏳ T82 | savy `hm1a`, `hm1b`, `hm2`; bez nich jen syntetické testy (T83) |
+| M4: pokrytí ≥ 99 % | ✅ | `coverage --hota` 100,0 %, `--sod` 100,0 % (T85/T86) |
+| M4: referenční pohled vysočina | ✅ snímek | `?open=/local/maps/gog/[HotA] Daggerwin Valley.h3m&at=64,50,0&yaw=0` → `local/out/m6/vysocina-daggerwin-64-50.png` |
+| M4: referenční pohled pustina | ✅ snímek | `?open=/local/maps/gog/[HotA] Gold Rush.h3m&at=38,26,0&yaw=200` → `local/out/m6/pustina-goldrush-38-26.png`; praskliny přímo u kamery mají ještě zubatý okraj (kolo úprav) |
+| M4: referenční pohled město Přístavu | ✅ snímek | `?open=/local/maps/gog/[HotA] Bay of Broken Ships.h3m&at=39,60,0&yaw=0` → `local/out/m6/pristav-bay-39-60.png` |
+| M4: export 8 192 px | ✅ | `pristav-bay-39-60.png` (8 192 × 4 096, 16 MB) |
+| M4: ≥ 30 FPS na střední kvalitě | ⏳ uživatel | měřeno jen ve skrytém panelu (omezený na 30 / 1 FPS): GPU 7,6 ms ≈ 131 FPS, 288 k △, 73 volání (vysočina, Intel UHD). Změřit s viditelným oknem: `?look=3d&bench&open=…` |
+| Schválení v galerii | ⏳ uživatel | 👀 v `ASSETS.md`: terény (T84), bytosti HotA (T87), města 8–11 (T88), 10 nových generátorů (T85/T86) |
+| Názvy terénů a frakcí, 12. typ města | ⏳ T82 | pracovní názvy „vysočina“, „pustina“, „Přístav“, „Továrna“, „Bulwark“ |
 
 ---
 

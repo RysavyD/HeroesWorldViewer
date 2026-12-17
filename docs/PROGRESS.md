@@ -188,23 +188,26 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T89:** HotA mapy se načtou v aplikaci (chyba jen pro revizi > 10), README, snapshot v1 s HotA daty, `inspect snapshot --hota`.
 - 2026-12-17 — **T85 + T86:** pokrytí 3D modely 100,0 % na HotA mapách (z 79,1 %) i na SoD (z 99,1 %); 10 nových generátorů (rákos, masožravá rostlina, praskliny/louže, led, plot, náklad, zvířata, ruiny, bóje, sklad), pravidla po podtypech HotA; oprava zdvojeného hrdiny; čeká na schválení v galerii.
 - 2026-12-17 — **T83 (část):** frakce měst 9–11 ze savu, HotA save + HotA mapa se spojí (syntetické testy); ověření na `hm*` čeká na T82.
+- 2026-12-17 — **T90 (příprava):** tabulka ověření M6, referenční snímky vysočina / pustina / Přístav v `local/out/m6/`, export 8 192 px ověřen; zbytek čeká na uživatele.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M5 jsou uzavřené** (M5: T67–T78, 2026-12-17,
-tabulka ověření v [M5_TASKS.md](M5_TASKS.md)). Další je **M6 — HotA** ([ROADMAP.md](ROADMAP.md#m6--hota)), rozpad T79–T90 v [M6_TASKS.md](M6_TASKS.md) (2026-12-17).
+tabulka ověření v [M5_TASKS.md](M5_TASKS.md)). **M6 — HotA** je v kódu hotové, čeká na T82 a schválení ([ROADMAP.md](ROADMAP.md#m6--hota)), rozpad T79–T90 v [M6_TASKS.md](M6_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
-   Na Intel UHD (tento PC) drží střední 29 FPS při 1 600 × 1 080 — pokud notebook taky ne, zlevnit střední (stíny 1 024, bez bloomu).
-2. **M6:** na PC s hrou (`C:\Prace`) **T82** — savy z HotA map a screeny objektů do `local/reference/m6/` (nic neblokuje);
-   na kterémkoli PC **T81** (katalog a statistika HotA: terény 10/11, třídy 139–146 a nové podtypy, frakce, bytosti).
-   Pořadí a závislosti v [M6_TASKS.md](M6_TASKS.md).
-3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 99,1 %): chýše věštce 83, aréna 4, bóje 11, labutí jezírko 14,
-   hraniční stráž 9, oko mágů 27, hradiště 35, stáje 94 — kdykoli do `visitables.ts` / `landmarks.ts`.
-4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
-5. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek v savu, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
+1. **M6 — zbývá jen práce uživatele** (kód T79–T81, T83 část, T84–T89 hotový; tabulka ověření T90 v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)):
+   - na PC s hrou (`C:\Prace`) **T82**: savy `hm1a`, `hm1b`, `hm2`, screeny objektů a měst, verze HotA, souřadnice 3–5 objektů
+     z editoru, české názvy terénů a frakcí → `local/reference/m6/`;
+   - pak dokončit **T83** na skutečných savech (pozice hrdinů, sebraný objekt, vlastník dolu, terén) a lokální test nad `hm*`;
+   - **schválit v galerii** (👀 v `ASSETS.md`): Terény (vysočina, pustina), bytosti HotA (výběr `creature`), Města (12 frakcí),
+     nové generátory T85/T86; kolo úprav podle screenů (praskliny u kamery mají zubatý okraj, sdílené modely pro koloseum,
+     napajedlo, junkmana… chtějí vlastní tvar);
+   - FPS na střední kvalitě s viditelným oknem na referenčních pohledech M6 (odkazy v tabulce T90).
+2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
+3. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
+4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek v savu, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
 
 Odložené nápady (po M1): HotA mapy (M6), HoMM2 (M7).
 
