@@ -194,6 +194,21 @@ export class PanoramaView {
     this.camera.updateProjectionMatrix();
   }
 
+  /** PNG of the live view as it is on screen (reference shots, T46). */
+  screenshot(): Promise<Blob> {
+    this.renderer.render(this.scene, this.camera);
+    return new Promise((resolve, reject) =>
+      this.renderer.domElement.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG screenshot failed'))), 'image/png'),
+    );
+  }
+
+  /** Compass direction in degrees (0 = north, 90 = east, as shown in the HUD) and pitch, e.g. for `?yaw=` links. */
+  setDirection(yawDeg: number, pitchDeg = 0): void {
+    this.yaw = (-yawDeg * Math.PI) / 180;
+    this.pitch = (pitchDeg * Math.PI) / 180;
+    this.applyRotation();
+  }
+
   private applyRotation(): void {
     this.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.pitch));
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');

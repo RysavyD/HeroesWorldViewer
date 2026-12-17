@@ -210,17 +210,22 @@ topEl.addEventListener('mouseleave', () => (tooltip.hidden = true));
 topEl.addEventListener('click', (e) => {
   const t = tileFromEvent(e);
   if (!t || !world || !topIndex) return;
-  customPos = { x: t.x, y: t.y, z: topIndex.z };
+  setCustomPos({ x: t.x, y: t.y, z: topIndex.z });
+  setMode('360');
+});
+
+/** Viewpoint on any tile (top-view click or `?at=x,y,z`), shown as the first entry of the hero list. */
+function setCustomPos(pos: Pick<Hero, 'x' | 'y' | 'z'>): void {
+  const t = (customPos = pos);
   let opt = heroSelect.querySelector<HTMLOptionElement>('option[value="custom"]');
   if (!opt) {
     opt = document.createElement('option');
     opt.value = 'custom';
     heroSelect.prepend(opt);
   }
-  opt.textContent = `Vlastní místo [${t.x}, ${t.y}${customPos.z ? ', podzemí' : ''}]`;
+  opt.textContent = `Vlastní místo [${t.x}, ${t.y}${t.z ? ', podzemí' : ''}]`;
   heroSelect.value = 'custom';
-  setMode('360');
-});
+}
 
 topExportBtn.addEventListener('click', () => {
   if (!topCanvas || !world) return;
@@ -425,14 +430,26 @@ exportBtn.addEventListener('click', async () => {
   }
 });
 
+/**
+ * Dev server only: saves the current view (or a 360° export with `width`) to `local/out/<name>` (tools/vite-snapshot.ts),
+ * e.g. `await hwv.snapshot('m4/trava-pred.png', 4096)` for the M4 reference views (T46).
+ */
+async function snapshot(name: string, width?: number): Promise<string> {
+  const blob = width ? await view.exportEquirect(width) : await view.screenshot();
+  const res = await fetch(`/__snapshot?name=${encodeURIComponent(name)}`, { method: 'POST', body: blob });
+  if (!res.ok) throw new Error(await res.text());
+  return res.text();
+}
+
 // handy for debugging from the devtools console
-Object.assign(window, { hwv: { view, get world() { return world; }, lod } });
+Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot } });
 
 setMode(mode);
 
 /**
  * `?open=/local/reference/save-2.GM1` loads a save or map by URL (dev server serves `local/`), and `&map=` the map
  * to pair with a save — one link for repeated measurements (T43), e.g. `?look=3d&bench&open=…`; `?open=demo` = demo world.
+ * `&lod=/local/gogdata/H3SPRITE_HD.LOD` loads a sprite archive, `&at=x,y,z` stands on that tile instead of a hero, `&yaw=deg&pitch=deg` turns the camera (M4 reference views, T46).
  */
 async function openFromUrl(): Promise<void> {
   const load = async (url: string) => {
@@ -443,6 +460,14 @@ async function openFromUrl(): Promise<void> {
   try {
     const open = params.get('open');
     const map = params.get('map');
+    const lodUrl = params.get('lod');
+    if (lodUrl) {
+      const res = await fetch(lodUrl);
+      if (!res.ok) throw new Error(`${lodUrl}: HTTP ${res.status}`);
+      lod.add(new LodArchive(decodeURIComponent(lodUrl.split('/').pop() ?? lodUrl), new Uint8Array(await res.arrayBuffer())));
+      assets = new AssetProvider(lod);
+      updateLodStatus();
+    }
     if (open === 'demo') return setWorld(demoWorld());
     if (map) mapWorld = await load(map);
     if (open) {
@@ -451,6 +476,12 @@ async function openFromUrl(): Promise<void> {
       else saveWorld = w;
     }
     if (open || map) rebuildWorld();
+    const at = params.get('at')?.split(',').map(Number);
+    if (world && at && at.length >= 2 && at.every(Number.isInteger)) {
+      setCustomPos({ x: at[0], y: at[1], z: at[2] ?? 0 });
+      void render();
+    }
+    if (params.has('yaw')) view.setDirection(+params.get('yaw')!, +(params.get('pitch') ?? 0));
   } catch (err) {
     note(`Načtení z URL: ${(err as Error).message}`, true);
   }

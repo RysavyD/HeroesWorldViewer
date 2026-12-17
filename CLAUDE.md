@@ -71,5 +71,7 @@ Yaw 0 = pohled na sever (−Z).
 
 UI ověřuj v prohlížeči (`.claude/launch.json` → konfigurace `dev`) tlačítkem „Načíst demo svět“.
 Export lze otestovat z konzole: `await hwv.view.exportEquirect(2048)`.
+Stanoviště odkazem: `?open=/local/…&at=x,y,z&yaw=°` (`&lod=/local/gogdata/H3SPRITE_HD.LOD`); referenční pohledy M4 v `docs/RENDER_3D.md`.
+Snímek do `local/out/` z konzole dev serveru: `await hwv.snapshot('m4/x.png', 4096)` (bez šířky = živý pohled).
 Výkon: `?look=3d&bench&open=/local/reference/save-2.GM1` (dev server) nebo `await hwv.view.benchmark(10)` — viz `docs/RENDER_3D.md`, „Měření (T43)“.
 `npm run build` vypíše rozpočet JS (gzip) a varuje při překročení.

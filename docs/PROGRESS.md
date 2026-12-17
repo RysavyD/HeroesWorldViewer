@@ -136,6 +136,12 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   návrh: jedna shadow mapa přes dohled místo CSM, zapečené AO, efekty s ochranným okrajem stěny). Zbytky z M2 rozřazené
   (vlajky a vlastníci loděnic/posádek → T57, hotseat bajt zůstává v `SAVEGAME_FORMAT.md`). Stránka `/roadmap` teď bere
   i řádek tabulky „✅ T43“ (dřív v ní T43 chyběl), test hlídá souvislé číslování T1–T66.
+- 2026-12-17 — **T46 hotové** (návrh potvrdil uživatel): sekce „M4 — realistický vzhled“ v `RENDER_3D.md`: pipeline scéna → HDR (MSAA) → bloom →
+  `OutputPass` (tone mapping AgX/Neutral, vybere T47), jedna statická shadow mapa přes dohled, zapečené AO + kontaktní stín, efekty
+  v exportu s ochranným okrajem stěny, modul `scene/look.ts`, tabulka kvality nízká/střední/vysoká/export, rozpočet GPU, post-processing
+  z `three/examples` (ne pmndrs: blokoval by upgrade three). Referenční pohledy tráva / sníh / podzemí a snímky „před“ v `local/out/m4/pred/`.
+  Nové v UI: `?at=x,y,z&yaw=&pitch=` (stanoviště a směr odkazem), `?lod=` (LOD z URL), `hwv.snapshot(jméno, šířka?)` uloží snímek
+  do `local/out/` (dev plugin `tools/vite-snapshot.ts`).
 
 ## Další kroky
 
@@ -145,8 +151,8 @@ v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. Rozhodnout otevřené otázky na konci `M4_TASKS.md` (textury terénu procedurální vs. CC0, horizont, denní doba, detail měst),
-   pak **T46** (návrh vzhledu do `RENDER_3D.md`, referenční pohledy „před“) a **T47** (tone mapping).
+1. **T47** (tone mapping, AgX vs. Neutral vs. ACES
+   na referenčních pohledech), dál paralelně T48, T51, T52, T57.
 2. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 3. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
 4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek (teď součást T57), bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).

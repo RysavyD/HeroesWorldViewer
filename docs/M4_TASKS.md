@@ -53,7 +53,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 5. **Frakční města** potřebují data, která dnes nečteme: frakci a budovy z `.h3m` (dnes `r.skip(6)` v `town()`) i ze savu
    (nezmapované). Průzkum savu jde jen na PC s referenční sadou.
 
-**Architektonická rozhodnutí pro M4** (návrh, potvrdí T46):
+**Architektonická rozhodnutí pro M4** (potvrzeno v T46, 2026-12-17, detail v `RENDER_3D.md`):
 
 - **Zůstáváme u WebGL2** (`WebGLRenderer`, three.js 0.187). WebGPU renderer by znamenal přepsat shadery terénu, vody a radiální
   mlhy do TSL a mobil (M5) ho nemá všude.
@@ -68,7 +68,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T46 | Návrh vzhledu M4 (`RENDER_3D.md`): pipeline, stíny, efekty vs. export, kvalita, rozpočet; referenční pohledy „před“ | 🧪 + 🗺️ + 👤 | — | S |
+| T46 ✅ | Návrh vzhledu M4 (`RENDER_3D.md`): pipeline, stíny, efekty vs. export, kvalita, rozpočet; referenční pohledy „před“ | 🧪 + 🗺️ + 👤 | — | S |
 | T47 | Barvy: tone mapping, expozice, kalibrace materiálů, oblohy a vody, tone mapping i v exportu | 🧪 | T46 | S–M |
 | T48 | Fyzikální obloha, slunce a mraky; osvětlení z oblohy (IBL) místo hemisférického světla | 🧪 | T47 | M |
 | T49 | Stíny: jedna shadow mapa přes dohled, objekty i terén, stejné v exportu | 🧪 + 🗺️ | T48 | M |
@@ -98,7 +98,7 @@ Pokrytí ≥ 95 % dají T60 + T62 (~3 procentní body) a T61; města (T63) jsou 
 
 ---
 
-## T46 — Návrh vzhledu M4
+## T46 — Návrh vzhledu M4 ✅
 
 - Rozšířit `docs/RENDER_3D.md` o sekci M4: pořadí efektů (scéna → bloom → tone mapping → sRGB), stíny (jedna mapa přes dohled),
   AO (zapečené + volitelně SSAO), jak efekty přežijí export po stěnách krychle (ochranný okraj), modul `scene/look.ts`.
@@ -112,6 +112,11 @@ Pokrytí ≥ 95 % dají T60 + T62 (~3 procentní body) a T61; města (T63) jsou 
 - ~~Rozhodnutí z Otevřených otázek zapsat sem a do `ROADMAP.md`.~~ Hotovo 2026-12-17 (Rozhodnutí uživatele na konci).
 
 **Hotovo, když:** sekce M4 v `RENDER_3D.md` je potvrzená uživatelem, referenční pohledy jsou vybrané a mají snímky „před“.
+
+**Stav 2026-12-17:** sekce M4 v `RENDER_3D.md` napsaná (pipeline, stíny, AO, export s ochranným okrajem, `look.ts`, předvolby
+kvality, rozpočet, knihovna `three/examples`). Referenční pohledy: tráva = Ivor [2, 67, 0] v save-1, sníh = *Free for All* [74, 18, 0],
+podzemí = *Caught in the Middle* [34, 40, 1], odkazy v `RENDER_3D.md`. Snímky „před“ jsou v `local/out/m4/pred/`. Nové parametry
+`?at=x,y,z`, `?yaw=`, `?pitch=`, `?lod=` a `hwv.snapshot()` (dev server). **Návrh potvrdil uživatel 2026-12-17.**
 
 ## T47 — Barvy a tone mapping
 

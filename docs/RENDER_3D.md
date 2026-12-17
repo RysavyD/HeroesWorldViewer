@@ -1,4 +1,4 @@
-# 3D renderer — architektura (M3)
+# 3D renderer — architektura (M3, M4)
 
 Návrh 2026-12-16 (T25). Tasky: [M3_TASKS.md](M3_TASKS.md). Rozhodnutí z ROADMAP platí, tady jsou
 rozepsaná do čísel a pravidel. Čísla označená *laditelné* se upřesní v galerii (T35) a podle měření (T43).
@@ -51,7 +51,7 @@ Změřeno z `H3SPRITE_HD.LOD` na šablonách obou referenčních map (skript v `
 - `MeshStandardMaterial` pro vše 3D; `HemisphereLight` (obloha/zem) + jedno `DirectionalLight` slunce
   (výška ~45°, z jihozápadu, aby stíny ve hře padaly doprava dolů). **Bez stínů** — stíny, AO a fyzikální obloha jsou M4.
 - Podzemí: slabé teplé hemisférické světlo, žádné slunce, tmavá mlha (dnešní barvy).
-- `toneMapping = ACESFilmic` až v M4; v M3 `NoToneMapping` a `outputColorSpace = SRGB` jako dnes.
+- Tone mapping až v M4 (viz „Pořadí efektů“); v M3 `NoToneMapping` a `outputColorSpace = SRGB` jako dnes.
 
 ## Terén (T31–T33)
 
@@ -203,7 +203,188 @@ Všech šest stěn se nakreslí synchronně bez `update()` vrstev, takže voda j
 Zůstává jako `BillboardLayer` + `GroundPlaneLayer` (dnešní kód beze změny chování), přepínač v UI a `?look=2d`,
 jen s načtenými LOD. Export funguje v obou vzhledech.
 
-## Otevřené body
+# M4 — realistický vzhled (návrh T46)
 
-- Bytosti (hrdina, příšery): stylizované procedurální postavy, nebo GLB z externího AI nástroje — rozhodne T41.
+Návrh 2026-12-17 (T46), **potvrzeno uživatelem 2026-12-17**. Tasky: [M4_TASKS.md](M4_TASKS.md), rozhodnutí uživatele k otevřeným
+otázkám jsou na jejich konci. Platí všechno z M3 výše (měřítko, kamera, dohled 24, terén, katalog), M4 mění světlo, materiály,
+atmosféru a dokresluje detail. Čísla označená *odhad* se ověří přes `?bench` po každém tasku.
+
+## Referenční pohledy
+
+Tři stanoviště pro „Hotovo, když“ v M4 (T66 je porovná se snímky „po“). Odkazy fungují na dev serveru na PC, které má
+`local/` (mapy, savy, `H3SPRITE_HD.LOD`). Parametr `at=x,y,z` postaví kameru na dlaždici místo hrdiny, `yaw` je směr
+podle kompasu v HUD (0 = sever, 90 = východ).
+
+| Pohled | Soubor | Stanoviště | Směr | Co je v záběru | Odkaz |
+|---|---|---|---|---|---|
+| **Tráva** | `local/reference/save-1.gm1` + `Buried Treasure.h3m` | Ivor [2, 67, 0] | 0° | cesta, listnáče, hora, město [8, 68], okraj mapy na západě | `/?lod=/local/gogdata/H3SPRITE_HD.LOD&open=/local/reference/save-1.gm1&map=/local/reference/Buried%20Treasure.h3m&yaw=0` |
+| **Sníh** | `local/maps/gog/Free for All.h3m` | [74, 18, 0] | 333° | město, zamrzlá řeka, hory, jehličnany, bytosti, artefakt bez modelu; 600 objektů v okruhu 24 | `/?lod=/local/gogdata/H3SPRITE_HD.LOD&open=/local/maps/gog/Free%20for%20All.h3m&at=74,18,0&yaw=333` |
+| **Podzemí** | `local/maps/gog/Caught in the Middle.h3m` | [34, 40, 1] | 0° | město, hory, houby, mlýn a tržiště zatím jako sprity | `/?lod=/local/gogdata/H3SPRITE_HD.LOD&open=/local/maps/gog/Caught%20in%20the%20Middle.h3m&at=34,40,1&yaw=0` |
+
+Sníh a podzemí vybral skript `local/out/m4/scan.ts` (není v gitu): projde 207 map, vezme volné dlaždice ≥ 16 od okraje
+a seřadí je podle podílu terénu v okruhu 10 × počtu objektů v okruhu 24. Poušť, pokud ji bude potřeba: *Realm of Chaos* [20, 54, 0].
+
+**Snímky „před“** (2026-12-17, stav po T45, s `H3SPRITE_HD.LOD`, sprity místo zástupných tvarů zapnuté) jsou
+v `local/out/m4/pred/`: `<pohled>-360.png` (export 4 096 px) a `<pohled>-pohled.png` (živý pohled, FOV 75°).
+Ukládají se z konzole dev serveru: `await hwv.snapshot('m4/pred/trava-360.png', 4096)`, bez šířky uloží živý pohled
+(`tools/vite-snapshot.ts`, zapisuje jen pod `local/out/`).
+
+Co je na snímcích „před“ nejvíc vidět (vstup pro T47–T56):
+
+- Ploché světlo bez stínů, objekty „visí“ nad zemí (bez kontaktního stínu): T49, T50.
+- Koruny stromů jsou hladké koule s texturou, hory mají ostré fazety se skvrnami sněhu: T52.
+- Obloha je gradient bez slunce a mraků, mlha je šedá, ne vzdušná: T48, T54.
+- U Ivora je za okrajem mapy černý pruh, svět se „utrhne“: T54.
+- Mokrý břeh řeky ve sněhu působí jako šedý betonový pás: T51, T55.
+- V podzemí je černá prázdnota a sprity bez modelu svítí plnou barvou, protože nereagují na světlo: T56, sprity ztlumit podle
+  osvětlení (nejvíc pomůže pokrytí T60–T62).
+- Zástupný artefakt („ART 1“) ve sněhu: T60.
+
+## Pořadí efektů (pipeline)
+
+```
+scéna (PBR, IBL z oblohy, stíny, zapečené AO, mlha)
+  → HDR render target (half float, MSAA 4×)
+  → [SSAO/GTAO jen vysoká] → bloom → OutputPass (tone mapping + expozice + převod do sRGB) → obrazovka
+```
+
+- **Tone mapping je jeden krok na konci**, nastavený na rendereru (`renderer.toneMapping`, `toneMappingExposure` z `look.ts`).
+  Three.js ho při kreslení do render targetu v materiálech přeskočí a udělá ho `OutputPass`. Bez composeru (nízká kvalita)
+  ho udělají přímo materiály při kreslení na obrazovku. Stejné nastavení tedy platí pro obě cesty a nic se nepočítá dvakrát.
+- **Kandidáti:** `AgXToneMapping` a `NeutralToneMapping` (Khronos PBR Neutral, drží barvy materiálů skoro beze změny),
+  pro srovnání `ACESFilmicToneMapping` (táhne zelenou do žluta a přesytí). Vybere se v T47 na referenčních pohledech.
+- **Export** (`equirect.ts`) dnes převádí lineární barvy do sRGB ve shaderu, který skládá stěny. Přibude tam stejný tone mapping
+  přes `#include <tonemapping_pars_fragment>` a stejné uniformy. Bloom v exportu běží na stěně před složením (viz níže).
+- Klasický 2D vzhled zůstává bez tone mappingu a bez composeru (sprity mají barvy ze hry).
+
+### Knihovna: `three/examples` `EffectComposer`
+
+| | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |
+|---|---|---|
+| Závislost | žádná, jde vždy s verzí three | nový balíček, peer `three >= 0.168 < 0.188` → zablokuje upgrade three |
+| Velikost | composer + render, bloom, output pass a shadery ~48 kB nezabalených (~12 kB gzip *odhad*), líný chunk | větší, slučuje efekty do jednoho průchodu (rychlejší při 3+ efektech) |
+| MSAA / half float | `WebGLRenderTarget({ samples: 4, type: HalfFloatType })`, `EffectComposer` je half float od r15x | `multisampling`, `frameBufferType` |
+| Efekty, které chceme | `UnrealBloomPass`, `OutputPass`, `GTAOPass`, `SMAAPass` | bloom, SSAO/N8AO, tone mapping, SMAA |
+
+**Volba: `three/examples`.** Efektů bude málo (bloom, výstup, volitelně GTAO), takže úspora slučováním průchodů je malá. Žádná
+nová závislost, kód je v chunku `three-post` načteném jen na střední a vysoké kvalitě.
+
+## Stíny
+
+- **Jedna shadow mapa přes celý dohled** (žádné CSM): `DirectionalLight` slunce, ortografická kamera natočená podle slunce.
+  Čtverec stínu pokrývá kruh R + 4 = 28 dlaždic kolem oka a přesah na délku stínu nejvyšších objektů
+  (6 jednotek při výšce slunce 40° ≈ 7 dlaždic). Strana ~70 jednotek: 4 096 px ≈ 58 texelů na dlaždici, 2 048 px ≈ 29.
+- Počítá se **jednou po stavbě scény** (`shadowMap.autoUpdate = false`, `needsUpdate = true`), protože scéna je statická
+  a kamera jen rotuje. Otáčení i export ji jen čtou, takže stíny jsou na všech stěnách krychle stejné a bez švů.
+  Přepočet jen při animacích na vysoké kvalitě (T58), případně při změně `?sun=`.
+- PCF soft (`PCFSoftShadowMap`), bias a normal bias se ladí proti „akné“ na svazích terénu. `castShadow` mají `BatchedMesh`
+  objektů, terén a hrdinové GLB. Terén a voda stíny přijímají. Drobnosti (tráva, květiny) nevrhají.
+- Nízká kvalita: shadow mapa vypnutá, zůstává **kontaktní stín** pod objekty (T50).
+
+## Ambient occlusion
+
+- **Zapečené AO jako atribut vrcholu** v generátorech (spodek koruny, styk se zemí, záhyby skal) a v terénu z výškové mapy
+  a obsazení dlaždic (pod lesem, u budov). Nic nestojí za běhu, funguje na nízké kvalitě i v exportu a nedělá švy.
+- **Kontaktní stín:** měkký obtisk na terénu podle stopy objektu, na všech kvalitách.
+- **GTAO** (`GTAOPass`) volitelně jen na vysoké kvalitě, a jen pokud na referenčních pohledech viditelně pomůže. Počítá
+  ze sousedních pixelů, takže v exportu potřebuje ochranný okraj stěny.
+
+## Efekty vs. export po stěnách krychle
+
+Export kreslí šest stěn zvlášť (T44). Co čte jen geometrii a světla (stíny, zapečené AO, mlha, tone mapping po pixelu), je na
+hranách stěn spojité samo. Co čte okolní pixely (bloom, GTAO, SMAA), by dalo šev, proto:
+
+- Stěna se kreslí s **ochranným okrajem `g`** kolem: render target `(N + 2g)²`, FOV `2·atan((N/2 + g)/(N/2))`, efekty běží na
+  celé ploše, do equirect obrázku se bere jen vnitřní `N × N`. Dnešní okraj 1 px pro bilineární filtr je speciální případ.
+- `g` = dosah nejširšího efektu: GTAO ~16 px, bloom ~6 % stěny (64 px při stěně 1 024). Nejnižší mipy `UnrealBloomPass` sahají
+  dál, jejich energie je malá. Test v T59: jasný bod těsně za hranou stěny nesmí udělat viditelný skok.
+- MSAA zůstává (render target `samples: 4`). SMAA/FXAA se v exportu nepoužije.
+- Export běží vždy na předvolbě „export“ bez ohledu na živý pohled. **Geometrie je stejná jako na vysoké kvalitě**, aby se
+  scéna kvůli exportu nemusela stavět znovu (2,5 s). Liší se jen nastavení rendereru (shadow mapa, okraj, rozlišení efektů).
+
+## `scene/look.ts` — jedno místo pro vzhled
+
+Nový modul bez DOM (testovatelný v Node). Vrstvy berou hodnoty odtud, ne z konstant v `layer.ts`, `layers3d.ts`, `view.ts`
+a `water.ts`:
+
+```ts
+interface LookParams {
+  sun: { azimuth: number; elevation: number };   // stupně; výchozí odpoledne z JZ, ?sun=az,el
+  exposure: number; toneMapping: 'agx' | 'neutral' | 'aces';
+  sky: { … };  fog: { near: number; far: number; density: number };  // barvy odvozené ze slunce
+  light: { sun: number; ambient: number; env: number };              // intenzity
+  underground: { … };                                                 // vlastní sada pro podzemí
+}
+interface QualityPreset { … }  // tabulka níže
+function lookFor(world, viewpoint, quality, overrides?): LookParams & QualityPreset
+```
+
+- **Slunce je jeden parametr** (azimut, výška). Barva slunce, mlhy a oblohy se z něj odvozují, takže posuvník denní doby
+  z pozdějšího milníku je jen UI nad tímto parametrem (rozhodnutí 2026-12-17). V M4 platí pevné odpoledne a `?sun=` pro ladění.
+- `?quality=low|medium|high` a `localStorage` (T65). Přepnutí kvality přestaví jen to, co se mění: shadow mapu, composer,
+  trávu. Geometrie objektů se přestaví jen při změně dosahu detailu `high`.
+- Determinismus zůstává: vše náhodné z hashe dlaždice / seedu objektu, `uTime` se v exportu a v `benchmark()` zastaví.
+
+## Předvolby kvality
+
+| | Nízká | Střední | Vysoká | Export |
+|---|---|---|---|---|
+| Cíl | mobil (M5), slabá integrovaná | integrovaná grafika ≥ 30 FPS | notebook z T43 ≥ 30 FPS (cíl 60) | kvalita, čas ≤ 8 s při 4 096 px |
+| Composer | ne (tone mapping v materiálech) | ano | ano | ano, na stěně s okrajem |
+| MSAA | antialias plátna | 4× v targetu | 4× v targetu | 4× |
+| Pixel ratio | 1 | ≤ 1,25 | ≤ 1,5 | — |
+| Stíny | ne, kontaktní stín | 2 048 px, PCF soft | 4 096 px, PCF soft | 4 096 px |
+| AO | zapečené + kontaktní | zapečené + kontaktní | + GTAO, pokud pomůže | jako vysoká |
+| Bloom | ne | poloviční rozlišení | plné rozlišení | plné, okraj `g` |
+| Osvětlení z oblohy (IBL) | ne, hemisférické světlo | PMREM 128 px | PMREM 256 px | 256 px |
+| Tráva a drobnosti (T53) | vypnuto | hustota 0,5, do 8 dlaždic | 1,0, do 10 dlaždic | jako vysoká |
+| Segmenty terénu na dlaždici | 3 | 4 | 4 | 4 (stejná geometrie jako vysoká) |
+| Dosah detailu `high` | 7 dlaždic | 10 | 12 | 12 |
+| Textury terénu (T51) | 512 px | 1 024 px | 1 024 px | 1 024 px |
+| Horizont (T54) | jen mlha a jednoduchý prstenec | prstenec | prstenec | prstenec |
+| Světla v podzemí (T56) | zapečené, 0 dynamických | ≤ 4 | ≤ 8 | ≤ 8 |
+| Animace (T58) | ne | ano | ano | zastavené |
+
+Nízká ≈ dnešní vzhled M3 + tone mapping, obloha a kontaktní stíny. Výchozí kvalita do T65 je **vysoká** (měří se na notebooku),
+automatická volba přijde v T65.
+
+## Rozpočet M4
+
+Pevné zůstává: **≥ 30 FPS** (střední na integrované, vysoká na notebooku z T43), **úvodní JS ≤ 1 MB gzip**
+(post-processing v líném chunku), **export 4 096 px ≤ 8 s**, **stavba scény ≤ 3 s** (včetně shadow mapy a PMREM).
+
+GPU čas na notebooku (GTX 1660 Ti, 1520×868, ratio 1,25), dnes **2,4 ms**. Rozdělení pro vysokou kvalitu (*odhad*):
+
+| Položka | GPU ms *odhad* | Task |
+|---|---|---|
+| Dnešní scéna (objekty, terén, voda, obloha) | 2,4 | M3 |
+| Čtení shadow mapy (PCF) v materiálech | +0,5–1 | T49 (mapa sama se kreslí jednou) |
+| PBR terénu (pole textur, výškové přechody, triplanár) | +0,5–1,5 | T51 |
+| Tráva a drobnosti (instancing, alfa) | +1–3 | T53 |
+| Horizont, obloha s mraky | +0,3–0,5 | T48, T54 |
+| HDR target s MSAA + bloom + výstup | +1–2 | T59 |
+| GTAO (jen pokud se nasadí) | +1,5–3 | T50 |
+| **Celkem** | **~7–13 ms** (≈ 75–140 FPS) | limit 33 ms |
+
+Integrovaná grafika (Iris Xe) je *odhadem* 6–8× pomalejší. Střední bez GTAO, s polovičním bloomem a řidší trávou
+vychází na ~25–35 ms, je tedy na hraně a musí se změřit (T65, T66). Když nevyjde, nejdřív se uberou tráva a rozlišení
+bloomu, pak shadow mapa na 1 024 px, nikdy ne objekty.
+
+Paměť GPU (limit 512 MB): HDR target 1 520×868 s MSAA 4× ≈ 42 MB, shadow mapa 4 096² ≈ 64 MB, pole textur terénu
+10 × 1 024² × 3 mapy ≈ 160 MB s mipmapami (na střední zvážit 512 px u normál). Export 8 192 px: stěna 2 048 + okraj
+s MSAA ≈ 150 MB + equirect target 134 MB, krátkodobě. Ověří T65 na notebooku.
+
+## Další architektonická rozhodnutí
+
+- **Zůstáváme u WebGL2** (`WebGLRenderer`, three 0.187). WebGPU by znamenalo přepsat shadery terénu, vody a radiální mlhy
+  do TSL a mobil (M5) ho nemá všude.
+- **Animace jen v živém pohledu:** jeden uniform `uTime` pro vítr, vodu, vlajky a mlýny (vertex shader, žádná práce na CPU).
+- **Sprity jako záloha** (T30) dostanou tlumení podle osvětlení a tone mapping (dnes `MeshBasicMaterial` → v podzemí svítí).
+  Konečné řešení je pokrytí modely ≥ 95 % (T60–T62).
+- Každý nový efekt má **vypínač v předvolbě kvality**, ladění přes URL (`?sun=`, `?quality=`), měření přes `?bench`
+  před a po (výsledek do tabulky v tomto souboru).
+
+## Otevřené body (M3, M4)
+
+- ~~Bytosti: procedurální, nebo GLB z AI nástroje~~ — rozhodnuto v T41: GLB (hrdinové z Meshy), procedurální `creature.monster` je záloha.
 - Hodnoty *laditelné* (k, výška oka, amplitudy terénu, počet variant) se doladí v galerii a na referenčních pohledech.

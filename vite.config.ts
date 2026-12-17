@@ -2,9 +2,10 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { roadmapPlugin } from './tools/vite-roadmap.ts';
 import { budgetPlugin } from './tools/vite-budget.ts';
+import { snapshotPlugin } from './tools/vite-snapshot.ts';
 
 export default defineConfig({
-  plugins: [roadmapPlugin(), budgetPlugin()],
+  plugins: [roadmapPlugin(), budgetPlugin(), snapshotPlugin()],
   server: { port: 5173, strictPort: true },
   build: {
     chunkSizeWarningLimit: 1000,
