@@ -179,6 +179,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T76:** README pro hráče. **T77:** posuvník denní doby (`?time=`, i v odkazu); vzhled schválen 2026-12-17.
 - 2026-12-17 — **T78:** uzavření M5 — ověření na telefonech, Facebooku / Google Photos, Netlify a README potvrdil uživatel.
 - 2026-12-17 — **Rozpad M6** (T79–T90, [M6_TASKS.md](M6_TASKS.md)): všech 69 HotA map je revize 10 (12 terénů, 12 typů měst); Soutok bez modelu města → T88; chybí savy z HotA map → T82.
+- 2026-12-17 — **T79:** formát HotA map rev. 10 (HotA 1.8.1, 12. frakce Bulwark) v `H3M_NOTES.md`; `h3m.ts` čte HotA mapy i globální události, 276/276 map striktně až na konec dat (3 mapy se skripty přeskočeny k dlaždicím). Aplikace HotA mapy zatím dál odmítá.
 
 ## Další kroky
 
@@ -190,7 +191,8 @@ Pořadí pro příští session:
 1. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
    Na Intel UHD (tento PC) drží střední 29 FPS při 1 600 × 1 080 — pokud notebook taky ne, zlevnit střední (stíny 1 024, bez bloomu).
 2. **M6:** na PC s hrou (`C:\Prace`) **T82** — savy z HotA map a screeny objektů do `local/reference/m6/` (nic neblokuje);
-   na kterémkoli PC **T79** (průzkum formátu HotA map rev. 10) → T80 parser. Pořadí a závislosti v [M6_TASKS.md](M6_TASKS.md).
+   na kterémkoli PC **T80** (zbytek: syntetická HotA mapa a testy, čtení je hotové z T79) → T81 katalog a statistika HotA.
+   Pořadí a závislosti v [M6_TASKS.md](M6_TASKS.md).
 3. Zbylé třídy bez modelu (každá ≤ 0,1 %, pokrytí 99,1 %): chýše věštce 83, aréna 4, bóje 11, labutí jezírko 14,
    hraniční stráž 9, oko mágů 27, hradiště 35, stáje 94 — kdykoli do `visitables.ts` / `landmarks.ts`.
 4. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).

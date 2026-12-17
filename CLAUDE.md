@@ -44,7 +44,7 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
   - `binreader.ts` little-endian čtečka, řetězce Windows-1250
   - `decompress.ts` gzip/zlib přes `DecompressionStream`, toleruje poškozený konec
   - `lod.ts` LOD archivy, `def.ts` DEF sprity → RGBA
-  - `h3m.ts` mapy RoE/AB/SoD (HotA zatím ne), podle VCMI `CMapLoaderH3M`
+  - `h3m.ts` mapy RoE/AB/SoD a HotA do revize 10 (příznak `h(n)`, T79), podle VCMI `CMapLoaderH3M`
   - `h3save.ts` **heuristické** čtení savů SoD i HotA (`HERO_LAYOUTS`, viz `docs/SAVEGAME_FORMAT.md`)
   - `loader.ts` detekce typu souboru, spojení savu s původní mapou; `errors.ts` typované chyby načtení s českou radou (T75)
   - `xmp.ts` metadata 360° fotky (XMP GPano) v PNG i JPEG (T71)

@@ -60,7 +60,8 @@ describe('strict parsing', () => {
     const data = sampleMap();
     const res = parseH3mDetailed(data);
     expect(res.world.objects).toHaveLength(4);
-    expect(res.length - res.endOffset).toBe(8); // builder's padding
+    expect(res.length - res.objectsEnd).toBe(8); // builder's padding
+    expect(res.length - res.endOffset).toBe(4); // global events count (0) read from the padding
   });
 
   it('lenient mode stops with a note, strict mode throws with context', () => {
@@ -84,7 +85,7 @@ describe('strict parsing', () => {
 describe('inspect batch', () => {
   it('reports OK / FAIL / SKIP', async () => {
     const good = await inspectBytes('a.h3m', await gzip(sampleMap()), { strict: true });
-    expect(good.report).toMatchObject({ status: 'OK', version: 'SoD', size: 36, levels: 2, objects: 4, heroes: 1, trailing: 8 });
+    expect(good.report).toMatchObject({ status: 'OK', version: 'SoD', size: 36, levels: 2, objects: 4, heroes: 1, trailing: 4 });
     expect(formatReport(good.report)).toMatch(/^OK +SoD +36×36×2 +objektů +4 +hrdinů +1 +a\.h3m$/);
 
     const bad = await inspectBytes('b.h3m', brokenMap(), { strict: true });
@@ -94,9 +95,14 @@ describe('inspect batch', () => {
     const lenient = await inspectBytes('b.h3m', brokenMap());
     expect(lenient.report.status).toBe('OK');
 
-    const hota = new Uint8Array(sampleMap());
-    hota[0] = 0x20;
-    expect((await inspectBytes('c.h3m', hota)).report).toMatchObject({ status: 'SKIP', version: 'HotA' });
+    // HotA map of a revision newer than we know (T79): clear failure instead of reading garbage
+    const sod = sampleMap();
+    const hota = new Uint8Array(sod.length + 4);
+    hota.set([0x20, 0, 0, 0, 11, 0, 0, 0]);
+    hota.set(sod.subarray(4), 8);
+    const newer = (await inspectBytes('c.h3m', hota)).report;
+    expect(newer.status).toBe('FAIL');
+    expect(newer.reason).toContain('revision 11');
     expect((await inspectBytes('d.h3c', new Uint8Array(10))).report).toMatchObject({ status: 'SKIP', kind: 'campaign' });
     expect((await inspectBytes('e.h3m', Uint8Array.of(1, 2, 3, 4, 5))).report.status).toBe('SKIP');
 

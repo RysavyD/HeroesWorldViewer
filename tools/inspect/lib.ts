@@ -58,9 +58,6 @@ export async function inspectBytes(file: string, raw: Uint8Array, opts: { strict
     if (!isH3mVersion(v)) {
       return { report: { ...report, status: 'SKIP', reason: `neznámý formát (verze 0x${v.toString(16)})` } };
     }
-    if (v === H3M_VERSION.HotA) {
-      return { report: { ...report, status: 'SKIP', kind: 'h3m', version: 'HotA', reason: 'HotA mapy zatím nepodporujeme' } };
-    }
     const res = parseH3mDetailed(data, { strict: opts.strict });
     const trailing = res.length - res.endOffset;
     const notes = [...report.notes, ...res.world.notes];
@@ -70,7 +67,7 @@ export async function inspectBytes(file: string, raw: Uint8Array, opts: { strict
         ...report,
         ...worldSummary(res.world),
         kind: 'h3m',
-        version: VERSION_NAMES[v],
+        version: res.hotaRevision !== undefined ? `HotA r${res.hotaRevision}` : VERSION_NAMES[v],
         templates: new Set(res.world.objects.map((o) => o.template)).size,
         trailing,
         notes,

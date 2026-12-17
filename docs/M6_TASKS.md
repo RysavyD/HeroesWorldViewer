@@ -45,7 +45,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 
 **Rizika:**
 
-1. **Revize 10 je novější, než zná VCMI** → objekty HotA (podtypy 144–146, nové artefakty, příšery, náhodné objekty
+1. ~~**Revize 10 je novější, než zná VCMI**~~ (odpadá, T79: VCMI revizi 10 zná a parser čte všech 69 map) → objekty HotA (podtypy 144–146, nové artefakty, příšery, náhodné objekty
    s parametry) se mapují ručně. Zmírnění: `inspect --strict` nad 69 mapami po každé změně, kontrola konce souboru
    (parser musí skončit přesně na posledním bajtu), porovnání pozic s editorem.
 2. **Budoucí revize HotA (11+)** → přesná chyba „novější verze HotA, než umíme“ místo pádu uprostřed čtení (T89).
@@ -68,8 +68,8 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T79 | Průzkum formátu HotA map rev. 10: hlavička, hráči, podmínky, hrdinové, šablony, objekty → `H3M_NOTES.md` | 🗺️ | — | M |
-| T80 | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK | 🧪 + 🗺️ | T79 | L |
+| T79 ✅ | Průzkum formátu HotA map rev. 10: hlavička, hráči, podmínky, hrdinové, šablony, objekty → `H3M_NOTES.md` | 🗺️ | — | M |
+| T80 | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK (čtení hotové v T79) | 🧪 + 🗺️ | T79 | M |
 | T81 | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
 | T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
 | T83 | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
@@ -86,7 +86,21 @@ T83 / T84 / T85 / T87, nakonec T86, T88, T89 a T90.
 
 ---
 
-## T79 — Průzkum formátu HotA map rev. 10
+## T79 — Průzkum formátu HotA map rev. 10 ✅
+
+**Stav 2026-12-17:** hotovo. Výsledek v [H3M_NOTES.md](H3M_NOTES.md#hota-rev-10--formát-map-0x20-2026-12-17-t79).
+
+- **Riziko 1 odpadá:** aktuální VCMI (`develop`) revizi 10 zná (`levelHOTA0`–`levelHOTA10`). Všech 69 map je z HotA **1.8.1**
+  a **12. frakce je Bulwark** (od revize 7: 12 frakcí, 200 bytostí, 215 hrdinů). Zbývá ji potvrdit ve hře (T82).
+- Průzkum šel rovnou přes `h3m.ts` (příznak `h(n)` = revize ≥ n). Parser teď čte i globální události za objekty, takže
+  `endOffset` je skutečný konec dat. **69/69 HotA map a 207/207 starších map projde striktně až na poslední bajt**,
+  `inspect -- local/maps --strict` → 276 OK. `inspect` HotA mapy už nepřeskakuje (verze `HotA r10`).
+- Skripty událostí HotA (3 mapy) se nečtou. Parser je přeskočí hledáním začátku dlaždic podle podpisu seznamu šablon.
+- Aplikace (`loader.ts`) HotA mapy dál odmítá, dokud nebudou terény a katalog (T80/T84/T89).
+- Nové podtypy ve starých třídách a nové dekorace 139–142 jsou vypsané v `H3M_NOTES.md` → podklad pro T81.
+
+Původní zadání:
+
 
 - Hlavička za `hotaVersion` (viz zjištění 1): ověřit význam každého pole proti VCMI (`MapFormatFeatures`, `levelHOTA0`–`levelHOTA9`
   nebo novější) a na mapách s odlišnými hodnotami (maska obtížností `10`/`1c`/`1f`, bool `01` u 4 map).
@@ -106,6 +120,9 @@ T83 / T84 / T85 / T87, nakonec T86, T88, T89 a T90.
   test čtení a test, že parser skončí přesně na konci dat.
 - `npm run inspect -- local/maps --strict` → HotA 69 OK (a dál 207 Complete OK); tabulka v `H3M_NOTES.md` přepsaná.
 - **Hotovo, když:** všech 276 map z `local/maps` projde `--strict` bez FAIL i SKIP a testy projdou.
+- **Stav po T79:** čtení je hotové a 276/276 map projde `--strict`. Zbývá: syntetická HotA mapa v `tests/builders.ts`
+  s testy větví `h(n)` (hlavička, skripty se skokem na dlaždice, objekty 144–146, banky, úkol typu 10, město s událostí),
+  test konce dat, `tests/local/maps.test.ts` rozšířit o HotA mapy, `TownInfo.faction` i pro podtypy 8–11 (dnes jen < 8).
 
 ## T81 — Katalog HotA a statistika
 

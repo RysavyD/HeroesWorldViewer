@@ -83,6 +83,30 @@ export const OBJ = {
   RANDOM_DWELLING_FACTION: 218,
   GARRISON2: 219,
   ABANDONED_MINE: 220,
+  // bodies with HotA additions (h3m.ts, docs/H3M_NOTES.md „HotA rev. 10“)
+  BLACK_MARKET: 7,
+  CAMPFIRE: 12,
+  CREATURE_BANK: 16,
+  CORPSE: 22,
+  DERELICT_SHIP: 24,
+  DRAGON_UTOPIA: 25,
+  FLOTSAM: 29,
+  LEAN_TO: 39,
+  PYRAMID: 63,
+  SEA_CHEST: 82,
+  CRYPT: 84,
+  SHIPWRECK: 85,
+  SHIPWRECK_SURVIVOR: 86,
+  TREASURE_CHEST: 101,
+  TREE_OF_KNOWLEDGE: 102,
+  UNIVERSITY: 104,
+  WAGON: 105,
+  WARRIORS_TOMB: 108,
+  BORDER_GATE: 212,
+  /** HotA container classes, meaning by subtype (VCMI HOTA_CUSTOM_OBJECT_3 / _1 / _2). */
+  HOTA_OBJECT_3: 144,
+  HOTA_OBJECT_1: 145,
+  HOTA_OBJECT_2: 146,
 } as const;
 
 type Entry = [name: string, category: ObjectCategory, flat?: 'flat'];
@@ -225,6 +249,10 @@ const TABLE: Record<number, Entry> = {
   137: ['Pine Trees', 'tree'],
   138: ['Plant', 'terrain-decor'],
   143: ['River Delta', 'water-decor', 'flat'],
+  // HotA containers, meaning by subtype (T81 names them): 144 buildings, 145 pick-ups (lamp, barrels, jetsam, vial), 146 buildings
+  144: ['HotA Visitable', 'visitable'],
+  145: ['HotA Pickup', 'visitable'],
+  146: ['HotA Visitable 2', 'visitable'],
   147: ['Rock', 'mountain'],
   148: ['Sand Dune', 'terrain-decor'],
   149: ['Sand Pit', 'terrain-decor'],
