@@ -78,7 +78,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T73 ✅ | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
 | T74 ✅ | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
 | T75 ✅ | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
-| T76 | README pro uživatele: kde najít LOD a savy (Complete, HD, GOG, HotA), postup, sdílení, mobil, soukromí | 👤 | T70–T75 | S |
+| T76 ✅ | README pro uživatele: kde najít LOD a savy (Complete, HD, GOG, HotA), postup, sdílení, mobil, soukromí | 👤 | T70–T75 | S |
 | T77 | *Nice-to-have:* posuvník denní doby (slunce, obloha, mlha), hodnota i v odkazu | 🧪 + 👤 | T72 | M |
 | T78 | Uzavření M5: „Hotovo, když“ na Netlify, iPhone, Android, Facebook / Google Photos; ROADMAP, PROGRESS | 📱 + 👤 | vše kromě T77 | S |
 
@@ -309,7 +309,7 @@ LOD je jen informace (3D funguje, 2D kreslí zástupnou grafiku, sprity místo t
 načíst, se hlásí v T70. Ověřeno: HotA mapa z `local/maps`, poškozený odkaz. Testy `tests/load-errors.test.ts`.
 Bajt +0x0E hráče zůstává otevřený (save z hotseatu nemáme).
 
-## T76 — README pro uživatele
+## T76 — README pro uživatele ✅
 
 - Přepsat úvod `README.md` pro hráče (vývojářská část níž): co aplikace umí (obrázek z vlastního 3D renderu, ne z hry),
   odkaz na Netlify.
@@ -320,6 +320,11 @@ Bajt +0x0E hráče zůstává otevřený (save z hotseatu nemáme).
 - 👤 Zkouška s člověkem, který aplikaci nezná: podle README zobrazí svůj save na Netlify a vytvoří odkaz do 2 minut.
 
 **Hotovo, když:** zkouška s novým uživatelem proběhla do 2 minut (nebo jsou zjištěné problémy opravené).
+
+**Stav 2026-12-17:** `README.md` přepsaný pro hráče: co aplikace umí, postup v 5 krocích, kde najít savy, mapy a složku
+`Data` (Complete z GOG, HD Edition ze Steamu, HotA), zapamatování herních souborů, sdílení a mobil (gyroskop, celá
+obrazovka, Přidat na plochu), soukromí (data odkazu za `#`), omezení; vývojářská část zkrácená na konec. **Zbývá** (👤)
+zkouška s člověkem, který aplikaci nezná (na Netlify po nasazení).
 
 ## T77 — Posuvník denní doby (nice-to-have)
 
