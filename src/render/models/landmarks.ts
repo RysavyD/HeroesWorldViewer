@@ -10,7 +10,7 @@
  * `spin` (`addSpin`, read by `injectSpin`).
  */
 import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
-import { box, gableRoof, merlons, opening, PASSAGE, tower, type Part } from './buildings.ts';
+import { box, gableRoof, house, merlons, opening, PASSAGE, tower, type Part } from './buildings.ts';
 import { flag } from './flag.ts';
 import { fitToFootprint, lump, lumpyBlob, merge, parts, tube, waveNoise } from './geom.ts';
 import { resourceHeap } from './resources.ts';
@@ -686,8 +686,233 @@ export const shipyard = gen('landmark.shipyard', { w: 3, h: 2, height: 1.5 }, (p
   return out;
 });
 
+// ---------- remaining visitables on the reference views (T66) ----------
+
+/** A small market stall: four posts, a sloping cloth canopy, a counter with goods. */
+function stall(x: number, z: number, w: number, d: number, h: number, canopy: MaterialKey, _ctx: ModelContext, out: Part[], rng: Rng): void {
+  const posts: BufferGeometry[] = [];
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) posts.push(tube([x + dx * w / 2, 0, z + dz * d / 2], [x + dx * w / 2, dz < 0 ? h : h * 0.85, z + dz * d / 2], 0.02, 0.02, 4));
+  posts.push(box(x - w / 2, x + w / 2, h * 0.32, h * 0.38, z + d / 2 - 0.12, z + d / 2 + 0.02));
+  out.push([merge(posts), 'wood']);
+  const roof = new PlaneGeometry(w + 0.1, d + 0.12).rotateX(-Math.PI / 2 + Math.atan2(h * 0.15, d)).translate(x, h * 0.93, z);
+  out.push([twoSided(roof), canopy]);
+  const goods: BufferGeometry[] = [];
+  for (let i = 0; i < 3; i++) goods.push(new BoxGeometry(0.1, 0.08, 0.08).translate(x - w / 3 + (i * w) / 3 + rng.range(-0.03, 0.03), h * 0.42, z + d / 2 - 0.05));
+  out.push([merge(goods), rng.pick(['gold', 'cloth', 'sulfur'] as MaterialKey[])]);
+}
+
+function crates(x: number, z: number, n: number, rng: Rng, out: Part[]): void {
+  const g: BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const s = rng.range(0.12, 0.18);
+    g.push(new BoxGeometry(s, s, s).rotateY(rng.range(0, 1)).translate(x + rng.range(-0.15, 0.15), s / 2 + (i === n - 1 && n > 2 ? 0.15 : 0), z + rng.range(-0.12, 0.12)));
+  }
+  out.push([merge(g), 'wood']);
+}
+
+/** Boat (8): a hull with a mast and a square sail, floating (catalog `float`). */
+export const boat = gen('landmark.boat', { w: 2, h: 1, height: 1.4 }, (p, _rng, ctx) => {
+  const out: Part[] = [];
+  const l = Math.min(1.8, p.w * 0.9), b = Math.min(0.55, p.h * 0.55);
+  out.push([hull(0, 0, 0, l, b, 0.25, ctx), 'wood']);
+  out.push([box(-l * 0.32, l * 0.32, 0.2, 0.24, -b * 0.32, b * 0.32), 'wood']);
+  out.push([merge([tube([0, 0.2, 0], [0, p.height * 0.95, 0], 0.025, 0.018, 5), tube([0, p.height * 0.82, -b * 0.6], [0, p.height * 0.82, b * 0.6], 0.012, 0.012, 3)]), 'wood']);
+  const sail = new PlaneGeometry(b * 1.1, p.height * 0.48, 1, 1).rotateY(Math.PI / 2).translate(0.02, p.height * 0.57, 0);
+  out.push([twoSided(sail), 'hide-light']);
+  return out;
+});
+
+/** Whirlpool (111): concentric foaming rings around a dark funnel on the water. */
+export const whirlpool = gen('landmark.whirlpool', { w: 2, h: 2, height: 0.2 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const R = Math.min(p.w, p.h) * 0.45;
+  out.push([new ConeGeometry(R * 0.35, 0.12, seg(ctx, 16, 8), 1, true).rotateX(Math.PI).translate(0, 0.02, 0), 'shadow']);
+  const rings: BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) {
+    const r = R * (0.38 + i * 0.2);
+    rings.push(new TorusGeometry(r, 0.025 + i * 0.006, 3, seg(ctx, 24, 10), Math.PI * rng.range(1.2, 1.7)).rotateX(Math.PI / 2).rotateY(i * 1.3).translate(0, 0.04 + i * 0.03, 0));
+  }
+  out.push([merge(rings), 'snow']);
+  out.push([new CylinderGeometry(R, R * 0.95, 0.02, seg(ctx, 24, 10)).translate(0, 0.01, 0), 'water-still']);
+  return out;
+});
+
+/** Altar of sacrifice (2): a stepped stone altar with a fire bowl and two braziers. */
+export const altar = gen('landmark.altar', { w: 2, h: 1, height: 1.1 }, (p, _rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  out.push([merge([box(-0.5, 0.5, 0, 0.1, -0.35, 0.35), box(-0.38, 0.38, 0.1, 0.2, -0.27, 0.27), box(-0.26, 0.26, 0.2, H * 0.48, -0.18, 0.18)]), 'stone-dark']);
+  out.push([new CylinderGeometry(0.16, 0.09, 0.08, seg(ctx, 10, 6)).translate(0, H * 0.52, 0), 'metal']);
+  out.push([new ConeGeometry(0.1, H * 0.32, 6).translate(0, H * 0.56 + H * 0.16, 0), 'fire']);
+  for (const x of [-0.75, 0.75]) {
+    if (Math.abs(x) > p.w / 2 - 0.1) continue;
+    out.push([merge([tube([x, 0, 0.1], [x, H * 0.45, 0.1], 0.025, 0.02, 4), new CylinderGeometry(0.07, 0.04, 0.06, 6).translate(x, H * 0.47, 0.1)]), 'metal']);
+    out.push([new ConeGeometry(0.045, 0.16, 5).translate(x, H * 0.58, 0.1), 'fire']);
+  }
+  return out;
+});
+
+/** Cover of darkness (15): a ring of dark standing stones around a black, cloud-like orb on a pillar. */
+export const coverDarkness = gen('landmark.cover-darkness', { w: 1, h: 1, height: 1.2 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  stoneRing(0, 0, 0.36, 6, 0.09, rng, 'stone-dark', out);
+  out.push([new CylinderGeometry(0.06, 0.1, H * 0.55, seg(ctx, 6, 4)).translate(0, H * 0.275, 0), 'stone-dark']);
+  const cloud: BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) cloud.push(lump(rng.fork(`c${i}`), seg(ctx, 1, 0), [rng.range(-0.08, 0.08), H * 0.72 + rng.range(-0.05, 0.08), rng.range(-0.08, 0.08)], 0.16 - i * 0.02, 0.9));
+  out.push([merge(cloud), 'hide-dark']);
+  return out;
+});
+
+/** Den of thieves (97): a rocky hideout with a dark mouth at the entrance, barrels and a lantern. */
+export const denThieves = gen('landmark.den-thieves', { w: 3, h: 2, height: 1.2, gate: 0 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  caveHill(p, p.height * 0.95, rng, ctx, 'stone', out, dark);
+  const side = p.gate > 0 ? -1 : 1;
+  const bx = p.gate + side * (PASSAGE.half + 0.3);
+  if (Math.abs(bx) < p.w / 2 - 0.15) {
+    const barrels: BufferGeometry[] = [];
+    for (let i = 0; i < 2; i++) barrels.push(new CylinderGeometry(0.09, 0.08, 0.22, seg(ctx, 8, 5)).translate(bx + side * i * 0.2, 0.11, p.h / 2 - 0.35));
+    out.push([merge(barrels), 'wood']);
+  }
+  out.push([merge([tube([p.gate + PASSAGE.half + 0.08, 0, p.h / 2 - 0.85], [p.gate + PASSAGE.half + 0.08, PASSAGE.height + 0.05, p.h / 2 - 0.85], 0.02, 0.02, 3)]), 'wood']);
+  out.push([new SphereGeometry(0.04, 5, 4).translate(p.gate + PASSAGE.half + 0.08, PASSAGE.height + 0.1, p.h / 2 - 0.85), 'fire']);
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
+/** Black market (7): two stalls under dark cloth, crates and a lamp post. */
+export const blackMarket = gen('landmark.black-market', { w: 3, h: 2, height: 1.1 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  stall(-0.55, -0.1, 0.8, 0.6, p.height * 0.9, 'hide-dark', ctx, out, rng.fork('a'));
+  stall(0.6, -0.25, 0.7, 0.5, p.height * 0.8, 'cloth', ctx, out, rng.fork('b'));
+  crates(0.2, 0.5, 3, rng.fork('c'), out);
+  out.push([tube([-1.1, 0, 0.55], [-1.1, p.height * 0.9, 0.55], 0.02, 0.018, 4), 'metal']);
+  out.push([new SphereGeometry(0.05, 6, 4).translate(-1.1, p.height * 0.92, 0.55), 'fire']);
+  return out;
+});
+
+/** Pillar of fire (60): a carved stone column with a burning bowl on top. */
+export const pillarFire = gen('landmark.pillar-fire', { w: 1, h: 1, height: 1.6 }, (p, _rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  out.push([column(0, 0, 0.12, H * 0.62, ctx), 'stone']);
+  out.push([new CylinderGeometry(0.2, 0.12, 0.1, seg(ctx, 10, 6)).translate(0, H * 0.67, 0), 'metal']);
+  out.push([merge([new ConeGeometry(0.15, H * 0.3, 7).translate(0, H * 0.85, 0), new ConeGeometry(0.08, H * 0.2, 5).translate(0.06, H * 0.82, 0.04)]), 'fire']);
+  return out;
+});
+
+/** Prison (62): a squat stone block house with a barred window and a heavy door. */
+export const prison = gen('landmark.prison', { w: 2, h: 1, height: 1.2 }, (p, _rng, ctx) => {
+  const out: Part[] = [];
+  const X = Math.min(0.75, p.w / 2 - 0.1), Z = Math.min(0.4, p.h / 2 - 0.08), H = p.height;
+  out.push([box(-X, X, 0, H * 0.62, -Z, Z), 'stone-dark']);
+  out.push([merge([box(-X - 0.04, X + 0.04, H * 0.62, H * 0.7, -Z - 0.04, Z + 0.04)]), 'stone']);
+  if (ctx.detail === 'high') {
+    const m: BufferGeometry[] = [];
+    merlons(-X, Z, X, Z, H * 0.7, 0.08, m);
+    merlons(-X, -Z, X, -Z, H * 0.7, 0.08, m);
+    out.push([merge(m), 'stone']);
+  }
+  out.push([opening(-0.12, 0.12, 0, H * 0.4, Z + 0.003), 'shadow']);
+  out.push([box(-0.13, 0.13, 0, H * 0.4, Z, Z + 0.02), 'wood']);
+  const wx = X * 0.6;
+  out.push([opening(wx - 0.1, wx + 0.1, H * 0.3, H * 0.48, Z + 0.003), 'shadow']);
+  const bars: BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) bars.push(tube([wx - 0.075 + i * 0.05, H * 0.3, Z + 0.01], [wx - 0.075 + i * 0.05, H * 0.48, Z + 0.01], 0.008, 0.008, 3));
+  out.push([merge(bars), 'metal']);
+  return out;
+});
+
+/** Trading post (99, snowy 221): a merchant's house, a stall with goods, crates and scales. */
+export const tradingPost = gen('landmark.trading-post', { w: 3, h: 2, height: 1.4 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  house({ x0: -p.w / 2 + 0.12, x1: -p.w / 2 + 1.1, z0: -p.h / 2 + 0.12, z1: -p.h / 2 + 0.85 }, p.height * 0.45, p.height * 0.3, 'plaster', 'roof-tiles', rng, out, dark);
+  stall(0.5, -0.2, 0.8, 0.55, p.height * 0.75, 'cloth', ctx, out, rng.fork('s'));
+  crates(-0.4, 0.55, 3, rng.fork('c'), out);
+  out.push([merge([tube([0.9, 0, 0.55], [0.9, 0.45, 0.55], 0.015, 0.015, 3), tube([0.75, 0.45, 0.55], [1.05, 0.45, 0.55], 0.01, 0.01, 3)]), 'metal']);
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
+/** Sand pit (149): a sunken patch of loose sand with a rim of stones. */
+export const sandPit = gen('landmark.sand-pit', { w: 2, h: 1, height: 0.2 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const rx = p.w * 0.42, rz = p.h * 0.42;
+  out.push([new CylinderGeometry(1, 1, 0.03, seg(ctx, 20, 10)).scale(rx, 1, rz).translate(0, 0.015, 0), 'sand']);
+  out.push([new CylinderGeometry(1, 1, 0.01, seg(ctx, 20, 10)).scale(rx * 0.45, 1, rz * 0.45).translate(0, 0.035, 0), 'soil']);
+  const g: BufferGeometry[] = [];
+  const n = seg(ctx, 10, 6);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    g.push(lump(rng.fork(`r${i}`), 0, [Math.cos(a) * rx * 0.92, 0.06, Math.sin(a) * rz * 0.85], 0.1 * rng.range(0.8, 1.2), 0.7));
+  }
+  out.push([merge(g), 'sand-stone']);
+  return out;
+});
+
+/** Freelancer's guild (213): a timber hall with a hanging sign, a weapon rack and a banner. */
+export const freelancersGuild = gen('landmark.freelancers-guild', { w: 2, h: 2, height: 1.5 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  const X = p.w / 2 - 0.12, Z = p.h / 2 - 0.12;
+  house({ x0: -X, x1: X * 0.5, z0: -Z, z1: Z * 0.35 }, p.height * 0.45, p.height * 0.35, 'wood', 'roof-tiles', rng, out, dark);
+  out.push([merge([tube([X * 0.6, 0, Z * 0.6], [X * 0.6, p.height * 0.5, Z * 0.6], 0.02, 0.02, 4), tube([X * 0.6, p.height * 0.5, Z * 0.6], [X * 0.6 - 0.25, p.height * 0.5, Z * 0.6], 0.015, 0.015, 3)]), 'wood']);
+  out.push([box(X * 0.6 - 0.22, X * 0.6 - 0.04, p.height * 0.3, p.height * 0.46, Z * 0.6 - 0.01, Z * 0.6 + 0.01), 'gold']);
+  const rack: BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) rack.push(tube([-X + 0.15 + i * 0.12, 0, Z - 0.05], [-X + 0.17 + i * 0.12, p.height * 0.4, Z - 0.1], 0.01, 0.008, 3));
+  out.push([merge(rack), 'metal']);
+  out.push(...flag(X * 0.2, p.height * 0.45 + p.height * 0.35 - 0.1, -Z * 0.3, 0.3, ctx.detail === 'high'));
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
+/** Quest guard (215): a stone gateway closed by a portcullis, a guard standing beside it. */
+export const questGuard = gen('landmark.quest-guard', { w: 1, h: 1, height: 1.6 }, (p, _rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height, X = Math.min(0.42, p.w / 2 - 0.05);
+  out.push([merge([box(-X, -X + 0.14, 0, H * 0.8, -0.12, 0.12), box(X - 0.14, X, 0, H * 0.8, -0.12, 0.12), box(-X, X, H * 0.8, H * 0.95, -0.14, 0.14)]), 'stone']);
+  const bars: BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) bars.push(tube([-X + 0.2 + i * ((2 * X - 0.4) / 3), 0, 0], [-X + 0.2 + i * ((2 * X - 0.4) / 3), H * 0.8, 0], 0.012, 0.012, 3));
+  bars.push(tube([-X + 0.14, H * 0.4, 0], [X - 0.14, H * 0.4, 0], 0.012, 0.012, 3));
+  out.push([merge(bars), 'metal']);
+  figure(X * 0.5, 0.3, H * 0.5, 'cloth', ctx, out, true);
+  return out;
+});
+
+/** Wagon (105): an abandoned cart with a plank bed, four spoked wheels, a shaft on the ground and a sack of goods. */
+export const wagon = gen('landmark.wagon', { w: 2, h: 1, height: 0.9 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const l = Math.min(1.3, p.w * 0.6), b = Math.min(0.5, p.h * 0.5), r = 0.2;
+  const bed: BufferGeometry[] = [box(-l / 2, l / 2, r + 0.02, r + 0.07, -b / 2, b / 2)];
+  for (const s of [-1, 1]) bed.push(box(-l / 2, l / 2, r + 0.07, r + 0.24, s * b / 2 - 0.02, s * b / 2 + 0.02));
+  bed.push(box(-l / 2 - 0.02, -l / 2 + 0.02, r + 0.07, r + 0.24, -b / 2, b / 2));
+  // shaft resting on the ground in front (east)
+  for (const s of [-1, 1]) bed.push(tube([l / 2, r + 0.04, s * b * 0.3], [l / 2 + 0.55, 0.03, s * b * 0.25], 0.018, 0.018, 4));
+  out.push([merge(bed), 'wood']);
+  const wheels: BufferGeometry[] = [];
+  for (const x of [-l * 0.32, l * 0.32]) {
+    for (const s of [-1, 1]) {
+      const z = s * (b / 2 + 0.04);
+      wheels.push(new TorusGeometry(r, 0.022, 4, seg(ctx, 14, 8)).translate(x, r, z));
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI) / 3;
+        wheels.push(tube([x - Math.cos(a) * r, r - Math.sin(a) * r, z], [x + Math.cos(a) * r, r + Math.sin(a) * r, z], 0.01, 0.01, 3));
+      }
+    }
+  }
+  out.push([merge(wheels), 'wood']);
+  out.push([lump(rng, 1, [-l * 0.15, r + 0.17, 0], 0.13), 'hide-light']);
+  crates(l * 0.2, 0, 2, rng, out);
+  out[out.length - 1][0].translate(0, r + 0.07, 0);
+  return out;
+});
+
 /** All generators of this chunk (registry.ts). */
 export const generators: ModelGenerator<any>[] = [
   bank, windmill, waterWheel, witchHut, scholar, survivor, mercCamp, keyTent, faerieRing, tomb,
   subGate, monolith, garrison, towerLandmark, observatory, school, temple, shipwreck, shipyard,
+  boat, whirlpool, altar, coverDarkness, denThieves, blackMarket, pillarFire, prison, tradingPost, sandPit, freelancersGuild, questGuard, wagon,
 ];

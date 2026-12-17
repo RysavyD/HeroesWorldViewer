@@ -241,6 +241,31 @@ Co je na snímcích „před“ nejvíc vidět (vstup pro T47–T56):
   osvětlení (nejvíc pomůže pokrytí T60–T62).
 - Zástupný artefakt („ART 1“) ve sněhu: T60.
 
+## Snímky „po“ a ověření M4 (T66)
+
+**Snímky „po“** (2026-12-17, stav po T66, `H3SPRITE_HD.LOD`, střední kvalita) jsou v `local/out/m4/po/`:
+`<pohled>-pohled.png` (živý pohled) a `<pohled>-360.png` (export **8 192 px**, vždy ve vysoké kvalitě). Vedle snímků
+„před“ v `local/out/m4/pred/` se dají porovnat přímo.
+
+| Kritérium (ROADMAP M4) | Tráva | Sníh | Podzemí |
+|---|---|---|---|
+| Objekty v dohledu / modely (instance) | 287 / 814 | 892 / 3 284 | 280 / 785 |
+| 2D placeholdery / sprity bez modelu — před (T46) | sprity lodi, víru, vozu | oltář, plášť tmy, doupě zlodějů, artefakt | 8 tříd (tržiště, oheň, vězení…) |
+| 2D placeholdery / sprity bez modelu — **po** | **0 / 0** | **0 / 0** | **0 / 0** |
+| Export 8 192 × 4 096 (čas / velikost PNG) | 9,8 s / 23,8 MB | 9,2 s / 16,5 MB | 11,2 s / 13,2 MB |
+| GPU snímek, střední, plátno 704 × 768 (Intel UHD) | 14,7 ms (68 FPS) | 16,1 ms (62 FPS) | 11,1 ms (90 FPS) |
+
+- **FPS:** měřeno `hwv.view.benchmark(8)` na tomto PC (Intel UHD Graphics, integrovaná). Panel prohlížeče běžel jako
+  samostatné okno, které omezuje `requestAnimationFrame` (průměr ~7 FPS, p50 16,7 ms = vsync), proto rozhoduje **GPU čas**
+  z timer query. Na plátně 1 600 × 1 080 (tráva): střední 34,4 ms (**29 FPS**, na hraně), nízká 23,3 ms (43 FPS).
+  Automatická volba kvality (T65) po 40 snímcích nad 38 ms sníží předvolbu, takže na integrované grafice v plném okně
+  skončí na nízké. Notebook z T43 (dedikovaná grafika) je stále k ověření přes `?bench&quality=medium`.
+- **Pokrytí** přes 207 map: **99,1 %** objektů ve 3D má model (472 821 z 477 173; + 8 601 plochých v terénu).
+  Zbytek jsou třídy ≤ 0,1 % (chýše věštce, aréna, bóje, labutí jezírko, hraniční stráž, oko mágů…).
+- **Úvodní JS** (gzip): `main` 211,9 kB, galerie 209,6 kB — rozpočet 1 000 kB; největší líný chunk `landmarks` 9,4 kB.
+- T66 doplnil 13 generátorů, aby v referenčních pohledech nezůstal žádný sprite: loď, vír, oltář obětí, plášť tmy,
+  doupě zlodějů, černý trh, ohnivý sloup, vězení, tržiště, písečná jáma, cech žoldnéřů, strážce úkolu a vůz (`landmarks.ts`).
+
 ## Pořadí efektů (pipeline)
 
 ```

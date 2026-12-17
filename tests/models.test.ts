@@ -283,12 +283,18 @@ for (let kind = 0; kind <= 8; kind++) {
 for (let kind = 0; kind <= 2; kind++) checkGenerator(lm('tower'), { ...lm('tower').defaults, w: 1, h: 1, kind });
 checkGenerator(lm('school'), { ...lm('school').defaults, kind: 1 });
 checkGenerator(lm('garrison'), { w: 1, h: 3, height: 1.8, gate: 0, kind: 1 });
+
+// T66: the remaining classes of the reference views
+for (const id of ['boat', 'whirlpool', 'altar', 'cover-darkness', 'den-thieves', 'black-market', 'pillar-fire', 'prison', 'trading-post', 'sand-pit', 'freelancers-guild', 'quest-guard', 'wagon']) checkGenerator(lm(id));
+checkGenerator(lm('den-thieves'), { w: 3, h: 2, height: 1.2, gate: 1, kind: 0 });
+checkGenerator(lm('boat'), { w: 3, h: 2, height: 1.4, gate: 0, kind: 0 });
 checkGenerator(lm('windmill'), { ...lm('windmill').defaults, w: 2, h: 1 });
 
 describe('landmarks the hero stands on keep the entrance passable', () => {
   const cases: [string, ModelGenerator<any>, BuildingParams & { kind?: number }][] = [
     ['subterranean gate 3×2', lm('sub-gate'), { w: 3, h: 2, gate: 0, height: 1.3 }],
     ['subterranean gate 1×1', lm('sub-gate'), { w: 1, h: 1, gate: 0, height: 1.3 }],
+    ['den of thieves 3×2', lm('den-thieves'), { w: 3, h: 2, gate: 0, height: 1.2 }],
     ['monolith 1×1', lm('monolith'), { w: 1, h: 1, gate: 0, height: 1.8, kind: 2 }],
     ['monolith 2×1', lm('monolith'), { w: 2, h: 1, gate: -0.5, height: 1.8, kind: 4 }],
     ['garrison 3×1', lm('garrison'), { w: 3, h: 1, gate: 0, height: 1.8, kind: 0 }],

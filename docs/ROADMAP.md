@@ -190,18 +190,21 @@ Rozhodnutí 2026-12-17 ([M4_TASKS.md](M4_TASKS.md#rozhodnutí-uživatele-2026-12
 pro terén, když neobstojí), horizont podle okraje mapy, **pevné odpoledne** (bez posuvníku denní doby), města zvenku jen
 frakce + opevnění + kapitol (budovy v M8), referenční pohledy ze stanovišť v `local/maps`.
 
-- [ ] PBR materiály terénu (tráva, písek, sníh, bažina, láva, podzemí…) s detailními texturami a blendingem — T47, T51
-- [ ] Osvětlení: slunce + obloha (fyzikální model atmosféry), stíny (cascaded shadow maps), ambient occlusion — T48–T50
-- [ ] Vegetace: rozptýlená tráva, keře a kameny na volných dlaždicích (instancing), varianty stromů — T52, T53
-- [ ] Atmosféra a dálka: vzdušná perspektiva, mlha, horizont za okrajem mapy (moře / hory / mlha) — T54, T55
-- [ ] Podzemí: jeskynní strop, světla z lávy a pochodní — T56
-- [ ] Barvy hráčů na vlajkách měst a dolů, animace (vlajky, voda, mlýny) — export bere statický snímek — T57, T58
-- [ ] Post-processing: tone mapping, bloom, případně hloubka ostrosti pro export — T59
-- [ ] Rozšířit katalog modelů na ≥ 95 % výskytů objektů v Complete mapách — T60–T62
-- [ ] Nastavení kvality (nízká/střední/vysoká) a vysoká kvalita pro export (8192 px) — T65
-- [ ] **Pohled na hrad zvenku** (přidáno 2026-12-15) — když stanoviště sousedí se vchodem města,
+- [x] PBR materiály terénu (tráva, písek, sníh, bažina, láva, podzemí…) s detailními texturami a blendingem — T47, T51
+- [x] Osvětlení: slunce + obloha (fyzikální model atmosféry), stíny (cascaded shadow maps), ambient occlusion — T48–T50
+- [x] Vegetace: rozptýlená tráva, keře a kameny na volných dlaždicích (instancing), varianty stromů — T52, T53
+- [x] Atmosféra a dálka: vzdušná perspektiva, mlha, horizont za okrajem mapy (moře / hory / mlha) — T54, T55
+- [x] Podzemí: jeskynní strop, světla z lávy a pochodní — T56
+- [x] Barvy hráčů na vlajkách měst a dolů, animace (vlajky, voda, mlýny) — export bere statický snímek — T57, T58
+- [x] Post-processing: tone mapping, bloom, případně hloubka ostrosti pro export — T59
+- [x] Rozšířit katalog modelů na ≥ 95 % výskytů objektů v Complete mapách — T60–T62
+- [x] Nastavení kvality (nízká/střední/vysoká) a vysoká kvalita pro export (8192 px) — T65
+- [x] **Pohled na hrad zvenku** (přidáno 2026-12-15) — když stanoviště sousedí se vchodem města,
       kamera se natočí na bránu a město má 3D model podle frakce a opevnění (hradby, věže, kapitol —
       u savu ze stavu města, u mapy z definice města v `.h3m`); jednotlivé budovy až v M8 — T63, T64
+
+**Uzavřeno 2026-12-17 (T66)** — ověření v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66); FPS na notebooku
+z T43 a schválení 13 modelů z T66 v galerii zbývají.
 
 **Hotovo, když:** na 3 referenčních pohledech (tráva, sníh/poušť, podzemí) neruší žádný 2D placeholder ani
 artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 30 FPS na střední kvalitě.

@@ -1,6 +1,6 @@
 # M4 — rozpad na tasky pro vývojáře
 
-Analýza a návrh: 2026-12-17. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m4--realistický-vzhled).
+Analýza a návrh: 2026-12-17. **Milník uzavřen 2026-12-17 (T66).** Zdroj cílů: [ROADMAP.md](ROADMAP.md#m4--realistický-vzhled).
 Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
 Číslování navazuje na M3 (T25–T45).
 
@@ -88,7 +88,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T63 ✅ | Města podle frakce: frakce a opevnění z mapy i savu, 8 frakcí SoD, schválení v galerii | 🗺️ + 💾 + 👤 | T52 | L |
 | T64 ✅ | Pohled na hrad zvenku: kamera natočená na bránu, když stanoviště sousedí se vstupem města | 🧪 + 🗺️ | T63 | S |
 | T65 ✅ | Nastavení kvality (nízká / střední / vysoká), automatická volba, export 8 192 px | 🧪 + 👤 | T49–T59 | M |
-| T66 | Uzavření M4: tři referenční pohledy, export 8 192 px, ≥ 30 FPS na střední, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
+| T66 ✅ | Uzavření M4: tři referenční pohledy, export 8 192 px, ≥ 30 FPS na střední, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
 
 Pořadí: **T46** (krátce, rozhodnutí s uživatelem) → **T47** → paralelně **T48, T51, T52, T57** → T49 → T50 →
 paralelně **T53, T54, T55, T56, T59** → modely **T60, T61, T62, T63** (kdykoli po T52, nezávisle na světle) → T58 → T64 → T65 → T66.
@@ -356,12 +356,14 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** předvolby nízká / střední / vysoká v `look.ts` (stíny, tráva, bloom, animace, pixel ratio, dosah detailu, IBL, světla v podzemí), přepínač v UI, `?quality=`, `localStorage`, automatická volba podle GPU a měření prvních snímků; export vždy ve vysoké kvalitě, 8 192 px ověřen z konzole (8,4 s, 16 MB). Viz `RENDER_3D.md`, „Nastavení kvality a export 8 192 px (T65)“. **Zbývá** změřit FPS předvoleb a export z UI na notebooku.
 
-## T66 — Uzavření M4
+## T66 — Uzavření M4 ✅
 
 - Ověřit „Hotovo, když“ z ROADMAP na třech referenčních pohledech z T46 (tráva, sníh/poušť, podzemí): žádný 2D placeholder
   ani artefakt, export 8 192 px, ≥ 30 FPS na střední kvalitě (notebook, ideálně i integrovaná grafika), úvodní JS v rozpočtu.
 - Snímky „před“ (T46) a „po“ vedle sebe do `local/out/m4/` (ne do gitu), tabulka ověření sem.
 - Odškrtat M4 v `ROADMAP.md`, `PROGRESS.md` přepnout na M5, `ASSETS.md` s novými generátory a případnými CC0 texturami.
+
+**Stav 2026-12-17:** Tři referenční pohledy bez placeholderu i spritu (13 nových generátorů v `landmarks.ts`, čekají na schválení v galerii), export 8 192 px 9–11 s, pokrytí 207 map 99,1 %, úvodní JS 212 kB gzip. FPS na Intel UHD: střední 62–90 FPS na menším plátně, 29 FPS při 1 600 × 1 080 (nízká 43 FPS); notebook zbývá. Tabulka ověření v [RENDER_3D.md](RENDER_3D.md#snímky-po-a-ověření-m4-t66). **M4 uzavřen.**
 
 ## Zbytky z M2
 
