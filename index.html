@@ -113,6 +113,13 @@
         <button type="button" data-step="se" aria-label="Jihovýchod">↘</button>
       </div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
+      <div id="minimap" hidden>
+        <button type="button" id="mmToggle" title="Skrýt / ukázat minimapu" aria-label="Skrýt / ukázat minimapu">▾</button>
+        <div id="mmBody" title="Klik = postavit se na dlaždici">
+          <canvas id="mmBase"></canvas>
+          <canvas id="mmOver"></canvas>
+        </div>
+      </div>
       <div id="empty">Načti savegame, mapu nebo demo svět.<br />Táhni myší pro rozhlížení, kolečko = zoom.</div>
     </main>
     <script type="module" src="/src/main.ts"></script>

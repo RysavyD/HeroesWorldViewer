@@ -71,7 +71,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 |---|---|---|---|---|
 | T67 ✅ | Stanoviště jako jeden stav `Viewpoint`, města jako stanoviště, synchronizace s URL | 🧪 + 🗺️ | — | S–M |
 | T68 ✅ | Pohyb po mapě po gridu: 8 směrů, šipky a numerická klávesnice, nadzemí/podzemí, neprůchodné nepustit | 🧪 + 🗺️ | T67 | M |
-| T69 | Minimapa v rohu 360° pohledu: stanoviště, výseč směru pohledu, klik/ťuk = přesun | 🧪 + 🗺️ | T67 | M |
+| T69 ✅ | Minimapa v rohu 360° pohledu: stanoviště, výseč směru pohledu, klik/ťuk = přesun | 🧪 + 🗺️ | T67 | M |
 | T70 | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
 | T71 | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
 | T72 | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
@@ -135,7 +135,7 @@ na bránu sama nestáčí. Scéna se po kroku nekreslí ve 4 směrech, když nep
 Krok na Intel UHD (nízká kvalita, save-1): **~310–350 ms**, z toho ~190 ms první vykreslení (nahrání do GPU), stavba vrstev
 ~150 ms; rozpis ve `hwv.view.lastLayerMs`, doba kroku `hwv.lastStepMs`. **Zbývá** změřit na notebooku z T43 (cíl ≤ 300 ms).
 
-## T69 — Minimapa
+## T69 — Minimapa ✅
 
 - Nová malá minimapa v rohu 360° pohledu (ladicí „Mapa shora“ zůstává beze změny). Vykreslení přes `ground.ts`
   v malém měřítku (1–3 px na dlaždici podle velikosti mapy), barvy terénu, objekty zjednodušeně, hrdinové a města
@@ -148,6 +148,12 @@ Krok na Intel UHD (nízká kvalita, save-1): **~310–350 ms**, z toho ~190 ms p
 
 **Hotovo, když:** minimapa ukazuje polohu a směr pohledu, klik na ni přesune stanoviště i na mapě 144 × 144
 a nezpomalí 360° pohled (FPS v `?bench` beze změny ±5 %).
+
+**Stav 2026-12-17:** `render/minimap.ts` (pixely 1 px na dlaždici: terén, řeky, cesty, blokované tmavší, města a doly
+v barvě vlastníka; převod souřadnic) a minimapa vlevo nahoře v 360° pohledu: stanoviště, výseč vodorovného FOV, čtverec
+dohledu, hrdinové; klik = přesun (neprůchodné → hláška), najetí = popisek dlaždice, tlačítko sbalit. Podklad se překresluje
+jen při změně světa nebo úrovně (úroveň podle stanoviště, přepíná se křížem z T68). Ověřeno na save-1 (klik do středu mapy).
+Režie překreslení výseče ~0,4 ms CPU na snímek (Intel UHD), GPU beze změny. Testy `tests/minimap.test.ts`.
 
 ## T70 — Zapamatování složky hry
 

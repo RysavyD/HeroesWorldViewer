@@ -11,7 +11,8 @@ import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
-import { formatAt, heroStation, keyToStep, parseAt, step, townStations, type Station, type StepDir } from './model/viewpoint.ts';
+import { minimapPixels, minimapToTile, tileToMinimap } from './render/minimap.ts';
+import { blockReason, formatAt, heroStation, tileIndex, keyToStep, parseAt, step, townStations, type Station, type StepDir } from './model/viewpoint.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -167,6 +168,8 @@ let autoBench = params.has('bench');
 const COMPASS = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
 view.onViewChange = (yaw, pitch, fov) => {
   syncUrl();
+  viewDir = { yaw, fov };
+  drawMinimapOverlay();
   hud.textContent = `${COMPASS[Math.round(yaw / 45) % 8]} ${yaw.toFixed(0)}°  ·  sklon ${pitch.toFixed(0)}°  ·  FOV ${fov.toFixed(0)}°`;
 };
 
@@ -265,6 +268,7 @@ async function render(): Promise<void> {
   if (mode === 'top') return renderTop(token);
   await view.show(world, hero, assets, options());
   if (token !== renderToken) return;
+  drawMinimap();
   exportBtn.disabled = false;
   benchBtn.disabled = false;
   void refineQuality();
@@ -313,6 +317,8 @@ let lastStepMs = 0;
 
 function syncDpad(): void {
   dpad.hidden = !world || mode !== '360';
+  // shown once its pixels belong to the current world (the first scene of a new world is still being built)
+  minimapEl.hidden = dpad.hidden || !mmKey.startsWith(`${worldGen}|`);
   levelBtn.disabled = !world || world.levels < 2;
 }
 
@@ -365,6 +371,107 @@ document.addEventListener('keydown', (e) => {
   if (!dir || !world || mode !== '360') return;
   e.preventDefault();
   move(dir);
+});
+
+// ---------------------------------------------------------------- minimap (T69)
+
+const minimapEl = $<HTMLDivElement>('minimap');
+const mmBody = $<HTMLDivElement>('mmBody');
+const mmBase = $<HTMLCanvasElement>('mmBase');
+const mmOver = $<HTMLCanvasElement>('mmOver');
+/** Bumped by `setWorld`, so the minimap knows its pixels belong to another world. */
+let worldGen = 0;
+let mmKey = '';
+let viewDir = { yaw: 0, fov: 75 };
+
+/** Terrain pixels of the viewpoint's level, redrawn only when the world or the level changes. */
+function drawMinimapBase(): void {
+  const s = currentStation();
+  if (!world || !s) return;
+  const key = `${worldGen}|${s.z}`;
+  if (key === mmKey) return;
+  mmKey = key;
+  mmBase.width = mmBase.height = world.size;
+  mmBase.getContext('2d')!.putImageData(new ImageData(minimapPixels(world, s.z) as Uint8ClampedArray<ArrayBuffer>, world.size), 0, 0);
+  syncDpad();
+}
+
+/** Viewpoint, the sector of the view (horizontal FOV), the square of the built area and heroes on the level. */
+function drawMinimapOverlay(): void {
+  const s = currentStation();
+  if (!world || !s || minimapEl.hidden || minimapEl.classList.contains('collapsed')) return;
+  const size = mmBody.clientWidth;
+  const dpr = window.devicePixelRatio || 1;
+  if (mmOver.width !== Math.round(size * dpr)) mmOver.width = mmOver.height = Math.round(size * dpr);
+  const g = mmOver.getContext('2d')!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, size, size);
+  const k = size / world.size;
+  for (const h of world.heroes) {
+    if (h.z !== s.z) continue;
+    const p = tileToMinimap(h.x, h.y, size, world.size);
+    g.fillStyle = PLAYER_COLORS[h.owner] ?? '#ccc';
+    g.fillRect(p.px - 1.5, p.py - 1.5, 3, 3);
+  }
+  const R = +radius.value;
+  g.strokeStyle = 'rgba(255,255,255,0.45)';
+  g.lineWidth = 1;
+  g.strokeRect((s.x - R) * k, (s.y - R) * k, (2 * R + 1) * k, (2 * R + 1) * k);
+  const c = tileToMinimap(s.x, s.y, size, world.size);
+  const aspect = view.canvasAspect();
+  const hfov = 2 * Math.atan(Math.tan((viewDir.fov * Math.PI) / 360) * aspect);
+  const a = ((viewDir.yaw - 90) * Math.PI) / 180; // compass 0 = north = canvas −y
+  const len = Math.max(16, R * k);
+  g.fillStyle = 'rgba(255,240,160,0.35)';
+  g.beginPath();
+  g.moveTo(c.px, c.py);
+  g.arc(c.px, c.py, len, a - hfov / 2, a + hfov / 2);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#fff';
+  g.strokeStyle = '#000';
+  g.beginPath();
+  g.arc(c.px, c.py, 3.5, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+}
+
+function drawMinimap(): void {
+  drawMinimapBase();
+  drawMinimapOverlay();
+}
+
+function minimapTile(e: MouseEvent): { x: number; y: number } | undefined {
+  if (!world) return undefined;
+  const r = mmBody.getBoundingClientRect();
+  return minimapToTile(e.clientX - r.left, e.clientY - r.top, r.width, world.size);
+}
+
+mmBody.addEventListener('click', (e) => {
+  const t = minimapTile(e);
+  const s = currentStation();
+  if (!t || !s || !world) return;
+  const reason = blockReason(world, t.x, t.y, s.z);
+  if (reason) {
+    toast(`Neprůchodné [${t.x}, ${t.y}]: ${reason}`);
+    return;
+  }
+  pendingStep = { x: t.x, y: t.y, z: s.z, kind: 'custom' };
+  void flushSteps();
+});
+
+mmBody.addEventListener('mousemove', (e) => {
+  const t = minimapTile(e);
+  const s = currentStation();
+  if (!t || !world || !s) return;
+  const line = describeTile(tileIndex(world, s.z), t.x, t.y)[0] ?? '';
+  mmBody.title = `${line}\nKlik = postavit se sem`;
+});
+
+$('mmToggle').addEventListener('click', () => {
+  const collapsed = minimapEl.classList.toggle('collapsed');
+  $('mmToggle').textContent = collapsed ? '▸' : '▾';
+  drawMinimapOverlay();
 });
 
 // ---------------------------------------------------------------- top-down debug view (T10)
@@ -477,6 +584,7 @@ topExportBtn.addEventListener('click', () => {
 
 function setWorld(w: World): void {
   world = w;
+  worldGen++;
   customPos = undefined;
   topLevel.innerHTML = '<option value="0">povrch</option>' + (w.levels > 1 ? '<option value="1">podzemí</option>' : '');
   notesEl.innerHTML = '';

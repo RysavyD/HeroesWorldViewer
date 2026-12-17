@@ -215,6 +215,11 @@ export class PanoramaView {
     });
   }
 
+  /** Width / height of the view (for the horizontal FOV on the minimap, T69). */
+  canvasAspect(): number {
+    return this.camera.aspect;
+  }
+
   private resize(): void {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
