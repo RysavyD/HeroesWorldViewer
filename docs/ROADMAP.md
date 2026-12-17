@@ -221,7 +221,7 @@ bez File System Access API se LOD ukládá do úložiště prohlížeče, neprů
 - [x] XMP metadata GPano v PNG (Facebook, Google Photos poznají 360°) — T71 (i JPEG, výchozí), 2026-12-17
 - [x] Volba stanoviště i mimo hrdinu (klik na minimapu), města jako stanoviště — T67, T69, 2026-12-17
 - [x] *Nice-to-have:* posuvník denní doby (poloha slunce, barva oblohy a mlhy; M4 má pevné odpoledne a `?sun=` pro ladění)
-      — rozhodnutí 2026-12-17: není podmínkou M5 — T77, 2026-12-17 (vzhled čeká na schválení)
+      — rozhodnutí 2026-12-17: není podmínkou M5 — T77, 2026-12-17 (vzhled schválen)
 - [x] **Pohyb po mapě na webu** (přidáno 2026-12-15) — tlačítka (a šipky na klávesnici) pro posun
       stanoviště o 1 dlaždici po čtvercovém gridu (8 směrů, případně i přepnutí nadzemí/podzemí);
       po posunu se přegeneruje 360° pohled se zachovaným směrem kamery. Neprůchodné dlaždice

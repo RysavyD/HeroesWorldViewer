@@ -340,7 +340,7 @@ zkouška s člověkem, který aplikaci nezná (na Netlify po nasazení).
 Posuvník „Denní doba“ v panelu (ráno … večer, výchozí poloha = pevné odpoledne a dokud se nehne, vzhled se nemění),
 scéna se přestaví po puštění, `?time=0–1`, hodnota jde do snapshotu (rezervované pole v1) a odkaz ji obnoví; export bere
 aktuální vzhled. Snímky ke schválení `local/out/m5/t77-rano.png`, `t77-vecer.png` (demo, vysoká kvalita). Testy
-`tests/timeofday.test.ts`. **Zbývá** (👤) schválit ranní a večerní vzhled.
+`tests/timeofday.test.ts`. **Vzhled schválil uživatel 2026-12-17.**
 
 ## T78 — Uzavření M5 ⏳
 
