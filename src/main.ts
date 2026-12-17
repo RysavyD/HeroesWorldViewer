@@ -53,8 +53,8 @@ let world: World | undefined;
 let customPos: Pick<Hero, 'x' | 'y' | 'z'> | undefined;
 const params = new URLSearchParams(location.search);
 let mode: '360' | 'top' = params.get('view') === 'top' ? 'top' : '360';
-// 2D stays the default until the 3D look has real models (T45 switches it)
-let look: Look = params.get('look') === '3d' ? '3d' : '2d';
+// 3D is the default since M3 closed (T45); `?look=2d` keeps the classic sprite look
+let look: Look = params.get('look') === '2d' ? '2d' : '3d';
 lookSelect.value = look;
 eyeHeight.value = String(EYE_HEIGHT[look]);
 
@@ -402,7 +402,7 @@ lookSelect.addEventListener('change', () => {
   syncLabels();
   syncLookOptions();
   const url = new URL(location.href);
-  if (look === '3d') url.searchParams.set('look', '3d');
+  if (look === '2d') url.searchParams.set('look', '2d');
   else url.searchParams.delete('look');
   history.replaceState(null, '', url);
   void render();

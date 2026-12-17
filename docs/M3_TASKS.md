@@ -84,7 +84,7 @@ rozhraní generátoru, katalog „objekt → model“, měření výkonu a kontr
 | T42 ✅ | Modely: kráter, láva, sopka, útesy, řasy, kaktusy, duny (118, 127, 158, 161, 125, 116, 148) | 🧪 + 👤 | T34, T35 | M |
 | ✅ T43 | Výkon a rozpočet: instancing, měření FPS, kontrola velikosti JS při buildu | 🧪 + 👤 | T26, T29, T37 | M |
 | T44 ✅ | Export 4096 px ve 3D a funkční přepínač „klasický 2D vzhled“ | 🧪 + 🖼️ | T26 | S |
-| T45 | Uzavření M3: ověření „Hotovo, když“, `ASSETS.md`, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
+| T45 ✅ | Uzavření M3: ověření „Hotovo, když“, `ASSETS.md`, ROADMAP, PROGRESS | 🗺️ + 👤 | vše | S |
 
 Pořadí: **T25** (krátce, rozhodnutí s uživatelem) → paralelně **T26, T27** → paralelně **T28, T29, T31, T34, T35**
 → T30, T32, T33 → modely **T37 a T36** (největší podíl), pak T38, T39, T41, T40, T42 v libovolném pořadí →
@@ -471,7 +471,21 @@ oběma směry včetně URL; volba „Herní textura terénu“ je vidět jen ve 
 
 **Hotovo, když:** export 4096 px ze 3D i 2D vzhledu projde z UI i z konzole (`await hwv.view.exportEquirect(4096)`).
 
-## T45 — Uzavření M3
+## ✅ T45 — Uzavření M3
+
+**Stav 2026-12-17:** hotovo, M3 uzavřený. Ověření „Hotovo, když“ (data z notebooku `C:\Prace`, `H3SPRITE_HD.LOD`):
+
+| Podmínka | Výsledek | Splněno |
+|---|---|---|
+| ≥ 70 % objektů v dohledu má 3D model | `inspect coverage --near …,24`: Ivor v Zakopaném pokladu (save-1, [2,67,0]) **93,0 %** (227 z 244), Ivor ve Vikingovi (save-2, [57,102,0]) **91,7 %** (352 z 384); celé referenční mapy a savy 90,6–93,0 % | ✅ |
+| modely první sady schválené v galerii | všechny generátory v `ASSETS.md` ✅ 2026-12-16; `creature.monster` schválená uživatelem 2026-12-17 jako procedurální záloha do GLB (T41) | ✅ |
+| terén má reliéf a vodu | T31–T33; vidět na 360° snímcích obou stanovišť (hory, pobřeží, řeky) | ✅ |
+| ≥ 30 FPS na běžném notebooku | T43: 119,7 FPS ⌀, GTX 1660 Ti, Viking | ✅ |
+| export 4096 px | ze 3D s LOD a referenčním savem (headless Chromium, SwiftShader): Ivor save-1 3,0 s (6,9 MB PNG), Viking 2,7 s (5,1 MB); 2D a demo v T44 | ✅ |
+| úvodní JS ≤ 1 MB gzip | build: main 191 kB, galerie 179 kB | ✅ |
+
+**Výchozí vzhled je teď 3D** (T26 to nechal na T45): bez parametru i v přepínači, klasický 2D přes `?look=2d`
+nebo přepínač „Vzhled“ (`?look=3d` dál funguje). Snímky referenčních pohledů v `local/out/t45-*.png` (mimo git).
 
 - Ověřit „Hotovo, když“ z ROADMAP: `inspect coverage` na referenčním stanovišti ≥ 70 %, modely první sady schválené
   (`ASSETS.md`), terén má reliéf a vodu, ≥ 30 FPS (T43), export 4096 px (T44), úvodní JS ≤ 1 MB gzip.

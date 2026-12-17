@@ -50,7 +50,7 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
 - `src/render/assets.ts` — sprity z LOD nebo procedurální zástupná grafika
 - `src/render/scene/` — Three.js scéna: `view.ts` (`PanoramaView`: kamera, ovládání, obloha, export PNG, `?stats`, měření `bench.ts`),
   `batching.ts` (dávky instancí → `BatchedMesh` po materiálech),
-  vrstvy `layers2d.ts` (klasický 2D vzhled: zem jako canvas textura, billboardy) a `layers3d.ts` (3D vzhled, `?look=3d`)
+  vrstvy `layers2d.ts` (klasický 2D vzhled: zem jako canvas textura, billboardy) a `layers3d.ts` (3D vzhled, výchozí od T45; 2D `?look=2d`)
 - `src/render/terrain/` — 3D terén: `heightmap.ts` (výšky, `heightAt`, koryta řek; bez DOM), `network.ts` (průběh cest a řek),
   `material.ts` (procedurální shader terénu s přechody), `water.ts` (vodní hladina)
 - `src/render/models/` — 3D generátory modelů (`types.ts` rozhraní, `rng.ts`, `cache.ts`, `textures.ts` + `materials.ts` procedurální
