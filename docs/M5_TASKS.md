@@ -76,7 +76,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T71 ✅ | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
 | T72 ✅ | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
 | T73 ✅ | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
-| T74 | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
+| T74 ✅ | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
 | T75 | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
 | T76 | README pro uživatele: kde najít LOD a savy (Complete, HD, GOG, HotA), postup, sdílení, mobil, soukromí | 👤 | T70–T75 | S |
 | T77 | *Nice-to-have:* posuvník denní doby (slunce, obloha, mlha), hodnota i v odkazu | 🧪 + 👤 | T72 | M |
@@ -252,7 +252,7 @@ z odkazu; titulek stránky = název mapy. Neplatný odkaz → stránka „Odkaz 
 animované části (vlajka, lopatky mlýna, listí a tráva ve větru — jiný okamžik animace), terén, objekty a horizont shodné.
 Odkaz z okraje mapy má ~2 000 znaků. **Zbývá** (📱) systémový dialog sdílení na telefonu (T74).
 
-## T74 — Mobil
+## T74 — Mobil ✅
 
 - **Rozvržení:** pod ~768 px panel jako vysouvací spodní list, pohled přes celou obrazovku, `100dvh`, bezpečné okraje
   (`env(safe-area-inset-*)`), ovládací prvky ≥ 44 px. Ovládací kříž (T68) a minimapa (T69) se nepřekrývají.
@@ -270,6 +270,18 @@ Odkaz z okraje mapy má ~2 000 znaků. **Zbývá** (📱) systémový dialog sd�
 
 **Hotovo, když:** na iPhonu (Safari) i Androidu (Chrome) se sdílený odkaz otevře přes celou obrazovku (iPhone: bez lišt
 UI), gyroskop otáčí pohledem ve správném směru i na šířku a nízká kvalita drží ≥ 30 FPS.
+
+**Stav 2026-12-17:** pod 768 px je panel vysouvací spodní list (tlačítko „☰ Nastavení“), pohled přes celou výšku (`100dvh`),
+bezpečné okraje, kříž 46 px, minimapa 120 px, lišta se zalamuje, HUD skrytý. Dotyk v `view.ts`: pinch = FOV, dvojí ťuk =
+výchozí FOV, zvednutí jednoho prstu pokračuje tažením. Gyroskop `render/scene/orientation.ts` (kvaterniony jako
+`DeviceOrientationControls`, úhel obrazovky, vyhlazení) — tlačítko v liště jen na dotykovém zařízení, `requestPermission`
+z ťuknutí, začíná na aktuálním směru kamery, tažení prstem se drží jako posun, bez událostí do 1,5 s → hláška a tlačítko
+zmizí. Celá obrazovka: Fullscreen API (+ zámek na šířku, kde jde), jinak (iPhone) třída `immersive` a rada „Přidat na plochu“;
+`manifest.webmanifest` (`display: fullscreen`), ikona `icon.svg`, meta pro iOS. Ztráta WebGL kontextu → scéna se postaví znovu.
+Šipky otáčely kamerou i v `view.ts` — teď **šipky = pohyb (T68), Shift + šipky = otáčení**. Ověřeno v emulaci telefonu
+(375 × 812): rozvržení, panel, prohlížeč odkazu, gyroskop syntetickými událostmi (otočení o 90° → pohled o 90°, náklon 20°).
+Mobil dostane automaticky nízkou kvalitu (T65, pixel ratio 1). Testy `tests/orientation.test.ts` (4 orientace obrazovky).
+**Zbývá** (📱) skutečný iPhone a Android: povolení gyroskopu, celá obrazovka, `?bench` ≥ 30 FPS na nízké.
 
 ## T75 — Chybové hlášky
 

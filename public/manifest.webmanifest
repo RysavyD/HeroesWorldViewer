@@ -1,0 +1,11 @@
+{
+  "name": "Heroes World Viewer",
+  "short_name": "Heroes 360°",
+  "description": "360° pohled z místa hrdiny v Heroes of Might and Magic III.",
+  "lang": "cs",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#17130f",
+  "theme_color": "#17130f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

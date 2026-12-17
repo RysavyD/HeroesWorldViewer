@@ -2,11 +2,19 @@
 <html lang="cs">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#17130f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="360° pohled z místa hrdiny v Heroes of Might and Magic III — ze savu nebo mapy, v prohlížeči." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>Heroes World Viewer</title>
     <link rel="stylesheet" href="/src/ui/style.css" />
   </head>
   <body>
+    <button type="button" id="panelToggle" aria-controls="panel" aria-expanded="false">☰ Nastavení</button>
     <aside id="panel">
       <h1>Heroes World Viewer</h1>
 
@@ -109,7 +117,7 @@
       <div id="stats" hidden></div>
       <div id="top" hidden></div>
       <div id="tooltip" hidden></div>
-      <div id="dpad" hidden title="Posun stanoviště o 1 dlaždici (šipky, numerická klávesnice 1–9, PageUp/PageDown = úroveň)">
+      <div id="dpad" hidden title="Posun stanoviště o 1 dlaždici (šipky, numerická klávesnice 1–9, PageUp/PageDown = úroveň; Shift + šipky otáčí pohledem)">
         <button type="button" data-step="nw" aria-label="Severozápad">↖</button>
         <button type="button" data-step="n" aria-label="Sever">↑</button>
         <button type="button" data-step="ne" aria-label="Severovýchod">↗</button>
@@ -122,6 +130,8 @@
       </div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
       <div id="toolbar" hidden>
+        <button type="button" id="tbGyro" hidden title="Rozhlížet se natáčením telefonu">Gyroskop</button>
+        <button type="button" id="tbFull" title="Celá obrazovka">⛶</button>
         <button type="button" id="tbShare" title="Sdílet odkaz na tento pohled">Sdílet</button>
         <button type="button" id="tbExport" title="Stáhnout 360° fotku (JPEG s metadaty)">Fotka 360°</button>
         <a id="tbOwn" href="/" hidden title="Otevřít aplikaci a načíst vlastní save nebo mapu">Vlastní save</a>
@@ -138,7 +148,7 @@
           <canvas id="mmOver"></canvas>
         </div>
       </div>
-      <div id="empty">Načti savegame, mapu nebo demo svět.<br />Táhni myší pro rozhlížení, kolečko = zoom.</div>
+      <div id="empty">Načti savegame, mapu nebo demo svět.<br />Táhni myší (prstem) pro rozhlížení, kolečko (dva prsty) = zoom.</div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

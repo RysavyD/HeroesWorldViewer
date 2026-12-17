@@ -13,6 +13,7 @@ import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
 import { fitsQuota, indexedDbStore, LodStore, lodFilesOf, type DirHandle } from './ui/lodstore.ts';
 import { withPanoMetadata } from './formats/xmp.ts';
+import { angleDelta, deviceToView, smoothAngle } from './render/scene/orientation.ts';
 import { decodeSnapshot, encodeSnapshot, snapshotFromHash, SnapshotError, type DecodedSnapshot } from './model/snapshot.ts';
 import { minimapPixels, minimapToTile, tileToMinimap } from './render/minimap.ts';
 import { blockReason, formatAt, heroStation, tileIndex, keyToStep, parseAt, step, townStations, type Station, type StepDir } from './model/viewpoint.ts';
@@ -377,7 +378,7 @@ dpad.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement | null)?.tagName;
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   const dir = keyToStep(e.key, e.code);
   if (!dir || !world || mode !== '360') return;
   e.preventDefault();
@@ -1025,6 +1026,109 @@ async function openSharedLink(): Promise<void> {
 // another shared link pasted into the address bar: start over with it
 window.addEventListener('hashchange', () => {
   if (snapshotFromHash(location.hash) || viewer) location.reload();
+});
+
+// ---------------------------------------------------------------- phone: panel, gyroscope, full screen (T74)
+
+view.onContextRestored = () => void render();
+
+const panelToggle = $<HTMLButtonElement>('panelToggle');
+panelToggle.addEventListener('click', () => {
+  const open = document.body.classList.toggle('panel-open');
+  panelToggle.setAttribute('aria-expanded', String(open));
+  panelToggle.textContent = open ? '✕ Zavřít' : '☰ Nastavení';
+});
+
+const gyroBtn = $<HTMLButtonElement>('tbGyro');
+type OrientationPermission = { requestPermission?: () => Promise<PermissionState> };
+const hasOrientation = 'DeviceOrientationEvent' in window && deviceInfo().mobile;
+gyroBtn.hidden = !hasOrientation;
+let gyroOn = false;
+/** Turn by dragging while the gyroscope is on: kept as an offset added to the device heading. */
+let gyroOffset = 0;
+let gyroYaw: number | undefined;
+let gyroPitch = 0;
+let lastGyroSet: number | undefined;
+let gyroSeen = false;
+
+function onOrientation(e: DeviceOrientationEvent): void {
+  if (e.alpha === null || e.beta === null || e.gamma === null) return;
+  gyroSeen = true;
+  const angle = screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0;
+  const v = deviceToView(e.alpha, e.beta, e.gamma, angle);
+  if (gyroYaw === undefined) {
+    // start where the camera looks now, not where the phone points
+    gyroOffset = angleDelta(v.yaw, view.direction().yaw);
+    gyroYaw = v.yaw;
+    gyroPitch = v.pitch;
+  }
+  gyroYaw = smoothAngle(gyroYaw, v.yaw, 0.35);
+  gyroPitch += (v.pitch - gyroPitch) * 0.35;
+  lastGyroSet = (gyroYaw + gyroOffset + 360) % 360;
+  view.setDirection(lastGyroSet, gyroPitch);
+}
+
+view.onUserTurn = () => {
+  if (!gyroOn || lastGyroSet === undefined) return;
+  // a drag moved the camera away from the gyroscope's heading: keep the difference
+  gyroOffset += angleDelta(lastGyroSet, view.direction().yaw);
+  lastGyroSet = view.direction().yaw;
+};
+
+async function toggleGyro(): Promise<void> {
+  if (gyroOn) {
+    window.removeEventListener('deviceorientation', onOrientation);
+    gyroOn = false;
+    gyroBtn.classList.remove('active');
+    return;
+  }
+  // iOS asks for permission, and only from a tap
+  const req = (DeviceOrientationEvent as unknown as OrientationPermission).requestPermission;
+  if (req) {
+    try {
+      if ((await req()) !== 'granted') {
+        toast('Bez povolení pohybu a orientace gyroskop nejde. Povol ho v nastavení prohlížeče (na iPhonu v Safari) a zkus to znovu.', true, 6000);
+        return;
+      }
+    } catch {
+      toast('Prohlížeč nedovolil číst orientaci zařízení.', true, 5000);
+      return;
+    }
+  }
+  gyroYaw = undefined;
+  gyroSeen = false;
+  gyroOn = true;
+  gyroBtn.classList.add('active');
+  window.addEventListener('deviceorientation', onOrientation);
+  setTimeout(() => {
+    if (gyroOn && !gyroSeen) {
+      void toggleGyro();
+      gyroBtn.hidden = true;
+      toast('Zařízení nemá gyroskop (nebo ho prohlížeč neposílá).', true, 5000);
+    }
+  }, 1500);
+}
+gyroBtn.addEventListener('click', () => void toggleGyro());
+
+const fullBtn = $<HTMLButtonElement>('tbFull');
+fullBtn.addEventListener('click', async () => {
+  const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+  if (document.fullscreenElement) return void document.exitFullscreen();
+  if (document.body.classList.contains('immersive')) {
+    document.body.classList.remove('immersive');
+    return;
+  }
+  try {
+    if (document.fullscreenEnabled && root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
+    else if (root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
+    else throw new Error('no fullscreen');
+    // phones: keep landscape once in full screen, where the browser allows it
+    await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => undefined);
+  } catch {
+    // iPhone Safari has no Fullscreen API for pages: hide the UI instead
+    document.body.classList.add('immersive');
+    toast('Na iPhonu: Sdílet → Přidat na plochu, pak se aplikace otevře přes celou obrazovku.', false, 6000);
+  }
 });
 
 /**

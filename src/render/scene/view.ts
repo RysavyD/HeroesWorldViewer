@@ -14,6 +14,9 @@ import { CUBE_FACES, atmosphereFog, bloomGuard, equirectFaceMaterial, faceFov, f
 import { benchLines, frameStats, GpuTimer, type BenchResult } from './bench.ts';
 import { groundRect, type BuiltLayer, type Layer, type LayerContext, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
+/** Vertical field of view at start and after a double tap (degrees). */
+export const DEFAULT_FOV = 75;
+
 export { DEFAULT_VIEW, EYE_HEIGHT, type Look, type ViewOptions, type Viewpoint } from './layer.ts';
 
 // fog by distance from the eye: the same in every direction, so cube faces of the export meet without a seam (T44)
@@ -68,6 +71,10 @@ export class PanoramaView {
   lastBuildMs?: number;
   private lastBench?: BenchResult;
   onViewChange?: (yawDeg: number, pitchDeg: number, fov: number) => void;
+  /** The WebGL context came back after being lost: the scene must be built again. */
+  onContextRestored?: () => void;
+  /** The user turned the camera by dragging (the gyroscope keeps that as an offset, T74). */
+  onUserTurn?: () => void;
 
   private container: HTMLElement;
 
@@ -82,10 +89,16 @@ export class PanoramaView {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     container.appendChild(this.renderer.domElement);
-    this.camera = new THREE.PerspectiveCamera(75, 1, 0.05, 2000);
+    this.camera = new THREE.PerspectiveCamera(DEFAULT_FOV, 1, 0.05, 2000);
     this.scene.add(this.root);
     this.installControls();
     new ResizeObserver(() => this.resize()).observe(container);
+    // phones drop the WebGL context in the background (iOS): rebuild the scene when it comes back (T74)
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault());
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.warmedUp = false;
+      this.onContextRestored?.();
+    });
     this.resize();
     let frames = 0;
     let since = performance.now();
@@ -292,21 +305,50 @@ export class PanoramaView {
     el.style.touchAction = 'none';
     el.style.cursor = 'grab';
     let drag: { x: number; y: number } | undefined;
+    // touch (T74): one finger turns, two fingers pinch the zoom (FOV), a double tap resets it
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinch: { dist: number; fov: number } | undefined;
+    let lastTap = 0;
+    const spread = () => {
+      const [a, b] = [...pointers.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
     el.addEventListener('pointerdown', (e) => {
-      drag = { x: e.clientX, y: e.clientY };
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       el.setPointerCapture(e.pointerId);
+      if (pointers.size === 2) {
+        drag = undefined;
+        pinch = { dist: spread(), fov: this.camera.fov };
+        return;
+      }
+      if (e.pointerType === 'touch') {
+        const now = performance.now();
+        if (now - lastTap < 300) this.fov = DEFAULT_FOV;
+        lastTap = now;
+      }
+      drag = { x: e.clientX, y: e.clientY };
       el.style.cursor = 'grabbing';
     });
     el.addEventListener('pointermove', (e) => {
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pointers.size === 2) {
+        this.fov = pinch.fov * (pinch.dist / Math.max(1, spread()));
+        return;
+      }
       if (!drag) return;
       const k = ((this.camera.fov * Math.PI) / 180 / el.clientHeight) * 1.0;
       this.yaw += (e.clientX - drag.x) * k;
       this.pitch += (e.clientY - drag.y) * k;
       drag = { x: e.clientX, y: e.clientY };
       this.applyRotation();
+      this.onUserTurn?.();
     });
-    const end = () => {
-      drag = undefined;
+    const end = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = undefined;
+      // lifting one finger of a pinch continues as a drag with the other one
+      const rest = [...pointers.values()][0];
+      drag = rest ? { ...rest } : undefined;
       el.style.cursor = 'grab';
     };
     el.addEventListener('pointerup', end);
@@ -321,8 +363,10 @@ export class PanoramaView {
       },
       { passive: false },
     );
+    // Shift + arrows turn the camera; plain arrows move the viewpoint on the grid (T68, main.ts)
     window.addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
+      if (!e.shiftKey) return;
       const step = 0.08;
       if (e.key === 'ArrowLeft') this.yaw += step;
       else if (e.key === 'ArrowRight') this.yaw -= step;
