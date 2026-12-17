@@ -128,21 +128,24 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T44 hotové:** export 360° po stěnách krychle s MSAA 4× a okrajem 1 px (bez švů), radiální mlha
   (šev na hranách stěn dělala mlha z hloubky; platí i pro živý pohled). 4096 px ze 3D i 2D projde z UI i z konzole,
   demo 3D 2,9 s. Volby „Herní textura terénu“ a „Sprity místo zástupných tvarů“ jen ve 3D s LOD. Ověřit na notebooku s LOD a referenčním savem.
+- 2026-12-17 — **M3 uzavřen (T45).** Pokrytí 3D modely v dohledu 24 dlaždic: Ivor v Zakopaném pokladu 93,0 %, Ivor ve Vikingovi 91,7 %;
+  119,7 FPS na notebooku (T43); export 4096 px ze 3D s `H3SPRITE_HD.LOD` a referenčními savy ~3 s; úvodní JS 191 kB gzip. **3D je výchozí
+  vzhled**, klasický 2D přes přepínač nebo `?look=2d`. `ASSETS.md` doplněný o GLB hrdinů (CC BY 4.0, Meshy). Výhrada: `creature.monster`
+  je procedurální záloha a čeká na schválení v galerii nebo GLB příšer. Tabulka ověření v `M3_TASKS.md`, T45.
 
 ## Další kroky
 
-Úplný plán po milnících: [ROADMAP.md](ROADMAP.md), tasky M1: **[M1_TASKS.md](M1_TASKS.md)**.
-M0, M1 a **M2 jsou uzavřené** (M2: T14–T24, 2026-12-16). Další je **M3 — 3D svět: základ**, tasky T25–T45: **[M3_TASKS.md](M3_TASKS.md)** (rozpad 2026-12-16).
-
-Tasky M2: **[M2_TASKS.md](M2_TASKS.md)** (T14–T24, rozpad 2026-12-15).
+Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M3 jsou uzavřené** (M3: T25–T45, 2026-12-17).
+Další je **M4 — Realistický vzhled** ([ROADMAP.md](ROADMAP.md#m4--realistický-vzhled)); rozpad na tasky zatím chybí — první krok
+je `docs/M4_TASKS.md` (číslování od T46), stejně jako u M3.
 
 Pořadí pro příští session:
 
-1. Příšery z GLB podle potřeby (`creature.<id>`, stejný postup v `ASSETS.md`).
-   Další: **T45** (uzavření M3). Terén a voda jsou hotové (T31–T33). Pokrytí modely měří
-   `npm run inspect -- coverage`. 3D vzhled: `?look=3d` nebo přepínač „Vzhled“, statistiky `?stats`.
-2. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek,
-   bajt +0x0E hráče ověřit na hotseatu (potřebuje save ze hry → PC `C:\Prace`).
+1. Rozpad M4 na tasky (`docs/M4_TASKS.md`): PBR materiály terénu, slunce a stíny, vegetace, atmosféra, podzemí, barvy hráčů,
+   post-processing, katalog ≥ 95 %, nastavení kvality, pohled na hrad zvenku.
+2. Příšery: schválit procedurální `creature.monster` v galerii, nebo GLB podle potřeby (`creature.<id>`, postup v `ASSETS.md`).
+3. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
+4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.

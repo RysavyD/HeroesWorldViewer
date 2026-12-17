@@ -31,7 +31,7 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `building.mine` | building | 53 (typ = podtřída) | `buildings.ts` | ✅ 2026-12-16 | pila (dřevěný dům, kolo pily), alchymistova laboratoř (komín), rudný důl / sirný pahorek / krystalová jeskyně / zlatý důl (kopec s trámovým portálem, vozík nebo hromada), jezírko s drahokamy a chatrčí; vlajka vlastníka; průchod u vstupu (`gate`) |
 | `building.dwelling` | building | 17, 20, 216–218 | `buildings.ts` | ✅ 2026-12-16 | skupina domků s náhodnými zdmi a střechami, podloubí nad vstupem, vlajka vlastníka (frakční vzhled až v M4) |
 | `creature.hero` | creature | 34 (hrdinové na mapě) | `creatures.ts` + GLB | ✅ 2026-12-16 | **GLB** `public/models/hero-might.glb` (rytíř) a `hero-magic.glb` (mág): Meshy 6 Lite, **CC BY 4.0, autor Meshy**, ~5 k △, barva vlastníka přes `ownerHue`; procedurální záloha: kůň z primitiv, jezdec v brnění s kopím a štítem (síla) nebo v plášti s kloboukem a holí (magie), plášť, čabraka a korouhev v barvě vlastníka |
-| `creature.monster` | creature | 54 (bytost = podtřída), 71–75, 162–164 (náhodná) | `creatures.ts` | 👀 | zkušební: postava, čtyřnožec (křídla, roh, více hlav), jezdec, plovoucí elementál; tvar a materiál podle id bytosti a frakce |
+| `creature.monster` | creature | 54 (bytost = podtřída), 71–75, 162–164 (náhodná) | `creatures.ts` | 👀 | procedurální záloha, dokud bytost nemá GLB (rozhodnutí T41); ke schválení v galerii při uzavření M3 (T45). Zkušební: postava, čtyřnožec (křídla, roh, více hlav), jezdec, plovoucí elementál; tvar a materiál podle id bytosti a frakce |
 | `feature.crater` | terrain-feature | 118 | `features.ts` | ✅ 2026-12-16 | tmavá prohlubeň s okrajem z balvanů (láva / pískovec / tmavý kámen podle terénu) |
 | `feature.lava-flow` | terrain-feature | 127 | `features.ts` | ✅ 2026-12-16 | kůra z lávového kamene se svítícími puklinami (výšková mapa přes stopu) |
 | `feature.volcano` | terrain-feature | 158 | `features.ts` | ✅ 2026-12-16 | nízký kužel s kráterem plným lávy, lávové stružky po svahu, balvany u paty |
@@ -64,11 +64,13 @@ vidět v galerii (`/gallery`, režim Materiály).
 
 ## Externí assety
 
-Zatím žádné v gitu. Každý GLB, který se commitne do `public/models/`, musí mít řádek v tabulce níže
-(a stejné údaje v `manifest.json`).
+Každý GLB, který se commitne do `public/models/`, musí mít řádek v tabulce níže (a stejné údaje v `manifest.json`).
+Celkem 0,67 MB z rozpočtu 20 MB (stav 2026-12-17, T45).
 
 | Soubor | Klíč | Nástroj / zdroj | Licence | Autor | Datum |
 |---|---|---|---|---|---|
+| `public/models/hero-might.glb` (0,36 MB, ~5,5 k △) | `hero.might` | Meshy 6 Lite (free), text→3D, prompt níže; zmenšeno, meshopt | CC BY 4.0 | Meshy (vygenerováno) | 2026-12-16 |
+| `public/models/hero-magic.glb` (0,31 MB, ~5,1 k △) | `hero.magic` | Meshy 6 Lite (free), text→3D, mág v modré róbě; zmenšeno, meshopt | CC BY 4.0 | Meshy (vygenerováno) | 2026-12-16 |
 
 ## Bytosti z GLB (T41)
 

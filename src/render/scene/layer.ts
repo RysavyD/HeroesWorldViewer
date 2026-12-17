@@ -22,7 +22,7 @@ export interface ViewOptions {
 /** Default eye height per look: 2D sprites are drawn low, 3D follows docs/RENDER_3D.md (rider on a horse). */
 export const EYE_HEIGHT: Record<Look, number> = { '2d': 0.6, '3d': 1.1 };
 
-export const DEFAULT_VIEW: ViewOptions = { look: '2d', eyeHeight: EYE_HEIGHT['2d'], radius: 24, pixelated: true };
+export const DEFAULT_VIEW: ViewOptions = { look: '3d', eyeHeight: EYE_HEIGHT['3d'], radius: 24, pixelated: true };
 
 export type Viewpoint = Pick<Hero, 'x' | 'y' | 'z'>;
 
