@@ -45,7 +45,8 @@ export interface Roadmap {
 const ADDED_RE = /\(přidáno\s+(\d{4}-\d{2}-\d{2})\)/;
 const MILESTONE_RE = /^##\s+(M\d+)\s+[—–-]\s+(.+?)\s*$/;
 const CHECKBOX_RE = /^\s*[-*]\s+\[([ xX])\]\s+(.*)$/;
-const TASK_ROW_RE = /^\|\s*(T\d+)(\s*✅)?\s*\|(.*)\|\s*$/;
+// „| T43 ✅ |“ i „| ✅ T43 |“
+const TASK_ROW_RE = /^\|\s*(✅\s*)?(T\d+)(\s*✅)?\s*\|(.*)\|\s*$/;
 
 /** Rozdělí nadpis „Kostra aplikace ✅ (2026-12-07)“ na název, stav a datum. */
 function splitTitle(raw: string): { title: string; done: boolean; date?: string; added?: string } {
@@ -128,20 +129,20 @@ export function parseRoadmap(roadmapMd: string): Roadmap {
   return { milestones };
 }
 
-/** Tasky z tabulky „Přehled a pořadí“ v M1_TASKS.md. */
+/** Tasky z tabulky „Přehled a pořadí“ v M*_TASKS.md. */
 export function parseTaskTable(tasksMd: string): RoadmapTask[] {
   const tasks: RoadmapTask[] = [];
   for (const line of tasksMd.split(/\r?\n/)) {
     const m = TASK_ROW_RE.exec(line);
     if (!m) continue;
-    const cells = m[3].split('|').map((c) => c.trim());
+    const cells = m[4].split('|').map((c) => c.trim());
     const [title = '', data = '', dependsOn = '', size = ''] = cells;
-    tasks.push({ id: m[1], title, done: Boolean(m[2]), data, dependsOn, size });
+    tasks.push({ id: m[2], title, done: Boolean(m[1] || m[3]), data, dependsOn, size });
   }
   return tasks;
 }
 
-/** Celá roadmapa: milníky z ROADMAP.md, k nim tasky z `<id>_TASKS.md` (dnes jen M1). */
+/** Celá roadmapa: milníky z ROADMAP.md, k nim tasky z `<id>_TASKS.md`. */
 export function buildRoadmap(roadmapMd: string, taskFiles: Record<string, string>): Roadmap {
   const roadmap = parseRoadmap(roadmapMd);
   for (const m of roadmap.milestones) {

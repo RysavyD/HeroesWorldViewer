@@ -185,18 +185,20 @@ export 4096 px ze 3D ~3 s, úvodní JS 191 kB gzip. 3D je výchozí vzhled. Ově
 
 Cíl: pohled působí jako fotografie / moderní hra, ne jako schéma.
 
-- [ ] PBR materiály terénu (tráva, písek, sníh, bažina, láva, podzemí…) s detailními texturami a blendingem
-- [ ] Osvětlení: slunce + obloha (fyzikální model atmosféry), stíny (cascaded shadow maps), ambient occlusion
-- [ ] Vegetace: rozptýlená tráva, keře a kameny na volných dlaždicích (instancing), varianty stromů
-- [ ] Atmosféra a dálka: vzdušná perspektiva, mlha, horizont za okrajem mapy (moře / hory / mlha)
-- [ ] Podzemí: jeskynní strop, světla z lávy a pochodní
-- [ ] Barvy hráčů na vlajkách měst a dolů, animace (vlajky, voda, mlýny) — export bere statický snímek
-- [ ] Post-processing: tone mapping, bloom, případně hloubka ostrosti pro export
-- [ ] Rozšířit katalog modelů na ≥ 95 % výskytů objektů v Complete mapách
-- [ ] Nastavení kvality (nízká/střední/vysoká) a vysoká kvalita pro export (8192 px)
+Rozpad na tasky T46–T66: [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
+
+- [ ] PBR materiály terénu (tráva, písek, sníh, bažina, láva, podzemí…) s detailními texturami a blendingem — T47, T51
+- [ ] Osvětlení: slunce + obloha (fyzikální model atmosféry), stíny (cascaded shadow maps), ambient occlusion — T48–T50
+- [ ] Vegetace: rozptýlená tráva, keře a kameny na volných dlaždicích (instancing), varianty stromů — T52, T53
+- [ ] Atmosféra a dálka: vzdušná perspektiva, mlha, horizont za okrajem mapy (moře / hory / mlha) — T54, T55
+- [ ] Podzemí: jeskynní strop, světla z lávy a pochodní — T56
+- [ ] Barvy hráčů na vlajkách měst a dolů, animace (vlajky, voda, mlýny) — export bere statický snímek — T57, T58
+- [ ] Post-processing: tone mapping, bloom, případně hloubka ostrosti pro export — T59
+- [ ] Rozšířit katalog modelů na ≥ 95 % výskytů objektů v Complete mapách — T60–T62
+- [ ] Nastavení kvality (nízká/střední/vysoká) a vysoká kvalita pro export (8192 px) — T65
 - [ ] **Pohled na hrad zvenku** (přidáno 2026-12-15) — když stanoviště sousedí se vchodem města,
       kamera se natočí na bránu a město má detailní 3D model podle frakce (hradby, věže, budovy podle
-      toho, co je ve městě postavené — u savu ze stavu města, u mapy z definice města v `.h3m`)
+      toho, co je ve městě postavené — u savu ze stavu města, u mapy z definice města v `.h3m`) — T63, T64
 
 **Hotovo, když:** na 3 referenčních pohledech (tráva, sníh/poušť, podzemí) neruší žádný 2D placeholder ani
 artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 30 FPS na střední kvalitě.
