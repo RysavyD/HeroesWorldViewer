@@ -132,20 +132,24 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
   119,7 FPS na notebooku (T43); export 4096 px ze 3D s `H3SPRITE_HD.LOD` a referenčními savy ~3 s; úvodní JS 191 kB gzip. **3D je výchozí
   vzhled**, klasický 2D přes přepínač nebo `?look=2d`. `ASSETS.md` doplněný o GLB hrdinů (CC BY 4.0, Meshy). `creature.monster`
   uživatel schválil jako procedurální zálohu, dokud příšery nemají GLB. Tabulka ověření v `M3_TASKS.md`, T45.
+- 2026-12-17 — **Rozpad M4 na tasky** T46–T66 v `docs/M4_TASKS.md` (analýza vzhledu po M3, rizika exportu po stěnách krychle,
+  návrh: jedna shadow mapa přes dohled místo CSM, zapečené AO, efekty s ochranným okrajem stěny). Zbytky z M2 rozřazené
+  (vlajky a vlastníci loděnic/posádek → T57, hotseat bajt zůstává v `SAVEGAME_FORMAT.md`). Stránka `/roadmap` teď bere
+  i řádek tabulky „✅ T43“ (dřív v ní T43 chyběl), test hlídá souvislé číslování T1–T66.
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M3 jsou uzavřené** (M3: T25–T45, 2026-12-17).
-Další je **M4 — Realistický vzhled** ([ROADMAP.md](ROADMAP.md#m4--realistický-vzhled)); rozpad na tasky zatím chybí — první krok
-je `docs/M4_TASKS.md` (číslování od T46), stejně jako u M3.
+Další je **M4 — Realistický vzhled** ([ROADMAP.md](ROADMAP.md#m4--realistický-vzhled)), rozpad na tasky T46–T66
+v [M4_TASKS.md](M4_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. Rozpad M4 na tasky (`docs/M4_TASKS.md`): PBR materiály terénu, slunce a stíny, vegetace, atmosféra, podzemí, barvy hráčů,
-   post-processing, katalog ≥ 95 %, nastavení kvality, pohled na hrad zvenku.
+1. Rozhodnout otevřené otázky na konci `M4_TASKS.md` (textury terénu procedurální vs. CC0, horizont, denní doba, detail měst),
+   pak **T46** (návrh vzhledu do `RENDER_3D.md`, referenční pohledy „před“) a **T47** (tone mapping).
 2. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 3. Ověřit zahřátí scény proti záseku při první otočce (T43) dalším měřením na notebooku.
-4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
+4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek (teď součást T57), bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
 
 Odložené nápady (po M1): barvy hráčů na objektech, zapamatování složky hry (File System Access API),
 XMP/GPano metadata v PNG, HotA mapy, HoMM2.
