@@ -77,7 +77,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T72 ✅ | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
 | T73 ✅ | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
 | T74 ✅ | Mobil: rozvržení UI, pinch, gyroskop (povolení na iOS), celá obrazovka / PWA, kvalita a pixel ratio | 📱 + 👤 | T73 | L |
-| T75 | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
+| T75 ✅ | Chybové hlášky: HotA mapa, poškozený save, chybějící LOD, neznámý soubor, neplatný odkaz, bez WebGL2 | 🧪 + 🗺️ | T73 | S–M |
 | T76 | README pro uživatele: kde najít LOD a savy (Complete, HD, GOG, HotA), postup, sdílení, mobil, soukromí | 👤 | T70–T75 | S |
 | T77 | *Nice-to-have:* posuvník denní doby (slunce, obloha, mlha), hodnota i v odkazu | 🧪 + 👤 | T72 | M |
 | T78 | Uzavření M5: „Hotovo, když“ na Netlify, iPhone, Android, Facebook / Google Photos; ROADMAP, PROGRESS | 📱 + 👤 | vše kromě T77 | S |
@@ -283,7 +283,7 @@ zmizí. Celá obrazovka: Fullscreen API (+ zámek na šířku, kde jde), jinak (
 Mobil dostane automaticky nízkou kvalitu (T65, pixel ratio 1). Testy `tests/orientation.test.ts` (4 orientace obrazovky).
 **Zbývá** (📱) skutečný iPhone a Android: povolení gyroskopu, celá obrazovka, `?bench` ≥ 30 FPS na nízké.
 
-## T75 — Chybové hlášky
+## T75 — Chybové hlášky ✅
 
 - Jednotné zobrazení chyb v UI (výrazná hláška u pole / přes pohled, ne jen řádek v „Diagnostice“), česky, s radou co dál.
 - Případy (typované chyby z `formats/` a `loader.ts`, UI je jen přeloží):
@@ -299,6 +299,15 @@ Mobil dostane automaticky nízkou kvalitu (T65, pixel ratio 1). Testy `tests/ori
 
 **Hotovo, když:** každý případ výše je pokrytý testem nebo ručně vyzkoušený (mapa HotA z `local/maps`, uříznutý save,
 upravený odkaz) a uživatel dostane srozumitelnou hlášku.
+
+**Stav 2026-12-17:** `formats/errors.ts` — `LoadError` s druhem (`empty`, `hota-map`, `wog-map`, `campaign`, `unknown-format`,
+`corrupt`) a česká hláška + rada (`describeLoadError`). `loadWorldFile` obalí každou chybu parseru; save, kde se nenašel
+terén ani hrdinové, je `corrupt`. V UI výrazná hláška pod výběrem souboru (`#worldStatus`) a přes pohled; save bez hrdinů
+nebo bez objektů → upozornění (stanoviště z minimapy, přidat mapu). Neplatný / zkrácený odkaz a novější verze → stránka
+„Odkaz nejde otevřít“ (T73). Bez WebGL 2 nebo při chybě rendereru → celostránková hláška místo prázdného plátna. Chybějící
+LOD je jen informace (3D funguje, 2D kreslí zástupnou grafiku, sprity místo tvarů jsou skryté); uložené LOD, které nejdou
+načíst, se hlásí v T70. Ověřeno: HotA mapa z `local/maps`, poškozený odkaz. Testy `tests/load-errors.test.ts`.
+Bajt +0x0E hráče zůstává otevřený (save z hotseatu nemáme).
 
 ## T76 — README pro uživatele
 

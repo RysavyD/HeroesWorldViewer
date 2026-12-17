@@ -1,23 +1,41 @@
 import { maybeGunzip } from './decompress.ts';
-import { isH3mVersion, parseH3m } from './h3m.ts';
+import { LoadError } from './errors.ts';
+import { H3M_VERSION, isH3mVersion, parseH3m } from './h3m.ts';
 import { looksLikeSave, parseH3Save } from './h3save.ts';
 import type { World } from '../model/world.ts';
 
-/** Loads a .h3m map or a HoMM3 savegame (any extension) and returns the world. */
+/** Loads a .h3m map or a HoMM3 savegame (any extension) and returns the world; failures are `LoadError` (T75). */
 export async function loadWorldFile(fileName: string, raw: Uint8Array): Promise<World> {
-  const { data, warning } = await maybeGunzip(raw);
+  if (!raw.length) throw new LoadError('empty', fileName);
+  if (/\.h3c$/i.test(fileName)) throw new LoadError('campaign', fileName);
+  let data: Uint8Array;
+  let warning: string | undefined;
+  try {
+    ({ data, warning } = await maybeGunzip(raw));
+  } catch (err) {
+    throw new LoadError('corrupt', fileName, (err as Error).message);
+  }
   const notes = warning ? [warning] : [];
   const version = data.length >= 4 ? data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24) : -1;
 
   let world: World;
-  if (looksLikeSave(data)) {
-    world = parseH3Save(data).world;
-  } else if (isH3mVersion(version)) {
-    world = parseH3m(data);
-  } else if (/\.(gm\d|cgm|tgm)$/i.test(fileName)) {
-    world = parseH3Save(data).world;
-  } else {
-    throw new Error(`${fileName}: neznámý formát (prvních 8 bajtů: ${hex(data.subarray(0, 8))})`);
+  try {
+    if (looksLikeSave(data)) {
+      world = saveWorld(parseH3Save(data), fileName);
+    } else if (version === H3M_VERSION.HotA) {
+      throw new LoadError('hota-map', fileName);
+    } else if (version === H3M_VERSION.WoG) {
+      throw new LoadError('wog-map', fileName);
+    } else if (isH3mVersion(version)) {
+      world = parseH3m(data);
+    } else if (/\.(gm\d|cgm|tgm)$/i.test(fileName)) {
+      world = saveWorld(parseH3Save(data), fileName);
+    } else {
+      throw new LoadError('unknown-format', fileName, `prvních 8 bajtů: ${hex(data.subarray(0, 8))}`);
+    }
+  } catch (err) {
+    if (err instanceof LoadError) throw err;
+    throw new LoadError('corrupt', fileName, (err as Error).message);
   }
   world.notes.unshift(...notes);
   return world;
@@ -45,6 +63,12 @@ export function mergeSaveWithMap(save: World, map: World): World {
         : `Objekty převzaty z mapy "${map.name}" (${map.objects.length}).`,
     ],
   };
+}
+
+/** A save where neither the terrain nor any hero was found is unusable even with its map: report it as corrupt. */
+function saveWorld({ world, scan }: ReturnType<typeof parseH3Save>, fileName: string): World {
+  if (scan.tileOffset === undefined && !world.heroes.length) throw new LoadError('corrupt', fileName, 'v savu se nenašel terén ani hrdinové');
+  return world;
 }
 
 function hex(b: Uint8Array): string {

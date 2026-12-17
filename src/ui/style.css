@@ -470,3 +470,12 @@ body.immersive #dpad,
 body.immersive #hud {
   display: none !important;
 }
+
+#worldStatus.error {
+  color: #f0a090;
+  margin-top: 6px;
+}
+#worldStatus.error strong {
+  display: block;
+  color: #ff8a78;
+}

@@ -1,6 +1,7 @@
 import { nearestTownGate, TOWN_IN_SIGHT } from './model/townview.ts';
 import { LodArchive, LodLibrary, lodTableEnd } from './formats/lod.ts';
 import { loadWorldFile, mergeSaveWithMap } from './formats/loader.ts';
+import { describeLoadError } from './formats/errors.ts';
 import { demoWorld } from './model/demo.ts';
 import { PLAYER_COLORS, PLAYER_NAMES, type Hero, type World } from './model/world.ts';
 import { defaultHeroIndex, heroGroups, heroLabel } from './model/heroes.ts';
@@ -51,7 +52,23 @@ const overlayInputs = {
   heroes: $<HTMLInputElement>('ovHeroes'),
 };
 
-const view = new PanoramaView($('view'));
+/** Without WebGL 2 nothing can be drawn: say so instead of an empty page (T75). */
+function fatal(title: string, text: string): never {
+  $('linkErrorTitle').textContent = title;
+  $('linkErrorText').textContent = text;
+  $('linkError').hidden = false;
+  $('empty').style.display = 'none';
+  throw new Error(title);
+}
+if (!document.createElement('canvas').getContext('webgl2')) {
+  fatal('Prohlížeč neumí 3D grafiku (WebGL 2)', 'Zkus aktuální Chrome, Edge, Firefox nebo Safari, případně zapni hardwarovou akceleraci v nastavení prohlížeče.');
+}
+let view: PanoramaView;
+try {
+  view = new PanoramaView($('view'));
+} catch (err) {
+  fatal('3D grafika nejde spustit', `Prohlížeč nepovolil WebGL (${(err as Error).message}). Zapni hardwarovou akceleraci nebo zkus jiný prohlížeč.`);
+}
 
 // ---------------------------------------------------------------- quality (T65)
 
@@ -186,6 +203,21 @@ function note(msg: string, isError = false): void {
   li.textContent = msg;
   if (isError) li.style.color = '#f08070';
   notesEl.appendChild(li);
+}
+
+const worldStatus = $<HTMLDivElement>('worldStatus');
+/** A file that could not be opened: what happened and what to do, in the panel and over the view (T75). */
+function reportLoadError(fileName: string, err: unknown): void {
+  const d = describeLoadError(err, fileName);
+  worldStatus.className = 'status error';
+  worldStatus.replaceChildren(Object.assign(document.createElement('strong'), { textContent: `${d.fileName}: ${d.title}` }), d.advice);
+  toast(`${d.fileName}: ${d.title}`, true, 6000);
+  note(`${fileName}: ${(err as Error).message}`, true);
+  console.error(err);
+}
+function clearLoadError(): void {
+  worldStatus.className = 'status';
+  worldStatus.textContent = '';
 }
 
 async function readFile(f: File): Promise<Uint8Array> {
@@ -596,6 +628,7 @@ topExportBtn.addEventListener('click', () => {
 
 function setWorld(w: World, show = true): void {
   world = w;
+  clearLoadError();
   worldGen++;
   customPos = undefined;
   topLevel.innerHTML = '<option value="0">povrch</option>' + (w.levels > 1 ? '<option value="1">podzemí</option>' : '');
@@ -630,6 +663,13 @@ function setWorld(w: World, show = true): void {
       group.appendChild(o);
     }
     heroSelect.appendChild(group);
+  }
+  if (w.source === 'h3save' && !w.heroes.length) {
+    worldStatus.className = 'status error';
+    worldStatus.textContent = 'V savu se nenašli hrdinové — pohled je ze středu mapy. Stanoviště zvol na minimapě.';
+  } else if (w.source === 'h3save' && !w.objects.length && !mapWorld) {
+    worldStatus.className = 'status';
+    worldStatus.textContent = 'Objekty v savu nenalezeny — přidej původní mapu (.h3m) níže.';
   }
   if (w.heroes.length) heroSelect.value = String(defaultHeroIndex(w));
   else {
@@ -841,8 +881,7 @@ worldInput.addEventListener('change', async () => {
     rebuildWorld();
   } catch (err) {
     notesEl.innerHTML = '';
-    note(`${f.name}: ${(err as Error).message}`, true);
-    console.error(err);
+    reportLoadError(f.name, err);
   }
 });
 
@@ -853,8 +892,7 @@ mapInput.addEventListener('change', async () => {
     mapWorld = await loadWorldFile(f.name, await readFile(f));
     rebuildWorld();
   } catch (err) {
-    note(`${f.name}: ${(err as Error).message}`, true);
-    console.error(err);
+    reportLoadError(f.name, err);
   }
 });
 
@@ -1205,7 +1243,7 @@ async function openFromUrl(): Promise<void> {
       if (hero) updateTownButton(hero);
     }
   } catch (err) {
-    note(`Načtení z URL: ${(err as Error).message}`, true);
+    reportLoadError(params.get('open') ?? 'odkaz', err);
   }
 }
 if (viewer) void openSharedLink();

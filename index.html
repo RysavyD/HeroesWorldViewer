@@ -36,6 +36,7 @@
         <p class="hint">Původní mapa (.h3m) savegamu — doplní objekty:</p>
         <input type="file" id="mapInput" accept=".h3m" />
         <button id="demoBtn" type="button">Načíst demo svět</button>
+        <div id="worldStatus" class="status" role="alert"></div>
       </section>
 
       <section>
@@ -45,7 +46,7 @@
         <label>Vzhled
           <select id="look">
             <option value="3d">3D</option>
-            <option value="2d">klasický 2D (sprity)</option>
+            <option value="2d" title="Bez herních souborů (LOD) se kreslí zástupná grafika">klasický 2D (sprity)</option>
           </select>
         </label>
         <label title="Stíny, tráva, bloom, osvětlení z oblohy a dosah detailu (T65); export je vždy ve vysoké kvalitě">Kvalita
@@ -137,7 +138,7 @@
         <a id="tbOwn" href="/" hidden title="Otevřít aplikaci a načíst vlastní save nebo mapu">Vlastní save</a>
       </div>
       <div id="linkError" hidden>
-        <h2>Odkaz nejde otevřít</h2>
+        <h2 id="linkErrorTitle">Odkaz nejde otevřít</h2>
         <p id="linkErrorText"></p>
         <p><a href="/">Otevřít Heroes World Viewer</a> a načíst vlastní save nebo mapu.</p>
       </div>

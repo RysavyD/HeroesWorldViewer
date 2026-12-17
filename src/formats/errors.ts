@@ -1,0 +1,54 @@
+/**
+ * Why a file could not be opened (T75): a kind the UI turns into a Czech message with advice. Parsers throw plain
+ * errors; `loadWorldFile` wraps them into `LoadError`. No DOM, tested in Node.
+ */
+
+export type LoadErrorKind = 'empty' | 'hota-map' | 'wog-map' | 'campaign' | 'unknown-format' | 'corrupt';
+
+export class LoadError extends Error {
+  readonly kind: LoadErrorKind;
+  readonly fileName: string;
+  readonly detail?: string;
+  constructor(kind: LoadErrorKind, fileName: string, detail?: string) {
+    super(`${fileName}: ${explainLoadError(kind).title}${detail ? ` (${detail})` : ''}`);
+    this.kind = kind;
+    this.fileName = fileName;
+    this.detail = detail;
+  }
+}
+
+export interface Explanation {
+  title: string;
+  advice: string;
+}
+
+const EXPLAIN: Record<LoadErrorKind, Explanation> = {
+  empty: { title: 'soubor je prázdný', advice: 'Vyber save znovu — možná se nedokopíroval celý.' },
+  'hota-map': {
+    title: 'mapy Horn of the Abyss zatím neumíme',
+    advice: 'Podpora HotA map je plánovaná (milník M6). Savy z HotA se načtou, jen k nim nepřidávej HotA mapu.',
+  },
+  'wog-map': { title: 'mapy In the Wake of Gods neumíme', advice: 'Zkus mapu z Complete / SoD.' },
+  campaign: {
+    title: 'kampaně (.h3c) zatím neumíme',
+    advice: 'Otevři save z kampaně (.CGM) — ten jde.',
+  },
+  'unknown-format': {
+    title: 'tohle není save ani mapa HoMM3',
+    advice: 'Podporované soubory: savy .GM1–.GM8, .CGM (i z HotA) a mapy .h3m (Restoration of Erathia, Armageddon’s Blade, Shadow of Death). Savy najdeš ve složce Games instalace.',
+  },
+  corrupt: {
+    title: 'soubor je poškozený nebo má neznámou variantu formátu',
+    advice: 'Zkus jiný save nebo mapu. Když se to opakuje, pošli soubor autorovi (save z HoMM3 neobsahuje nic osobního).',
+  },
+};
+
+export function explainLoadError(kind: LoadErrorKind): Explanation {
+  return EXPLAIN[kind];
+}
+
+/** Message and advice for any error from loading a world file. */
+export function describeLoadError(err: unknown, fileName = 'soubor'): Explanation & { fileName: string } {
+  if (err instanceof LoadError) return { ...explainLoadError(err.kind), fileName: err.fileName };
+  return { ...explainLoadError('corrupt'), fileName };
+}
