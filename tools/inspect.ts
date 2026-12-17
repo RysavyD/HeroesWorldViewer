@@ -43,7 +43,7 @@ const USAGE = `usage:
   npm run inspect -- tiles <mapa> [--level 0] [--layer ${TILE_LAYERS.join('|')}]
   npm run inspect -- stats <složka|soubor> [--hota|--sod] [--md out.md] [--json out.json]
   npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--hota|--sod] [--json out.json]
-  npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24] [--json out.json]
+  npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24] [--hota|--sod] [--json out.json]
   npm run inspect -- save map <save>
   npm run inspect -- save diff <save-a> <save-b> [--max 200]
   npm run inspect -- save find <save> --hex "0c 00 41" | --u16 72 | --str AVCtowx0
@@ -307,6 +307,7 @@ async function snapshot(): Promise<number> {
   const rows: { file: string; at: string; chars: number; radius: number; raw: number }[] = [];
   for (const f of listFiles(target!)) {
     const { report, world } = await load(f);
+    if (!gameFilter(report)) continue;
     if (!world) {
       console.log(formatReport(report));
       continue;

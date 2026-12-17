@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadWorldFile } from '../src/formats/loader.ts';
 import { describeLoadError, LoadError } from '../src/formats/errors.ts';
-import { buildSodMap, gzip } from './builders.ts';
+import { buildHotaMap, buildSodMap, gzip } from './builders.ts';
 
 const kindOf = async (name: string, data: Uint8Array) => {
   try {
@@ -23,12 +23,13 @@ describe('error messages when loading (T75)', () => {
     expect(await kindOf('ok.h3m', await gzip(sod()))).toBe('ok');
   });
 
-  it('empty file, campaign, HotA and WoG maps, unknown data', async () => {
+  it('empty file, campaign, new HotA revision and WoG maps, unknown data', async () => {
     expect(await kindOf('x.GM1', new Uint8Array(0))).toBe('empty');
     expect(await kindOf('kampan.h3c', Uint8Array.of(1, 2, 3, 4))).toBe('campaign');
-    const hota = sod();
-    hota[0] = 0x20;
-    expect(await kindOf('hota.h3m', await gzip(hota))).toBe('hota-map');
+    // HotA maps load since T79/T89; only a newer revision than we know gets its own message
+    const hota = (revision: number) => buildHotaMap({ revision, size: 36, levels: 1, templates: [], objects: [] });
+    expect(await kindOf('hota.h3m', await gzip(hota(10)))).toBe('ok');
+    expect(await kindOf('hota11.h3m', await gzip(hota(11)))).toBe('hota-revision');
     const wog = sod();
     wog[0] = 0x33;
     expect(await kindOf('wog.h3m', await gzip(wog))).toBe('wog-map');

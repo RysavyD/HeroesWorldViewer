@@ -3,7 +3,7 @@
  * errors; `loadWorldFile` wraps them into `LoadError`. No DOM, tested in Node.
  */
 
-export type LoadErrorKind = 'empty' | 'hota-map' | 'wog-map' | 'campaign' | 'unknown-format' | 'corrupt';
+export type LoadErrorKind = 'empty' | 'hota-revision' | 'wog-map' | 'campaign' | 'unknown-format' | 'corrupt';
 
 export class LoadError extends Error {
   readonly kind: LoadErrorKind;
@@ -24,9 +24,9 @@ export interface Explanation {
 
 const EXPLAIN: Record<LoadErrorKind, Explanation> = {
   empty: { title: 'soubor je prázdný', advice: 'Vyber save znovu — možná se nedokopíroval celý.' },
-  'hota-map': {
-    title: 'mapy Horn of the Abyss zatím neumíme',
-    advice: 'Podpora HotA map je plánovaná (milník M6). Savy z HotA se načtou, jen k nim nepřidávej HotA mapu.',
+  'hota-revision': {
+    title: 'mapa je z novější verze Horn of the Abyss, než umíme',
+    advice: 'Mapy HotA do verze 1.8 (revize formátu ≤ 10) se načtou. Ulož mapu v editoru starší verze HotA, nebo otevři save z ní.',
   },
   'wog-map': { title: 'mapy In the Wake of Gods neumíme', advice: 'Zkus mapu z Complete / SoD.' },
   campaign: {
@@ -35,7 +35,7 @@ const EXPLAIN: Record<LoadErrorKind, Explanation> = {
   },
   'unknown-format': {
     title: 'tohle není save ani mapa HoMM3',
-    advice: 'Podporované soubory: savy .GM1–.GM8, .CGM (i z HotA) a mapy .h3m (Restoration of Erathia, Armageddon’s Blade, Shadow of Death). Savy najdeš ve složce Games instalace.',
+    advice: 'Podporované soubory: savy .GM1–.GM8, .CGM (i z HotA) a mapy .h3m (Restoration of Erathia, Armageddon’s Blade, Shadow of Death, Horn of the Abyss). Savy najdeš ve složce Games instalace.',
   },
   corrupt: {
     title: 'soubor je poškozený nebo má neznámou variantu formátu',

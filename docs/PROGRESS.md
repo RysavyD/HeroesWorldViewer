@@ -185,6 +185,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T84:** terény vysočina a pustina (shader, reliéf, drobnosti, barvy, galerie 12 pásů); čeká na schválení v galerii.
 - 2026-12-17 — **T87:** bytosti HotA 151–199 s modelem podle frakce (Přístav / Továrna / Bulwark), hrdinové s třídou z mapy i pro HotA typy; galerie má HotA bytosti; čeká na schválení.
 - 2026-12-17 — **T88:** města Soutoku, Přístavu, Továrny a Bulwarku (styl, opevnění, kapitol), galerie Města má 12 frakcí; čeká na schválení.
+- 2026-12-17 — **T89:** HotA mapy se načtou v aplikaci (chyba jen pro revizi > 10), README, snapshot v1 s HotA daty, `inspect snapshot --hota`.
 
 ## Další kroky
 

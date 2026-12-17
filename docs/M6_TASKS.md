@@ -78,7 +78,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T86 | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
 | T87 ✅ | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
 | T88 ✅ | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
-| T89 | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
+| T89 ✅ | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
 | T90 | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
 
 Doporučené pořadí: **T82 hned** (jen PC s hrou, nic neblokuje) souběžně s T79 → T80 → T81, pak paralelně
@@ -272,6 +272,16 @@ Původní zadání:
 - Snapshot `v1`: test s HotA světem (terén 10/11, třída 144, frakce 9–11) — dekodér nesmí nic z toho odmítnout; formát se nemění.
 - `inspect -- snapshot local/maps/gog` — velikost odkazů pro HotA mapy pod 8 kB.
 - **Hotovo, když:** HotA mapa i save jdou načíst, sdílet a otevřít odkazem bez chyb a texty jsou česky.
+
+**Stav (2026-12-17):** hotovo.
+- `loader.ts` načítá HotA mapy přes `parseH3m`; chyba `hota-map` zmizela, místo ní `hota-revision` („mapa je z novější verze
+  Horn of the Abyss, než umíme“) pro revizi > 10. README a nápověda chyb uvádějí HotA mapy jako podporované.
+- Ověřeno v aplikaci: „[HotA] Bay of Broken Ships“ se otevře odkazem `?open=…&at=39,60,0`, město Přístavu stojí na svém místě,
+  v seznamu stanovišť je „Přístav [39, 57]“, konzole bez chyb.
+- Snapshot `v1` přenese terén 10/11, třídy 139–146 s podtypem, město frakce 9 i hrdinu HotA (typ 156, třída 18) beze změny
+  formátu (test v `snapshot.test.ts`).
+- `inspect -- snapshot local/maps --hota` (nový filtr): 357 stanovišť, medián 3 399, 95 % 6 492, max 8 148 znaků; třikrát se
+  dohled zmenšil (na 20 a 16) — stejně jako u velkých map SoD, odkaz se vždy vejde.
 
 ## T90 — Uzavření M6
 

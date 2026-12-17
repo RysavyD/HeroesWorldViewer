@@ -1,6 +1,6 @@
 import { maybeGunzip } from './decompress.ts';
 import { LoadError } from './errors.ts';
-import { H3M_VERSION, isH3mVersion, parseH3m } from './h3m.ts';
+import { H3M_VERSION, isH3mVersion, MAX_HOTA_REVISION, parseH3m } from './h3m.ts';
 import { looksLikeSave, parseH3Save } from './h3save.ts';
 import type { World } from '../model/world.ts';
 
@@ -23,7 +23,14 @@ export async function loadWorldFile(fileName: string, raw: Uint8Array): Promise<
     if (looksLikeSave(data)) {
       world = saveWorld(parseH3Save(data), fileName);
     } else if (version === H3M_VERSION.HotA) {
-      throw new LoadError('hota-map', fileName);
+      // HotA maps up to MAX_HOTA_REVISION (T79); a newer revision gets its own advice (T89)
+      try {
+        world = parseH3m(data);
+      } catch (err) {
+        const rev = /HotA map revision (\d+) is newer/.exec((err as Error).message);
+        if (rev) throw new LoadError('hota-revision', fileName, `revize ${rev[1]}, umíme ≤ ${MAX_HOTA_REVISION}`);
+        throw err;
+      }
     } else if (version === H3M_VERSION.WoG) {
       throw new LoadError('wog-map', fileName);
     } else if (isH3mVersion(version)) {

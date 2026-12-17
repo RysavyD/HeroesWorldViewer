@@ -498,13 +498,13 @@ describe('towns by faction (T63)', () => {
   const build = (kind: number, fort: number, capitol = 0, guild = 0) => townGen.build({ ...townGen.defaults, kind, fort, capitol, guild }, createRng(5), { detail: 'high' });
 
   it('each faction has its own materials', () => {
-    expect(FACTIONS).toHaveLength(8);
+    expect(FACTIONS).toHaveLength(12);
     const sets = FACTIONS.map((_, k) => [...mats(build(k, 2))].sort().join());
-    expect(new Set(sets).size).toBe(8);
+    expect(new Set(sets).size).toBe(12);
   });
 
   it('a village has no walls, higher fortification builds more and higher; the capitol dominates', () => {
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < 12; k++) {
       const tris = [0, 1, 2, 3].map((f) => triangleCount(build(k, f)));
       expect(tris[1], `faction ${k}`).toBeGreaterThan(tris[0]);
       expect(tris[3], `faction ${k}`).toBeGreaterThan(tris[1]);

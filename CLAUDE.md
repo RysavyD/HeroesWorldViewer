@@ -34,7 +34,7 @@ npm run inspect -- local/maps --strict [--json local/out/x.json]     # dávka: O
 npm run inspect -- objects|templates|tiles <mapa>                    # --class N, --near x,y,z,r, --level, --layer
 npm run inspect -- stats local/maps [--md docs/OBJECT_STATS.md]      # četnost objektů
 npm run inspect -- coverage local/maps [--near x,y,z,r]             # kolik objektů má 3D model (cíl M3 ≥ 70 %)
-npm run inspect -- snapshot local/maps [--at x,y,z] [--radius 24]  # velikost sdíleného odkazu #v1= (T72)
+npm run inspect -- snapshot local/maps [--at x,y,z] [--radius 24] [--hota]  # velikost sdíleného odkazu #v1= (T72)
 npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výpis, DEF → PNG (--png dir), kontrola všech DEF
 ```
 

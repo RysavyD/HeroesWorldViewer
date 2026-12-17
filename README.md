@@ -43,7 +43,7 @@ prohlížeč si ji zapamatuje, takže příště ji nevybíráš znovu (v Chrome
 
 ### Omezení
 
-- Mapy **Horn of the Abyss** zatím neumíme (savy z HotA ano) — plánováno v dalším milníku. Kampaně `.h3c` také ne
+- Mapy **Horn of the Abyss** jdou do verze 1.8 (revize formátu ≤ 10), včetně terénů vysočina a pustina, frakcí Přístav, Továrna a Bulwark; skripty událostí map se nečtou. Kampaně `.h3c` zatím ne
   (savy z kampaně `.CGM` ano).
 - Čtení savů je heuristické; kdyby se save nenačetl dobře, přidej k němu původní mapu, nebo dej vědět.
 - Herní grafika je majetkem jejích vlastníků a v repozitáři ani v aplikaci není; čte se jen z tvé instalace.

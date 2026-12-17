@@ -57,6 +57,26 @@ describe('snapshot v1 (T72)', () => {
     expect(world.heroes).toEqual([{ name: '', x: 36, y: 31, z: 0, owner: 0, heroClass: 4, heroType: 37 }]);
   });
 
+  it('HotA data (T89): highlands and wasteland, classes 139–146, cove town, HotA hero — the v1 format takes them as is', async () => {
+    const w = busyWorld();
+    w.tiles[0].forEach((t, i) => (t.terrain = i % 3 === 0 ? Terrain.Highlands : i % 3 === 1 ? Terrain.Wasteland : t.terrain));
+    const tpl = (objClass: number, objSubclass: number) => ({ defName: 'h.def', ...blockMasks(1, 1), objClass, objSubclass, printPriority: 0 });
+    w.objects = w.objects.filter((o) => Math.abs(o.x - 36) > 3 || Math.abs(o.y - 31) > 3);
+    w.objects.push(
+      { x: 33, y: 29, z: 0, template: tpl(139, 29) }, { x: 34, y: 29, z: 0, template: tpl(140, 14) }, { x: 35, y: 29, z: 0, template: tpl(144, 11) },
+      { x: 36, y: 29, z: 0, template: tpl(145, 2) }, { x: 37, y: 29, z: 0, template: tpl(146, 5) },
+      { x: 39, y: 34, z: 0, template: { ...tpl(98, 9), ...blockMasks(5, 3, { dx: -2, dy: 0 }) }, owner: 1, town: { faction: 9, fort: 3, capitol: true, mageGuild: 2 } },
+    );
+    w.heroes = [{ name: 'Corkes', x: 36, y: 31, z: 0, owner: 0, heroClass: 18, heroType: 156 }];
+    const { world } = await decodeSnapshot((await encodeSnapshot(w, cam())).text);
+    expect(world.tiles[0][31 * 72 + 36].terrain).toBe(w.tiles[0][31 * 72 + 36].terrain);
+    expect(world.tiles[0].some((t) => t.terrain === Terrain.Highlands) && world.tiles[0].some((t) => t.terrain === Terrain.Wasteland)).toBe(true);
+    const got = world.objects.filter((o) => o.template.objClass >= 139 && o.template.objClass <= 146).map((o) => `${o.template.objClass}:${o.template.objSubclass}`);
+    expect(got.sort()).toEqual(['139:29', '140:14', '144:11', '145:2', '146:5']);
+    expect(world.objects.find((o) => o.template.objClass === 98 && o.x === 39)?.town).toEqual({ faction: 9, fort: 3, capitol: true, mageGuild: 2 });
+    expect(world.heroes).toEqual([{ name: '', x: 36, y: 31, z: 0, owner: 0, heroClass: 18, heroType: 156 }]);
+  });
+
   it('the rest of the level is the coarse summary; its mountains stay outside the crop', async () => {
     const w = busyWorld();
     const { world } = await decodeSnapshot((await encodeSnapshot(w, cam({ radius: 10 }))).text);
