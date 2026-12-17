@@ -61,6 +61,10 @@ export class PanoramaView {
   private benchHook?: (now: number) => void;
   private gpuTimer?: GpuTimer;
   /** Duration of the last `show()` (scene build), ms. */
+  /** Build time per layer of the last `show()` (ms), for measuring grid steps (T68). */
+  lastLayerMs: Record<string, number> = {};
+  /** The four-direction warm-up ran at least once (shaders and post-processing compiled). */
+  private warmedUp = false;
   lastBuildMs?: number;
   private lastBench?: BenchResult;
   onViewChange?: (yawDeg: number, pitchDeg: number, fov: number) => void;
@@ -366,7 +370,18 @@ export class PanoramaView {
     }
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];
-    for (const layer of LOOKS[opts.look]) built.push(await layer(ctx));
+    const layerMs: Record<string, number> = { heightfield: Math.round(performance.now() - t0) };
+    for (const layer of LOOKS[opts.look]) {
+      const tl = performance.now();
+      built.push(await layer(ctx));
+      layerMs[layer.name || '?'] = Math.round(performance.now() - tl);
+    }
+    this.lastLayerMs = layerMs;
+    let tm = performance.now();
+    const mark = (k: string) => {
+      layerMs[k] = Math.round(performance.now() - tm);
+      tm = performance.now();
+    };
     if (token !== this.showToken) {
       for (const l of built) l.dispose(); // a newer show() started meanwhile
       return;
@@ -382,7 +397,9 @@ export class PanoramaView {
     const look = this.lookFor3d(opts);
     this.renderer.toneMapping = TONE_MAPPINGS[look.toneMapping];
     this.renderer.toneMappingExposure = look.exposure;
+    mark('clear');
     await this.setupPost(opts.look === '3d' ? look.bloom : 0);
+    mark('post');
     const horizon = new THREE.Color(ctx.rig.horizon);
     const zenith = new THREE.Color(ctx.rig.zenith);
     this.scene.background = horizon;
@@ -420,22 +437,32 @@ export class PanoramaView {
       this.scene.environmentIntensity = ctx.rig.env;
     }
 
+    mark('sky+env');
     this.layers = built;
     for (const l of built) this.root.add(l.object);
     this.renderer.shadowMap.needsUpdate = true; // drawn by the first render below, then kept
     this.applyRotation();
     // compile every shader and upload every texture and buffer now, also those behind the viewer — otherwise the first
     // turn stalls on them (T43 measured a 1.6 s hitch): compile, then draw once in each of four directions
+    const programs = this.renderer.info.programs?.length ?? 0;
     this.renderer.compile(this.scene, this.camera);
-    const yaw = this.yaw;
-    for (let i = 1; i <= 4; i++) {
-      this.camera.rotation.set(0, yaw + (i * Math.PI) / 2, 0, 'YXZ');
-      this.draw(); // also warms up the post-processing shaders
+    mark('compile');
+    // a grid step (T68) usually needs no new shader: then one draw is enough and the step stays short
+    const newShaders = (this.renderer.info.programs?.length ?? 0) !== programs || !this.warmedUp;
+    if (newShaders) {
+      const yaw = this.yaw;
+      for (let i = 1; i <= 4; i++) {
+        this.camera.rotation.set(0, yaw + (i * Math.PI) / 2, 0, 'YXZ');
+        this.draw(); // also warms up the post-processing shaders
+      }
+      this.warmedUp = true;
     }
-    // wait for the GPU to finish the warm-up (a 1-pixel read blocks until it is done), so it counts as build time
+    this.applyRotation();
+    this.draw();
+    // wait for the GPU to finish (a 1-pixel read blocks until it is done), so it counts as build time
     const gl = this.renderer.getContext();
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    this.applyRotation();
+    mark('draw');
     this.lastBuildMs = performance.now() - t0;
     this.lastBench = undefined; // belonged to the previous scene
   }

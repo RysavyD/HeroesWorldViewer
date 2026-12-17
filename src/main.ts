@@ -11,7 +11,7 @@ import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
-import { formatAt, heroStation, parseAt, townStations, type Station } from './model/viewpoint.ts';
+import { formatAt, heroStation, keyToStep, parseAt, step, townStations, type Station, type StepDir } from './model/viewpoint.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -288,6 +288,85 @@ async function runBench(): Promise<void> {
 }
 benchBtn.addEventListener('click', () => void runBench());
 
+// ---------------------------------------------------------------- messages over the view
+
+const toastEl = $<HTMLDivElement>('toast');
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** Short message over the 360° view (refused step, copied link, errors); disappears after `ms`. */
+function toast(msg: string, isError = false, ms = 2500): void {
+  toastEl.textContent = msg;
+  toastEl.classList.toggle('error', isError);
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toastEl.hidden = true), ms);
+}
+
+// ---------------------------------------------------------------- grid movement (T68)
+
+const dpad = $<HTMLDivElement>('dpad');
+const levelBtn = $<HTMLButtonElement>('levelBtn');
+/** Station of a step that waits for the scene of the previous one: quick steps merge into the last one. */
+let pendingStep: Station | undefined;
+let stepping = false;
+/** Duration of the last step (step → new scene), for `hwv` and docs. */
+let lastStepMs = 0;
+
+function syncDpad(): void {
+  dpad.hidden = !world || mode !== '360';
+  levelBtn.disabled = !world || world.levels < 2;
+}
+
+/** One step of the viewpoint (buttons, keys); an impassable tile refuses it with a message (decision 2026-12-17). */
+function move(dir: StepDir | 'level'): void {
+  if (!world || mode !== '360') return;
+  const from = pendingStep ?? currentStation();
+  if (!from) return;
+  const r = step(world, from, dir);
+  if (!r.ok) {
+    toast(`Neprůchodné: ${r.reason}`);
+    return;
+  }
+  pendingStep = r.station;
+  void flushSteps();
+}
+
+async function flushSteps(): Promise<void> {
+  if (stepping || !world) return;
+  stepping = true;
+  dpad.classList.add('busy');
+  try {
+    while (pendingStep) {
+      const s = pendingStep;
+      pendingStep = undefined;
+      setCustomPos(s);
+      // walking past a town does not turn the camera to its gate: the direction stays (T68)
+      aimedFor = `${world.name}|${s.x},${s.y},${s.z}`;
+      beforeTown = undefined;
+      const t0 = performance.now();
+      await render();
+      lastStepMs = performance.now() - t0;
+      syncUrl();
+    }
+  } finally {
+    stepping = false;
+    dpad.classList.remove('busy');
+  }
+}
+
+dpad.addEventListener('click', (e) => {
+  const dir = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-step]')?.dataset.step;
+  if (dir) move(dir as StepDir | 'level');
+});
+
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const dir = keyToStep(e.key, e.code);
+  if (!dir || !world || mode !== '360') return;
+  e.preventDefault();
+  move(dir);
+});
+
 // ---------------------------------------------------------------- top-down debug view (T10)
 
 let topCanvas: HTMLCanvasElement | undefined;
@@ -339,6 +418,7 @@ function setMode(m: '360' | 'top'): void {
   hud.hidden = m === 'top';
   $('topControls').hidden = m !== 'top';
   tooltip.hidden = true;
+  syncDpad();
   const url = new URL(location.href);
   if (m === 'top') url.searchParams.set('view', 'top');
   else url.searchParams.delete('view');
@@ -439,6 +519,7 @@ function setWorld(w: World): void {
     heroSelect.appendChild(o);
   }
   heroSelect.disabled = false;
+  syncDpad();
   updateLodStatus();
   void render();
 }
@@ -639,7 +720,7 @@ async function tone(name: ToneMappingName, exposure?: number): Promise<void> {
   await render();
 }
 
-Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot, tone, render } });
+Object.assign(window, { hwv: { view, get world() { return world; }, lod, snapshot, tone, render, move, get lastStepMs() { return lastStepMs; } } });
 
 setMode(mode);
 

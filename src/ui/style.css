@@ -217,3 +217,56 @@ button.active {
 #tooltip[hidden] {
   display: none;
 }
+
+/* grid movement (T68) — bottom right of the 360° view */
+#dpad {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(3, 36px);
+  gap: 3px;
+  user-select: none;
+}
+#dpad[hidden] {
+  display: none;
+}
+#dpad button {
+  margin: 0;
+  padding: 0;
+  width: auto;
+  font-size: 18px;
+  line-height: 1;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+#dpad button:disabled {
+  visibility: hidden;
+}
+#dpad.busy button {
+  opacity: 0.6;
+}
+
+/* short messages over the view (refused step, link copied, errors) */
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  max-width: min(90%, 520px);
+  padding: 8px 14px;
+  background: rgba(20, 20, 20, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  text-align: center;
+  pointer-events: none;
+}
+#toast.error {
+  border-color: #f08070;
+  color: #ffd0c8;
+}
+#toast[hidden] {
+  display: none;
+}

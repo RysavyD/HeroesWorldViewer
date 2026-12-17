@@ -122,3 +122,37 @@ export function parseAt(value: string | null): { x: number; y: number; z: number
 }
 
 export const formatAt = (s: Pick<Station, 'x' | 'y' | 'z'>) => `${s.x},${s.y},${s.z}`;
+
+// ---------------------------------------------------------------- grid movement (T68)
+
+export type StepDir = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
+
+/** Tile offsets of the 8 compass directions (+x east, +y south). */
+export const STEP: Record<StepDir, [number, number]> = {
+  n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1],
+};
+
+export type StepResult = { ok: true; station: Station } | { ok: false; reason: string };
+
+/**
+ * One step of the viewpoint on the square grid, or the reason it is refused (user decision 2026-12-17: an impassable
+ * tile is not skipped, the step is refused with a message). `level` switches surface ↔ underground on the same x, y.
+ */
+export function step(world: World, from: Pick<Station, 'x' | 'y' | 'z'>, dir: StepDir | 'level'): StepResult {
+  const [dx, dy] = dir === 'level' ? [0, 0] : STEP[dir];
+  const to = { x: from.x + dx, y: from.y + dy, z: dir === 'level' ? 1 - from.z : from.z };
+  if (dir === 'level' && world.levels < 2) return { ok: false, reason: 'mapa nemá podzemí' };
+  const reason = blockReason(world, to.x, to.y, to.z);
+  if (reason) return { ok: false, reason: dir === 'level' ? `${to.z ? 'v podzemí' : 'na povrchu'} je tu ${reason}` : reason };
+  return { ok: true, station: { ...to, kind: 'custom' } };
+}
+
+/** Keyboard key → step: arrows N/S/E/W, numpad 1–9 the 8 directions, PageUp/PageDown the level. */
+export function keyToStep(key: string, code = ''): StepDir | 'level' | undefined {
+  const numpad: Record<string, StepDir> = { Numpad8: 'n', Numpad9: 'ne', Numpad6: 'e', Numpad3: 'se', Numpad2: 's', Numpad1: 'sw', Numpad4: 'w', Numpad7: 'nw' };
+  if (numpad[code]) return numpad[code];
+  const arrows: Record<string, StepDir> = { ArrowUp: 'n', ArrowRight: 'e', ArrowDown: 's', ArrowLeft: 'w' };
+  if (arrows[key]) return arrows[key];
+  if (key === 'PageUp' || key === 'PageDown') return 'level';
+  return undefined;
+}

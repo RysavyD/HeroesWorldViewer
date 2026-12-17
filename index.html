@@ -101,6 +101,18 @@
       <div id="stats" hidden></div>
       <div id="top" hidden></div>
       <div id="tooltip" hidden></div>
+      <div id="dpad" hidden title="Posun stanoviště o 1 dlaždici (šipky, numerická klávesnice 1–9, PageUp/PageDown = úroveň)">
+        <button type="button" data-step="nw" aria-label="Severozápad">↖</button>
+        <button type="button" data-step="n" aria-label="Sever">↑</button>
+        <button type="button" data-step="ne" aria-label="Severovýchod">↗</button>
+        <button type="button" data-step="w" aria-label="Západ">←</button>
+        <button type="button" data-step="level" aria-label="Přepnout nadzemí / podzemí" id="levelBtn">⇅</button>
+        <button type="button" data-step="e" aria-label="Východ">→</button>
+        <button type="button" data-step="sw" aria-label="Jihozápad">↙</button>
+        <button type="button" data-step="s" aria-label="Jih">↓</button>
+        <button type="button" data-step="se" aria-label="Jihovýchod">↘</button>
+      </div>
+      <div id="toast" role="status" aria-live="polite" hidden></div>
       <div id="empty">Načti savegame, mapu nebo demo svět.<br />Táhni myší pro rozhlížení, kolečko = zoom.</div>
     </main>
     <script type="module" src="/src/main.ts"></script>

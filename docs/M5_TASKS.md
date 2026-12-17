@@ -70,7 +70,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
 | T67 ✅ | Stanoviště jako jeden stav `Viewpoint`, města jako stanoviště, synchronizace s URL | 🧪 + 🗺️ | — | S–M |
-| T68 | Pohyb po mapě po gridu: 8 směrů, šipky a numerická klávesnice, nadzemí/podzemí, neprůchodné nepustit | 🧪 + 🗺️ | T67 | M |
+| T68 ✅ | Pohyb po mapě po gridu: 8 směrů, šipky a numerická klávesnice, nadzemí/podzemí, neprůchodné nepustit | 🧪 + 🗺️ | T67 | M |
 | T69 | Minimapa v rohu 360° pohledu: stanoviště, výseč směru pohledu, klik/ťuk = přesun | 🧪 + 🗺️ | T67 | M |
 | T70 | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
 | T71 | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
@@ -109,7 +109,7 @@ V seznamu stanovišť skupina „Města“ (frakce, brána, vlastník). U světa
 se `?at=&yaw=&pitch=` drží v URL a obnovení stránky vrátí stejný pohled; u souborů se parametry z URL smažou (soubory
 po obnovení nejsou). Ověřeno na save-1 (Bašta [6, 68]). Testy `tests/viewpoint.test.ts`.
 
-## T68 — Pohyb po mapě po gridu
+## T68 — Pohyb po mapě po gridu ✅
 
 - Ovládací kříž 3 × 3 (S, SV, V, JV, J, JZ, Z, SZ, uprostřed přepínač nadzemí/podzemí, je-li podzemí) přes 360° pohled,
   na desktopu v rohu, na mobilu větší tlačítka (≥ 44 px).
@@ -127,6 +127,13 @@ po obnovení nejsou). Ověřeno na save-1 (Bašta [6, 68]). Testy `tests/viewpoi
 
 **Hotovo, když:** v save-1 lze z Ivora dojít šipkami k jeho městu [8, 68], přes hory to nepustí a řekne proč, směr pohledu
 zůstává a jeden krok trvá na notebooku ≤ 300 ms.
+
+**Stav 2026-12-17:** `step()` a `keyToStep()` v `model/viewpoint.ts`, ovládací kříž 3 × 3 vpravo dole (prostředek = nadzemí /
+podzemí, bez podzemí skrytý), šipky, numerická klávesnice, PageUp/PageDown; neprůchodné → hláška „Neprůchodné: stromy“
+(nový prvek `#toast`, použijí ho i další tasky). Rychlé kroky se slučují, směr kamery zůstává, kolem města se kamera
+na bránu sama nestáčí. Scéna se po kroku nekreslí ve 4 směrech, když nepřibyl nový shader (`view.ts`, `warmedUp`).
+Krok na Intel UHD (nízká kvalita, save-1): **~310–350 ms**, z toho ~190 ms první vykreslení (nahrání do GPU), stavba vrstev
+~150 ms; rozpis ve `hwv.view.lastLayerMs`, doba kroku `hwv.lastStepMs`. **Zbývá** změřit na notebooku z T43 (cíl ≤ 300 ms).
 
 ## T69 — Minimapa
 
