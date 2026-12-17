@@ -7,6 +7,7 @@
  *
  * Every generator takes at least `FootprintParams` (filled from the placed piece) plus the entry's `params`.
  */
+import { isFlatClass, isHiddenClass, objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import type { PlacementRule } from './placement.ts';
 import type { ModelCategory } from './types.ts';
 
@@ -151,15 +152,48 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   148: e('feature.dune', 'single', 0.4, { rotation: 'fixed', scale: [1, 1] }),
 };
 
-/** Classes without an entry: placeholder over the footprint. */
-const DEFAULT_HEIGHT = 1.0;
+/**
+ * Classes without an entry: a neutral placeholder over the footprint (T30), its height by object category
+ * from the sprite measurements in docs/RENDER_3D.md (k = 0.8), so a missing model keeps roughly the right size.
+ */
+export const PLACEHOLDER_HEIGHT: Readonly<Record<ObjectCategory, number>> = {
+  'terrain-decor': 0.6,
+  tree: 1.8,
+  mountain: 2.0,
+  'water-decor': 0.4,
+  resource: 0.45,
+  artifact: 0.5,
+  mine: 1.5,
+  dwelling: 1.6,
+  town: 2.5,
+  hero: 1.3,
+  monster: 1.2,
+  visitable: 1.2,
+  hidden: 1.0,
+  other: 1.0,
+};
 
 /** Catalogue entry of an object; classes without a rule get a placeholder over their footprint. */
 export function catalogEntry(cls: number): CatalogEntry {
-  return BY_CLASS[cls] ?? FALLBACK;
+  return BY_CLASS[cls] ?? placeholderEntry(objectCategory(cls));
 }
 
-const FALLBACK = e('placeholder', 'single', DEFAULT_HEIGHT);
+const PLACEHOLDERS = new Map<ObjectCategory, CatalogEntry>();
+function placeholderEntry(category: ObjectCategory): CatalogEntry {
+  let entry = PLACEHOLDERS.get(category);
+  if (!entry) PLACEHOLDERS.set(category, (entry = e('placeholder', 'single', PLACEHOLDER_HEIGHT[category], { scale: [0.85, 0.85] })));
+  return entry;
+}
+
+/** True when an upright object of this class has a real 3D model (generator); false = placeholder or sprite (T30). */
+export function hasModel(cls: number): boolean {
+  return isAvailable(catalogEntry(cls).generator);
+}
+
+/** True when the 3D look shows this class as a placeholder: upright, visible, and without a generator. */
+export function needsFallback(cls: number): boolean {
+  return !isFlatClass(cls) && !isHiddenClass(cls) && !hasModel(cls);
+}
 
 /** All classes with a rule (for tests and coverage reports). */
 export function catalogClasses(): number[] {

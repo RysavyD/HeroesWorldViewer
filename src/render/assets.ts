@@ -96,6 +96,11 @@ export class AssetProvider {
     return name ? this.defFrame(name, frame) : undefined;
   }
 
+  /** Object sprite from the game LOD (first animation frame); undefined without LOD or when its DEF is missing. */
+  async gameObjectSprite(t: ObjectTemplate): Promise<Sprite | undefined> {
+    return this.lod ? this.defFrame(t.defName, 0, false) : undefined;
+  }
+
   /** Object sprite (first animation frame) or a procedural placeholder of the right footprint. */
   async object(t: ObjectTemplate, shadows = false): Promise<Sprite> {
     const real = this.lod ? await this.defFrame(t.defName, 0, shadows) : undefined;

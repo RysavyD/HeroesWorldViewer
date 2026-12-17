@@ -1,9 +1,11 @@
 /**
  * Layers of the 3D look: lights and objects. Objects go through the catalogue (T28) and placement (T29):
- * pieces whose generator exists get a model, the rest a neutral placeholder of the same placement (T30 refines).
+ * pieces whose generator exists get a model, the rest a fallback (T30): the game sprite as a billboard when the LOD has it
+ * and `spriteFallback` is on, otherwise a neutral placeholder over the footprint (rounded box / cone in a muted category colour).
  * Equal parts are instanced, and parts of different models with one material share a BatchedMesh (T43, `batching.ts`).
  */
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PLAYER_COLORS, tileAt, type MapObject } from '../../model/world.ts';
 import { objectCategory, type ObjectCategory } from '../../model/h3objects.ts';
 import { ModelCache, modelKey, variantIndex } from '../models/cache.ts';
@@ -14,8 +16,9 @@ import { loadGenerators } from '../models/registry.ts';
 import { creatureKey, GlbLibrary, heroKey, modelsBase, ownerTint, type GlbModel } from '../models/glb.ts';
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { buildBatchedMeshes, type InstanceBatch } from './batching.ts';
+import type { Sprite } from '../assets.ts';
 import { SKY, Disposer, groundRect, sunOffset, type Layer, type LayerContext } from './layer.ts';
-import { groundPlaneLayer, otherHeroes, uprightObjects } from './layers2d.ts';
+import { groundPlaneLayer, objectSpriteBillboard, otherHeroes, uprightObjects } from './layers2d.ts';
 import { networkMaskTexture, terrainMaterial, tileMapTexture } from '../terrain/material.ts';
 import { waterGeometry, waterMaterial } from '../terrain/water.ts';
 
@@ -94,21 +97,26 @@ export const HIGH_DETAIL_DISTANCE = 10;
 
 type Shape = 'box' | 'cone' | 'pyramid';
 
-/** Placeholder look per object category. */
-const PLACEHOLDER: Partial<Record<ObjectCategory, { color: string; shape: Shape }>> = {
-  tree: { color: '#3f7a2c', shape: 'cone' },
-  mountain: { color: '#8a8378', shape: 'pyramid' },
-  'terrain-decor': { color: '#7a8a50', shape: 'box' },
-  'water-decor': { color: '#4a7a8a', shape: 'box' },
-  resource: { color: '#d0a040', shape: 'box' },
-  artifact: { color: '#d060d0', shape: 'box' },
-  mine: { color: '#806040', shape: 'box' },
-  dwelling: { color: '#a07050', shape: 'box' },
-  town: { color: '#c0b090', shape: 'box' },
-  monster: { color: '#c04040', shape: 'cone' },
-  visitable: { color: '#5080c0', shape: 'box' },
+/**
+ * Placeholder look per object category (T30): muted colours so a missing model is visible but does not shout;
+ * the hue still tells what is missing. Cones for things with a crown or a body, rounded boxes for the rest.
+ */
+export const PLACEHOLDER: Readonly<Record<ObjectCategory, { color: string; shape: Shape }>> = {
+  tree: { color: '#5d7a4e', shape: 'cone' },
+  mountain: { color: '#8a857c', shape: 'pyramid' },
+  'terrain-decor': { color: '#848a6c', shape: 'box' },
+  'water-decor': { color: '#68848c', shape: 'box' },
+  resource: { color: '#b89c62', shape: 'box' },
+  artifact: { color: '#a882a8', shape: 'box' },
+  mine: { color: '#82705c', shape: 'box' },
+  dwelling: { color: '#98806c', shape: 'box' },
+  town: { color: '#b0a690', shape: 'box' },
+  hero: { color: '#a07a6a', shape: 'cone' },
+  monster: { color: '#a06a62', shape: 'cone' },
+  visitable: { color: '#7088a8', shape: 'box' },
+  hidden: { color: '#9a9a9a', shape: 'box' },
+  other: { color: '#9a9a9a', shape: 'box' },
 };
-const OTHER = { color: '#999999', shape: 'box' as Shape };
 const NEUTRAL_FLAG = '#e8e8e8';
 
 // Shared across views: geometry and materials are reused when the viewpoint changes (bounded by variants).
@@ -120,7 +128,7 @@ function unitGeometry(shape: Shape): THREE.BufferGeometry {
   let g = unitShapes.get(shape);
   if (!g) {
     g =
-      shape === 'box' ? new THREE.BoxGeometry(1, 1, 1)
+      shape === 'box' ? new RoundedBoxGeometry(1, 1, 1, 2, 0.12)
       : shape === 'cone' ? new THREE.ConeGeometry(0.5, 1, 8)
       : new THREE.ConeGeometry(0.62, 1, 4).rotateY(Math.PI / 4);
     g.translate(0, 0.5, 0); // base on the ground
@@ -191,9 +199,27 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     if (!b) batches.set(key, (b = { geometry, material, matrices: [] }));
     b.matrices.push(m);
   };
+  // sprites from the game LOD for objects without a model (T30), when the user wants them and the DEF exists
+  const useSprites = !!ctx.opts.spriteFallback && ctx.assets.hasGameAssets;
+  const sprites = new Map<MapObject, Sprite>();
+  if (useSprites) {
+    await Promise.all(placed.map(async ({ o, entry }) => {
+      if (isAvailable(entry.generator)) return;
+      const img = await ctx.assets.gameObjectSprite(o.template);
+      if (img) sprites.set(o, img);
+    }));
+  }
   let modelled = 0;
   let placeholders = 0;
+  let billboards = 0;
   for (const { o, entry, pieces } of placed) {
+    const sprite = sprites.get(o);
+    if (sprite) {
+      const mesh = objectSpriteBillboard(o, sprite, ctx, d);
+      if (mesh) group.add(mesh);
+      billboards++;
+      continue;
+    }
     const gen: ModelGenerator<FootprintParams> | undefined = isAvailable(entry.generator) ? gens.get(entry.generator) : undefined;
     const glb = glbModels.get(monsterKey(o, entry) ?? '');
     for (const p of pieces) {
@@ -216,7 +242,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
         });
         modelled++;
       } else {
-        const cfg = PLACEHOLDER[objectCategory(o.template.objClass)] ?? OTHER;
+        const cfg = PLACEHOLDER[objectCategory(o.template.objClass)];
         add(`placeholder|${cfg.shape}|${cfg.color}`, unitGeometry(cfg.shape), materials.get('placeholder', cfg.color), pieceMatrix(p, true));
         placeholders++;
       }
@@ -250,5 +276,5 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   // one multi-draw per material instead of one draw per (model, part) — T43
   for (const mesh of buildBatchedMeshes(batches.values())) group.add(d.add(mesh));
 
-  return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders } };
+  return { object: group, dispose: () => d.dispose(), stats: { objekty: objs.length, modely: modelled, placeholdery: placeholders, billboardy: billboards } };
 };

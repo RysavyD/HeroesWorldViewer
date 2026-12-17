@@ -67,14 +67,22 @@ function billboard(img: Sprite, ctx: LayerContext, d: Disposer, baseX: number, b
   return mesh;
 }
 
-async function objectBillboard(o: MapObject, ctx: LayerContext, d: Disposer): Promise<THREE.Mesh | undefined> {
-  const img = await ctx.assets.object(o.template);
+/**
+ * Upright sprite of an object: spans columns x-w+1..x, its foot roughly in the bottom row, standing on the relief
+ * (`ctx.heightAt`, 0 in the classic look). Undefined when the viewer stands inside it (e.g. a town gate).
+ */
+export function objectSpriteBillboard(o: MapObject, img: Sprite, ctx: LayerContext, d: Disposer): THREE.Mesh | undefined {
   const wTiles = (img as HTMLCanvasElement).width / TILE_PX;
-  // sprite spans columns x-w+1..x, its foot is roughly in the bottom row
   const baseX = o.x + 1 - wTiles / 2;
   const baseZ = o.y + 0.75;
-  if (Math.hypot(baseX - ctx.cx, baseZ - ctx.cz) < 0.6) return undefined; // the viewer stands inside it (e.g. a town gate)
-  return billboard(img, ctx, d, baseX, baseZ);
+  if (Math.hypot(baseX - ctx.cx, baseZ - ctx.cz) < 0.6) return undefined;
+  const mesh = billboard(img, ctx, d, baseX, baseZ);
+  mesh.position.y = ctx.heightAt(baseX, baseZ);
+  return mesh;
+}
+
+async function objectBillboard(o: MapObject, ctx: LayerContext, d: Disposer): Promise<THREE.Mesh | undefined> {
+  return objectSpriteBillboard(o, await ctx.assets.object(o.template), ctx, d);
 }
 
 /** Hero on horseback: sprite from the LOD, or a small drawn placeholder in the player's colour. */
