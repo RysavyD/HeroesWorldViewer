@@ -72,7 +72,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T67 ✅ | Stanoviště jako jeden stav `Viewpoint`, města jako stanoviště, synchronizace s URL | 🧪 + 🗺️ | — | S–M |
 | T68 ✅ | Pohyb po mapě po gridu: 8 směrů, šipky a numerická klávesnice, nadzemí/podzemí, neprůchodné nepustit | 🧪 + 🗺️ | T67 | M |
 | T69 ✅ | Minimapa v rohu 360° pohledu: stanoviště, výseč směru pohledu, klik/ťuk = přesun | 🧪 + 🗺️ | T67 | M |
-| T70 | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
+| T70 ✅ | Zapamatování složky hry: File System Access API + IndexedDB, fallback kopie LOD do úložiště prohlížeče | 🧪 + 👤 | — | M |
 | T71 | XMP GPano v exportu (PNG `iTXt`, případně JPEG APP1), ověření na Facebooku a v Google Photos | 🧪 + 👤 | — | S–M |
 | T72 | Formát snapshotu `v1` (`model/snapshot.ts`, `SNAPSHOT_FORMAT.md`): výřez + souhrn + kamera, ≤ 8 kB, testy | 🧪 + 🗺️ | T67 | L |
 | T73 | Tlačítko „Sdílet“ a režim prohlížeče `#v1=…` (bez nahrávání souborů, jen 3D pohled) | 🧪 + 📱 | T72 | M |
@@ -155,7 +155,7 @@ dohledu, hrdinové; klik = přesun (neprůchodné → hláška), najetí = popis
 jen při změně světa nebo úrovně (úroveň podle stanoviště, přepíná se křížem z T68). Ověřeno na save-1 (klik do středu mapy).
 Režie překreslení výseče ~0,4 ms CPU na snímek (Intel UHD), GPU beze změny. Testy `tests/minimap.test.ts`.
 
-## T70 — Zapamatování složky hry
+## T70 — Zapamatování složky hry ✅
 
 - **Chrome / Edge (File System Access API):** tlačítko „Vybrat složku hry“ → `showDirectoryPicker()`, handle uložit
   do IndexedDB. Při dalším otevření `queryPermission()`; je-li potřeba, tlačítko „Pokračovat se složkou *Data*“
@@ -170,6 +170,14 @@ Režie překreslení výseče ~0,4 ms CPU na snímek (Intel UHD), GPU beze změn
 
 **Hotovo, když:** v Chrome i ve Firefoxu se po zavření a novém otevření stránky grafika ze hry načte bez nového výběru
 (v Chrome nanejvýš jedno kliknutí na povolení) a „Zapomenout“ ji odstraní.
+
+**Stav 2026-12-17:** `ui/lodstore.ts` — `LodStore` nad úložištěm klíč–hodnota (IndexedDB, v testech `Map`): handle složky
+(tlačítko „Vybrat složku hry (zapamatuje se)“, jen kde je `showDirectoryPicker`; vezme `Data` i instalační složku s `Data`
+uvnitř), při dalším otevření rovnou načte, nebo nabídne „Pokračovat se složkou *Data*“ (`requestPermission` z kliknutí).
+Soubory vybrané přes `<input>` (všechny prohlížeče) se kopírují do IndexedDB jako `Blob` (kontrola kvóty, `persist()`),
+složka a kopie se navzájem nahrazují. „Zapomenout herní soubory“ smaže obojí. `?lod=` (měření) úložiště nepoužívá.
+Ověřeno v panelu prohlížeče: kopie HD LOD (53 MB) se po obnovení stránky načte sama, „Zapomenout“ ji smaže. Testy
+`tests/lodstore.test.ts`. **Zbývá** (👤) vyzkoušet zapamatovanou složku v Chrome / Edge a kopii ve Firefoxu.
 
 ## T71 — XMP GPano v exportu
 

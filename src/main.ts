@@ -11,6 +11,7 @@ import { TileIndex, describeTile } from './model/tileinfo.ts';
 import { needsFallback } from './render/models/catalog.ts';
 import { TILE_PX } from './render/assets.ts';
 import { renderTopView, type TopViewOverlays } from './render/topview.ts';
+import { fitsQuota, indexedDbStore, LodStore, lodFilesOf, type DirHandle } from './ui/lodstore.ts';
 import { minimapPixels, minimapToTile, tileToMinimap } from './render/minimap.ts';
 import { blockReason, formatAt, heroStation, tileIndex, keyToStep, parseAt, step, townStations, type Station, type StepDir } from './model/viewpoint.ts';
 
@@ -645,7 +646,8 @@ let lodSkipped: string[] = [];
  * Validates each LOD from its header and entry table (a few hundred kB) before reading it whole, so the
  * empty `h3ab_*.lod` of GOG, the encrypted `HotA.lod` (111 MB) and `H3bitmap.lod` (no DEF) cost nothing.
  */
-async function addLodFiles(files: File[]): Promise<void> {
+async function addLodFiles(files: File[]): Promise<File[]> {
+  const accepted: File[] = [];
   const status = $('lodStatus');
   const lods = files.filter((f) => /\.lod$/i.test(f.name));
   if (files.length && !lods.length) {
@@ -661,6 +663,7 @@ async function addLodFiles(files: File[]): Promise<void> {
         continue;
       }
       lod.add(new LodArchive(f.name, await readFile(f)));
+      accepted.push(f);
     } catch (err) {
       lodSkipped.push((err as Error).message.startsWith(f.name) ? (err as Error).message : `${f.name}: ${(err as Error).message}`);
     }
@@ -668,6 +671,105 @@ async function addLodFiles(files: File[]): Promise<void> {
   assets = new AssetProvider(lod);
   updateLodStatus();
   void render();
+  return accepted;
+}
+
+// ---------------------------------------------------------------- remembered game files (T70)
+
+const lodStore = new LodStore(indexedDbStore());
+const resumeBtn = $<HTMLButtonElement>('resumeBtn');
+const dirPickBtn = $<HTMLButtonElement>('dirPickBtn');
+const forgetBtn = $<HTMLButtonElement>('forgetBtn');
+/** LODs picked by file inputs in this visit (what the browser copy keeps). */
+let pickedLods: File[] = [];
+/** Where the loaded LODs come from, shown in the LOD status ("zapamatovaná složka Data"). */
+let lodOrigin = '';
+type DirPicker = (opts: { id?: string; mode?: 'read' }) => Promise<DirHandle>;
+const showDirectoryPicker = (window as unknown as { showDirectoryPicker?: DirPicker }).showDirectoryPicker;
+dirPickBtn.hidden = !showDirectoryPicker;
+
+async function loadFolder(handle: DirHandle): Promise<void> {
+  lod.clear();
+  pickedLods = [];
+  lodSkipped = [];
+  const accepted = await addLodFiles(await lodFilesOf(handle));
+  lodOrigin = accepted.length ? `zapamatovaná složka ${handle.name}` : '';
+  forgetBtn.hidden = false;
+  updateLodStatus();
+}
+
+/** LODs from file inputs: a copy goes to the browser's storage, so the next visit needs no picking (decision 2026-12-17). */
+async function rememberCopies(files: File[]): Promise<void> {
+  if (!files.length) return;
+  const bytes = files.reduce((n, f) => n + f.size, 0);
+  try {
+    if (!(await fitsQuota(bytes))) {
+      lodOrigin = 'nevešlo se do úložiště prohlížeče — příště je vyber znovu';
+      updateLodStatus();
+      return;
+    }
+    await navigator.storage?.persist?.();
+    await lodStore.rememberCopies(files.map((f) => ({ name: f.name, blob: f })));
+    lodOrigin = `uloženo v prohlížeči (${(bytes / 1e6).toFixed(0)} MB)`;
+    forgetBtn.hidden = false;
+  } catch (err) {
+    lodOrigin = `nepodařilo se uložit v prohlížeči (${(err as Error).message})`;
+  }
+  updateLodStatus();
+}
+
+dirPickBtn.addEventListener('click', async () => {
+  if (!showDirectoryPicker) return;
+  let handle: DirHandle;
+  try {
+    handle = await showDirectoryPicker({ id: 'hwv-data', mode: 'read' });
+  } catch {
+    return; // cancelled
+  }
+  await loadFolder(handle);
+  await lodStore.rememberFolder(handle);
+  resumeBtn.hidden = true;
+});
+
+forgetBtn.addEventListener('click', async () => {
+  await lodStore.forget();
+  lod.clear();
+  lodSkipped = [];
+  lodOrigin = '';
+  assets = new AssetProvider();
+  forgetBtn.hidden = true;
+  resumeBtn.hidden = true;
+  updateLodStatus();
+  void render();
+});
+
+/** At startup: load the remembered folder or copies (a folder may need one click to allow reading again). */
+async function restoreLods(): Promise<void> {
+  try {
+    const plan = await lodStore.plan();
+    if (plan.kind === 'folder') {
+      forgetBtn.hidden = false;
+      if (plan.granted) return loadFolder(plan.handle);
+      resumeBtn.textContent = `Pokračovat se složkou ${plan.handle.name}`;
+      resumeBtn.hidden = false;
+      resumeBtn.onclick = async () => {
+        const state = await plan.handle.requestPermission?.({ mode: 'read' });
+        if (state !== 'granted') return;
+        resumeBtn.hidden = true;
+        await loadFolder(plan.handle);
+      };
+    } else if (plan.kind === 'copies') {
+      const files = plan.lods.map((l) => new File([l.blob], l.name));
+      const accepted = await addLodFiles(files);
+      lodOrigin = `uloženo v prohlížeči (${(files.reduce((n, f) => n + f.size, 0) / 1e6).toFixed(0)} MB)`;
+      forgetBtn.hidden = false;
+      if (!accepted.length) lodOrigin = 'uložené soubory nejdou načíst — vyber je znovu';
+      updateLodStatus();
+    }
+  } catch (err) {
+    lodOrigin = `zapamatované soubory nejdou načíst (${(err as Error).message}) — vyber je znovu`;
+    updateLodStatus();
+  }
 }
 
 /** Loaded archives (in priority order), skipped files and DEFs the current map needs but no archive has. */
@@ -675,7 +777,8 @@ function updateLodStatus(): void {
   const lines: string[] = [];
   let warn = false;
   if (!lod.size) lines.push('Bez herních souborů — zástupná grafika.');
-  else lines.push(`Načteno (od nejvyšší přednosti): ${lod.names.join(', ')}`);
+  else lines.push(`Načteno (od nejvyšší přednosti): ${lod.names.join(', ')}${lodOrigin ? ` — ${lodOrigin}` : ''}`);
+  if (!lod.size && lodOrigin) lines.push(lodOrigin);
   if (lodSkipped.length) lines.push(`Přeskočeno: ${lodSkipped.join('; ')}`);
   if (lod.size && !lod.has('grastl.def')) {
     lines.push('Chybí grafika terénu (grastl.def) — potřebuješ H3sprite.lod.');
@@ -696,16 +799,20 @@ function updateLodStatus(): void {
   status.style.color = warn ? '#f0b070' : '';
 }
 
-lodInput.addEventListener('change', () => {
+lodInput.addEventListener('change', async () => {
   lodSkipped = [];
-  void addLodFiles([...(lodInput.files ?? [])]);
+  lodOrigin = '';
+  // single files add to what is loaded, so the copy keeps all of them
+  pickedLods = [...pickedLods.filter((f) => !lodInput.files || ![...lodInput.files].some((n) => n.name === f.name)), ...(await addLodFiles([...(lodInput.files ?? [])]))];
+  await rememberCopies(pickedLods);
 });
 
 lodDirInput.addEventListener('change', () => {
   // a new folder replaces what was loaded before (a different installation)
   lod.clear();
   lodSkipped = [];
-  void addLodFiles([...(lodDirInput.files ?? [])]);
+  lodOrigin = '';
+  void addLodFiles([...(lodDirInput.files ?? [])]).then((files) => rememberCopies((pickedLods = files)));
 });
 
 worldInput.addEventListener('change', async () => {
@@ -887,3 +994,5 @@ async function openFromUrl(): Promise<void> {
   }
 }
 void openFromUrl();
+// `?lod=` (measurements) loads its own archive; otherwise the remembered game files (T70)
+if (!params.has('lod')) void restoreLods();

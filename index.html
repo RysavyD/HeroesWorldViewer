@@ -12,10 +12,13 @@
 
       <section>
         <h2>1. Herní soubory <small>(volitelné)</small></h2>
-        <p class="hint">Vyber celou složku <code>Data</code> své instalace HoMM3 (Complete, HD Edition nebo HotA), nebo jen <code>H3sprite.lod</code>. Načtou se jen <code>.lod</code> soubory s grafikou; zůstávají jen v prohlížeči.</p>
+        <p class="hint">Vyber celou složku <code>Data</code> své instalace HoMM3 (Complete, HD Edition nebo HotA), nebo jen <code>H3sprite.lod</code>. Načtou se jen <code>.lod</code> soubory s grafikou; zůstávají jen v prohlížeči a ten si je zapamatuje na příště.</p>
+        <button type="button" id="resumeBtn" hidden>Pokračovat se složkou hry</button>
+        <button type="button" id="dirPickBtn" hidden title="Prohlížeč si složku zapamatuje, příště stačí povolit čtení">Vybrat složku hry (zapamatuje se)</button>
         <label class="file">Složka Data <input type="file" id="lodDirInput" webkitdirectory /></label>
         <label class="file">Soubory .lod <input type="file" id="lodInput" accept=".lod" multiple /></label>
         <div id="lodStatus" class="status">Bez herních souborů — zástupná grafika.</div>
+        <button type="button" id="forgetBtn" hidden title="Smaže zapamatovanou složku nebo kopii .lod z úložiště prohlížeče">Zapomenout herní soubory</button>
       </section>
 
       <section>
