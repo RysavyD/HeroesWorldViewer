@@ -390,6 +390,19 @@ Srovnání 2026-12-17 na třech referenčních pohledech (export 2 048 px, `loca
   orientují k jihu/východu. Vlnky se posouvají po proudu. Lávové řeky svítí nad 1 (bloom) a mají tmavší krustu.
 - Lávová jezera (objekty) řeší T62 stejnou cestou (`glow`).
 
+### Podzemí (T56)
+
+- **Strop** (`terrain/cave.ts` `caveCeiling`, vrstva `scene/cave3d.ts`): síť 2 vrcholy na dlaždici nad postaveným čtvercem,
+  materiál `stone-dark` zevnitř (BackSide). Nad volnými chodbami ~3,4 dlaždice, nad skálou (terén 9) a blokovanými horami
+  ~1,3, šum a řídké krápníky (ostré poklesy vrcholů); vždy aspoň 1 nad zemí, s kopci stoupá. Obloha za ním zmizí v mlze.
+- **Světla** (`caveLights`): láva — buňky 4 × 4 dlaždic s ≥ 2 lávovými dlaždicemi (nebo lávovou řekou) dají světlo
+  v těžišti, síla podle velikosti; pochodně po stranách vstupu měst, dolů, obydlí a podzemních bran (s plamenem z `fire`
+  a tyčí). Dynamických `PointLight` nejvýš 8 (nejbližší, `MAX_CAVE_LIGHTS`); láva v terénu svítí emisivně vždy.
+  Intenzity (`CAVE_LIGHT`): láva 14 cd / 10 dlaždic, pochodeň 3 cd / 7 dlaždic, útlum 2.
+- **Opar:** teplá mlha hustší (0,2 R → 0,75 R) místo 0,45 → 0,97.
+- Sprity bez modelu (neosvětlené billboardy) mají v podzemí jas 0,35, aby ve tmě nesvítily.
+- Stín ze stropu nevzniká (v podzemí není slunce); pochodně stíny nevrhají (bodová stínová mapa = 6 průchodů na světlo).
+
 ### Knihovna: `three/examples` `EffectComposer`
 
 | | `three/examples/jsm/postprocessing` | `postprocessing` (pmndrs) 6.39 |

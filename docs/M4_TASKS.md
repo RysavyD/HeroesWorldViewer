@@ -78,7 +78,7 @@ Na 95 % stačí první tři skupiny tasků T60–T62 (~4 procentní body).
 | T53 ✅ | Rozptýlená tráva, kamínky a drobnosti na volných dlaždicích (instancing, podle terénu) | 🧪 + 🗺️ | T51 | M–L |
 | T54 ✅ | Atmosféra a dálka: vzdušná perspektiva, horizont za okrajem mapy (moře, kopce, opar) | 🧪 + 🗺️ | T48 | M |
 | T55 ✅ | Voda v2: odlesk slunce, pěna u břehu, mělčiny, tok řek, lávová jezera | 🧪 | T48 | M |
-| T56 | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
+| T56 ✅ | Podzemí: jeskynní strop, světla z lávy a pochodní, jeskynní opar | 🧪 + 🗺️ | T49, T50 | M–L |
 | T57 | Barvy hráčů na všech objektech s vlajkou (+ vlastníci loděnic a posádek ze savu) | 💾 + 🧪 | — | S–M |
 | T58 | Animace v živém pohledu: vítr, vlajky, voda, mlýny, oheň; export statický | 🧪 | T53, T57 | S–M |
 | T59 | Post-processing: bloom, tone mapping v řetězci, volitelná hloubka ostrosti pro export, bez švů | 🧪 | T47, T49 | M |
@@ -236,7 +236,7 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 
 **Stav 2026-12-17:** voda přijímá stíny, HDR odlesk slunce v barvě slunce, tyrkysové mělčiny, animovaná pěna u břehů, tok řek po proudu (atribut `flow`), láva svítí nad 1 s krustou. Viz `RENDER_3D.md`, „Voda v2 (T55)“. Lávová jezera jako objekty v T62. **Čeká na schválení** (moře u Ivora ve Vikingovi, řeka v Zakopaném pokladu [7, 69, 0]).
 
-## T56 — Podzemí
+## T56 — Podzemí ✅
 
 - **Jeskynní strop:** mesh nad dohledem odvozený z výškové mapy (nad podzemními skalami 210 nízko, nad volnými chodbami výš),
   krápníky, zavření do mlhy; strop vrhá stín do světla.
@@ -245,6 +245,8 @@ Srovnávací snímky v `local/out/m4/t47/`. **Barvy schválil uživatel 2026-12-
 - Jeskynní opar (hustší, teplá mlha), obloha nahrazena stropem.
 
 **Hotovo, když:** referenční podzemní pohled z T46 není „černá prázdnota“, světla z lávy a pochodní jsou vidět (👤).
+
+**Stav 2026-12-17:** jeskynní strop s krápníky, světla z lávy a pochodní u vstupů (≤ 8 dynamických), teplý hustší opar, ztlumené sprity (`terrain/cave.ts`, `scene/cave3d.ts`). Referenční pohled [34, 40, 1] už není černá prázdnota (`local/out/m4/t56/`). **Čeká na schválení.**
 
 ## T57 — Barvy hráčů na objektech
 

@@ -195,6 +195,9 @@ export const horizonLayer: Layer = async (ctx) => {
   };
 };
 
+/** Brightness of unlit sprite billboards underground (T56). */
+export const UNDERGROUND_SPRITE = 0.35;
+
 /** Detail level by distance from the viewer (docs/RENDER_3D.md). */
 export const HIGH_DETAIL_DISTANCE = 10;
 
@@ -319,6 +322,8 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
     const sprite = sprites.get(o);
     if (sprite) {
       const mesh = objectSpriteBillboard(o, sprite, ctx, d);
+      // unlit sprites would glow in the dark cave: dim them to the cave light (T56)
+      if (mesh && ctx.viewpoint.z === 1) (mesh.material as THREE.MeshBasicMaterial).color.setScalar(UNDERGROUND_SPRITE);
       if (mesh) group.add(mesh);
       billboards++;
       continue;

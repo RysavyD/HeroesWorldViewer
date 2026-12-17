@@ -4,6 +4,7 @@ import type { World } from '../../model/world.ts';
 import { groundPlaneLayer, billboardLayer } from './layers2d.ts';
 import { horizonLayer, lightsLayer, objectLayer, terrainLayer, waterLayer } from './layers3d.ts';
 import { scatterLayer } from './scatter3d.ts';
+import { caveLayer } from './cave3d.ts';
 import { buildHeightfield } from '../terrain/heightmap.ts';
 import { DEFAULT_LOOK, M3_LOOK, TONE_MAPPINGS, lookFor, rigFor, sunColorAt, sunDirection, type LookParams } from './look.ts';
 import { skyMaterial, type SkyParams } from './sky.ts';
@@ -25,7 +26,7 @@ const RELIEF: Record<Look, boolean> = { '2d': false, '3d': true };
 /** Layers per look, in build order. */
 const LOOKS: Record<Look, Layer[]> = {
   '2d': [groundPlaneLayer(false), billboardLayer],
-  '3d': [lightsLayer, terrainLayer, horizonLayer, scatterLayer, waterLayer, objectLayer],
+  '3d': [lightsLayer, terrainLayer, horizonLayer, caveLayer, scatterLayer, waterLayer, objectLayer],
 };
 
 /**
@@ -333,8 +334,13 @@ export class PanoramaView {
     const zenith = new THREE.Color(ctx.rig.zenith);
     this.scene.background = horizon;
     // 3D surface: two-stage aerial perspective, the horizon ring shows through haze (T54); classic look and caves: plain fog
+    // caves: denser warm haze under the ceiling (T56)
     this.scene.fog =
-      opts.look === '3d' && viewpoint.z === 0 ? atmosphereFog(horizon, R * 0.45, R) : new THREE.Fog(horizon, R * 0.45, R * 0.97);
+      opts.look === '3d' && viewpoint.z === 0
+        ? atmosphereFog(horizon, R * 0.45, R)
+        : opts.look === '3d'
+          ? new THREE.Fog(horizon, R * 0.2, R * 0.75)
+          : new THREE.Fog(horizon, R * 0.45, R * 0.97);
     // sun disc, glow and clouds come with the lighting from the sky (T48); M3 and underground keep the plain gradient
     const physical = ctx.rig.env > 0 && ctx.rig.sun > 0;
     const sky = this.sky(

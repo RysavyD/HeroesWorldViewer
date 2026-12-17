@@ -288,3 +288,32 @@ describe('water v2 (T55)', () => {
     expect(m.uniforms.sunColor.value.g).toBeCloseTo(0.9, 5);
   });
 });
+
+import { CEILING, MAX_CAVE_LIGHTS, caveCeiling, caveLights } from '../src/render/terrain/cave.ts';
+
+describe('underground (T56)', () => {
+  const rect = { x0: 0, y0: 0, w: 30, h: 30, z: 0 };
+  it('lava pools and entrance torches light the cave, nearest first', () => {
+    const w = grassWorld([{ x: 20, y: 20, z: 0, template: { defName: 'm.def', ...blockMasks(3, 2, { dx: -1, dy: 0 }), objClass: 53, objSubclass: 0, printPriority: 0 } }]);
+    for (let y = 4; y < 7; y++) for (let x = 4; x < 7; x++) w.tiles[0][y * 30 + x].terrain = Terrain.Lava;
+    const lights = caveLights(w, rect, 15.5, 15.5);
+    expect(lights.filter((l) => l.kind === 'lava').length).toBeGreaterThan(0);
+    expect(lights.filter((l) => l.kind === 'torch')).toHaveLength(2);
+    const d = lights.map((l) => Math.hypot(l.x - 15.5, l.z - 15.5));
+    expect(d).toEqual([...d].sort((a, b) => a - b));
+    expect(MAX_CAVE_LIGHTS).toBeLessThanOrEqual(8);
+  });
+
+  it('ceiling: high over passages, low over rock, always above the ground', () => {
+    const w = grassWorld([]);
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 8; x++) w.tiles[0][y * 30 + x].terrain = Terrain.Rock;
+    const n = 61;
+    const c = caveCeiling(w, rect, n, 0.5, () => 0);
+    const at = (x: number, z: number) => c[Math.round(z * 2) * n + Math.round(x * 2)];
+    let open = 0, rock = 0;
+    for (let z = 5; z < 25; z++) (open += at(20, z)), (rock += at(2, z));
+    expect(open / 20).toBeGreaterThan(CEILING.open - 0.8);
+    expect(rock / 20).toBeLessThan(CEILING.rock + 0.8);
+    for (const h of c) expect(h).toBeGreaterThanOrEqual(1);
+  });
+});
