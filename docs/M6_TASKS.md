@@ -321,6 +321,15 @@ Původní zadání:
 - Odškrtat M6 v `ROADMAP.md`, `PROGRESS.md` přepnout na další milník.
 - **Hotovo, když:** uživatel potvrdí tabulku ověření.
 
+### Kolo úprav (2026-12-18)
+
+- **Praskliny a louže** (`feature.fissure`): obrys spáry a lemu se řeže po izočáře vzdálenosti (`splitIso` ve `features.ts`)
+  místo přiřazení celých trojúhelníků mřížky, takže zmizely pilovité zuby u kamery; mřížka 2 600 → 1 900 △ kvůli rozpočtu.
+  Louže, vápencové terasy a dehet mají vodu jako rovnou hladinu pod stoupajícím lemem (dřív prorážely trojúhelníky dna).
+- **Vlastní modely místo sdílených:** `landmark.colosseum` (HotA 144/2, dřív chrám), `visitable.watering-place`
+  (144/3, dřív fontána), `landmark.junkman` (144/7, dřív černý trh). Čekají na schválení v galerii (👀 v `ASSETS.md`).
+- Další sdílené modely HotA (minerální pramen, poustevník, lovec, altán…) zůstávají do screenů z T82.
+
 ### Tabulka ověření (připraveno 2026-12-17, čeká na T82 a potvrzení uživatele)
 
 | Kritérium | Stav | Doklad |
@@ -331,11 +340,11 @@ Původní zadání:
 | M2: hrdinové na pozicích, sebrané objekty, vlastníci | ⏳ T82 | savy `hm1a`, `hm1b`, `hm2`; bez nich jen syntetické testy (T83) |
 | M4: pokrytí ≥ 99 % | ✅ | `coverage --hota` 100,0 %, `--sod` 100,0 % (T85/T86) |
 | M4: referenční pohled vysočina | ✅ snímek | `?open=/local/maps/gog/[HotA] Daggerwin Valley.h3m&at=64,50,0&yaw=0` → `local/out/m6/vysocina-daggerwin-64-50.png` |
-| M4: referenční pohled pustina | ✅ snímek | `?open=/local/maps/gog/[HotA] Gold Rush.h3m&at=38,26,0&yaw=200` → `local/out/m6/pustina-goldrush-38-26.png`; praskliny přímo u kamery mají ještě zubatý okraj (kolo úprav) |
+| M4: referenční pohled pustina | ✅ snímek | `?open=/local/maps/gog/[HotA] Gold Rush.h3m&at=38,26,0&yaw=200` → `local/out/m6/pustina-goldrush-38-26.png`; zubatý okraj prasklin opraven 2026-12-18 (hladký obrys, snímek přegenerovat na PC s mapami) |
 | M4: referenční pohled město Přístavu | ✅ snímek | `?open=/local/maps/gog/[HotA] Bay of Broken Ships.h3m&at=39,60,0&yaw=0` → `local/out/m6/pristav-bay-39-60.png` |
 | M4: export 8 192 px | ✅ | `pristav-bay-39-60.png` (8 192 × 4 096, 16 MB) |
 | M4: ≥ 30 FPS na střední kvalitě | ⏳ uživatel | měřeno jen ve skrytém panelu (omezený na 30 / 1 FPS): GPU 7,6 ms ≈ 131 FPS, 288 k △, 73 volání (vysočina, Intel UHD). Změřit s viditelným oknem: `?look=3d&bench&open=…` |
-| Schválení v galerii | ⏳ uživatel | 👀 v `ASSETS.md`: terény (T84), bytosti HotA (T87), města 8–11 (T88), 10 nových generátorů (T85/T86) |
+| Schválení v galerii | ⏳ uživatel | 👀 v `ASSETS.md`: terény (T84), bytosti HotA (T87), města 8–11 (T88), 10 nových generátorů (T85/T86), koloseum, napajedlo a vetešník (kolo úprav 2026-12-18) |
 | Názvy terénů a frakcí, 12. typ města | ⏳ T82 | pracovní názvy „vysočina“, „pustina“, „Přístav“, „Továrna“, „Bulwark“ |
 
 ---

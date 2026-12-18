@@ -65,6 +65,53 @@ function classify(g: BufferGeometry, n: number, which: (x: number, y: number, z:
   });
 }
 
+/**
+ * Splits a non-indexed geometry along the iso-line `f(x, z) = 0`: triangles wholly on one side go to that side, the
+ * ones the line crosses are cut at the interpolated crossing points. The outline then follows `f` smoothly instead of
+ * the saw-tooth of whole grid triangles (`classify`). Returns [f < 0, f ≥ 0].
+ */
+function splitIso(g: BufferGeometry, f: (x: number, z: number) => number): [BufferGeometry, BufferGeometry] {
+  const pos = g.getAttribute('position');
+  const nor = g.getAttribute('normal');
+  const P: [number[], number[]] = [[], []];
+  const N: [number[], number[]] = [[], []];
+  type V = { p: number[]; n: number[]; v: number };
+  const vert = (i: number): V => ({ p: [pos.getX(i), pos.getY(i), pos.getZ(i)], n: [nor.getX(i), nor.getY(i), nor.getZ(i)], v: f(pos.getX(i), pos.getZ(i)) });
+  const lerp = (a: V, b: V): V => {
+    const t = a.v / (a.v - b.v);
+    const m = (x: number[], y: number[]) => x.map((q, k) => q + (y[k] - q) * t);
+    const n = m(a.n, b.n), l = Math.hypot(n[0], n[1], n[2]) || 1;
+    return { p: m(a.p, b.p), n: n.map((q) => q / l), v: 0 };
+  };
+  const emit = (side: 0 | 1, ...vs: V[]) => {
+    for (const q of vs) {
+      P[side].push(...q.p);
+      N[side].push(...q.n);
+    }
+  };
+  for (let t = 0; t < pos.count; t += 3) {
+    const v = [vert(t), vert(t + 1), vert(t + 2)];
+    const s = v.map((q) => (q.v < 0 ? 0 : 1) as 0 | 1);
+    if (s[0] === s[1] && s[1] === s[2]) {
+      emit(s[0], ...v);
+      continue;
+    }
+    // the lone vertex (side differs from the other two); rotate so it is first, keeping the winding
+    const k = s[0] !== s[1] && s[0] !== s[2] ? 0 : s[1] !== s[0] && s[1] !== s[2] ? 1 : 2;
+    const a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3];
+    const ab = lerp(a, b), ac = lerp(a, c);
+    emit(s[k], a, ab, ac);
+    const o = (1 - s[k]) as 0 | 1;
+    emit(o, ab, b, c, ab, c, ac);
+  }
+  return P.map((p, k) => {
+    const r = new BufferGeometry();
+    r.setAttribute('position', new Float32BufferAttribute(p, 3));
+    r.setAttribute('normal', new Float32BufferAttribute(N[k], 3));
+    return r;
+  }) as [BufferGeometry, BufferGeometry];
+}
+
 /** Splits by the mean height of each triangle: below `y` → low, else high. */
 function splitByHeight(g: BufferGeometry, y: number): { low: BufferGeometry; high: BufferGeometry } {
   const [low, high] = classify(g, 2, (_x, cy) => (cy < y ? 0 : 1));
@@ -456,18 +503,17 @@ export const fissure: ModelGenerator<KindParams> = {
       const canyon = p.kind === 2;
       const lines = cracks(p, rng.fork('c'), canyon ? 1 : 2 + (p.w * p.h > 2 ? 1 : 0));
       const width = canyon ? Math.min(p.w, p.h) * 0.16 : 0.07;
-      // dense grid: the cracks are narrow, a coarse one gives them a jagged saw-tooth outline up close
-      const g = field(p, segments(p, ctx, 2600), (x, z) => {
+      // the outline is cut along the iso-lines (splitIso), so a moderate grid keeps it smooth within the budget
+      const g = field(p, segments(p, ctx, 1900), (x, z) => {
         const d = Math.min(...lines.map((l) => polyDist(l, x, z))) / (width * (1 + 0.4 * noise(x, 0, z)));
         // a low broad lip of broken ground on both sides; the gap itself stays at the ground
         const rim = d < 1 ? 0 : Math.exp(-((d - 1.9) ** 2) / 1.6) * Math.min(1, (d - 1) * 2);
         return (0.008 + p.height * rim * (0.7 + 0.4 * noise(x, 1, z))) * edgeFade(p, x, z, 0.15);
       });
-      const [gap, edge] = classify(g, 2, (x, _y, z) => {
-        const d = Math.min(...lines.map((l) => polyDist(l, x, z))) / (width * (1 + 0.4 * noise(x, 0, z)));
-        if (d > 3.6) return -1;
-        return d < 1.1 ? 0 : 1;
-      });
+      // cut along the iso-lines of the crack distance: a smooth outline of the gap and of the broken rim (T90)
+      const dist = (x: number, z: number) => Math.min(...lines.map((l) => polyDist(l, x, z))) / (width * (1 + 0.4 * noise(x, 0, z)));
+      const [inner] = splitIso(g, (x, z) => dist(x, z) - 3.6);
+      const [gap, edge] = splitIso(inner, (x, z) => dist(x, z) - 1.1);
       const list: Part[] = [[gap, 'shadow'], [edge, rock]];
       if (ctx.detail === 'high') {
         const stones: BufferGeometry[] = [];
@@ -490,11 +536,11 @@ export const fissure: ModelGenerator<KindParams> = {
       const rim = terraces ? (d > 0.75 && d < 1.15 ? 0.6 + 0.4 * Math.round(Math.sin(d * 18) * 0.5 + 0.5) : 0) : Math.exp(-((d - 1) ** 2) / 0.02) * 0.5;
       return (0.006 + p.height * rim) * edgeFade(p, x, z, 0.1);
     });
-    const [water, rim] = classify(g, 2, (x, _y, z) => {
-      const d = shape(x, z);
-      if (d > 1.2) return -1;
-      return d < (terraces ? 0.75 : 0.95) ? 0 : 1;
-    });
+    // the basin as one surface, the water a flat sheet at a waterline whose outline lies under the rising rim, so the
+    // shore is the smooth slope of the rim and not triangles of the grid poking through the water (T90)
+    const [rim] = splitIso(g, (x, z) => shape(x, z) - 1.2);
+    const level = p.height * (terraces ? 0.3 : 0.12);
+    const [water] = splitIso(field(p, segments(p, ctx, 400), () => level), (x, z) => shape(x, z) - (terraces ? 0.8 : 0.95));
     const waterMat: MaterialKey = p.kind === 4 ? 'shadow' : 'water-still';
     const rimMat: MaterialKey = terraces ? 'marble' : p.kind === 4 ? 'lava-rock' : ctx.terrain === T.snow ? 'snow' : 'soil';
     return out([[water, waterMat], [rim, rimMat]], p);
