@@ -170,6 +170,44 @@ export const fountain = gen('visitable.fountain', { w: 1.2, h: 1, height: 1 }, (
   return [[merge([basin, rim, pillar, bowl]), 'stone'], [merge([water, new CylinderGeometry(0.2, 0.2, 0.01, n).translate(0, H * 0.67, 0)]), 'water-still'], [top, 'gold']];
 });
 
+/**
+ * Watering place (HotA 144:3, T90): a small muddy pond, a long wooden trough on trestles with water in it and a
+ * bucket beside; reeds on the far bank.
+ */
+export const wateringPlace = gen('visitable.watering-place', { w: 2, h: 1, height: 0.6 }, (p, rng, ctx) => {
+  const H = p.height;
+  const n = seg(ctx, 18, 9);
+  const rx = p.w * 0.24, rz = p.h * 0.36, px = -p.w * 0.22;
+  const pond = new CylinderGeometry(1, 1, 0.02, n).scale(rx, 1, rz).translate(px, 0.012, 0);
+  const bank = new TorusGeometry(1, 0.06, 3, n).rotateX(Math.PI / 2).scale(rx + 0.02, 0.6, rz + 0.02).translate(px, 0.01, 0);
+  // trough: bottom, two long sides, two ends; legs as trestles
+  const tx = p.w * 0.22, l = p.w * 0.36, b = 0.18, y0 = H * 0.3, y1 = H * 0.55;
+  const trough: BufferGeometry[] = [
+    new BoxGeometry(l, 0.025, b).translate(tx, y0, 0.05),
+    new BoxGeometry(l, y1 - y0, 0.025).translate(tx, (y0 + y1) / 2, 0.05 - b / 2),
+    new BoxGeometry(l, y1 - y0, 0.025).translate(tx, (y0 + y1) / 2, 0.05 + b / 2),
+    new BoxGeometry(0.025, y1 - y0, b).translate(tx - l / 2, (y0 + y1) / 2, 0.05),
+    new BoxGeometry(0.025, y1 - y0, b).translate(tx + l / 2, (y0 + y1) / 2, 0.05),
+  ];
+  for (const s of [-1, 1]) {
+    const x = tx + s * l * 0.38;
+    trough.push(tube([x, 0, 0.05 - b * 0.6], [x, y0, 0.05], 0.015, 0.015, 4), tube([x, 0, 0.05 + b * 0.6], [x, y0, 0.05], 0.015, 0.015, 4));
+  }
+  const water = merge([pond, new BoxGeometry(l - 0.03, 0.01, b - 0.03).translate(tx, y1 - 0.04, 0.05)]);
+  // bucket on the ground by the trough
+  const bucket = merge([
+    new CylinderGeometry(0.06, 0.05, 0.1, seg(ctx, 10, 6), 1, true).translate(tx + l / 2 + 0.12, 0.05, 0.22),
+    new CylinderGeometry(0.05, 0.05, 0.01, seg(ctx, 10, 6)).translate(tx + l / 2 + 0.12, 0.005, 0.22),
+  ]);
+  const reeds: BufferGeometry[] = [];
+  for (let i = 0; i < seg(ctx, 9, 4); i++) {
+    const a = rng.range(Math.PI * 1.1, Math.PI * 1.9);
+    const x = px + Math.cos(a) * rx * 1.05, z = Math.sin(a) * rz * 1.05;
+    reeds.push(tube([x, 0, z], [x + rng.range(-0.04, 0.04), H * rng.range(0.4, 0.75), z + rng.range(-0.04, 0.04)], 0.008, 0.004, 3));
+  }
+  return [[merge(trough), 'wood'], [bucket, 'wood'], [water, 'water-still'], [bank, 'soil'], [merge(reeds), 'leaves']];
+});
+
 /** Sign (91): a wooden post with two boards. */
 export const sign = gen('visitable.sign', { w: 0.6, h: 0.6, height: 0.9 }, (p, rng) => {
   const H = p.height;
@@ -443,5 +481,5 @@ export const buoy = gen('visitable.buoy', { w: 0.8, h: 0.8, height: 0.9 }, (p, _
 
 export const generators: ModelGenerator<any>[] = [
   artifact, obelisk, learningStone, magicWell, idol, starAxis, shrine, fountain, sign, corpse, rallyFlag, skull, treeOfKnowledge, refugeeCamp,
-  fence, cargo, critter, ruin, buoy,
+  fence, cargo, critter, ruin, buoy, wateringPlace,
 ];

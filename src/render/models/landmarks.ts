@@ -9,7 +9,7 @@
  * and keep a passage there. Spinning parts use the `sail` / `wheel` materials and carry their hub in the attribute
  * `spin` (`addSpin`, read by `injectSpin`).
  */
-import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, CircleGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
 import { box, gableRoof, house, merlons, opening, PASSAGE, tower, type Part } from './buildings.ts';
 import { flag } from './flag.ts';
 import { fitToFootprint, lump, lumpyBlob, merge, parts, tube, waveNoise } from './geom.ts';
@@ -930,10 +930,125 @@ export const warehouse = gen('landmark.warehouse', { w: 2, h: 2, height: 1.4 }, 
   return out;
 });
 
+/** Dark arched opening facing +Z at `z`: half width `w`, from `y0` up to the crown `y1`. */
+function arch(w: number, y0: number, y1: number, z: number, ctx: ModelContext): BufferGeometry {
+  const spring = Math.max(y0, y1 - w);
+  return merge([
+    opening(-w, w, y0, spring, z),
+    new CircleGeometry(w, seg(ctx, 8, 4), 0, Math.PI).scale(1, (y1 - spring) / w, 1).translate(0, spring, z),
+  ]);
+}
+
+/**
+ * Colosseum of the Magi (HotA 144:2, T90): an oval amphitheatre of arcaded stone, two tiers of dark arches, the top
+ * broken away along one side; a sand arena inside with a glowing crystal on an altar and a gap in the wall to the south.
+ */
+export const colosseum = gen('landmark.colosseum', { w: 3, h: 2, height: 1.6 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  const rx = p.w / 2 - 0.12, rz = p.h / 2 - 0.12;
+  const H = p.height * 0.82, t = 0.14;
+  const n = seg(ctx, 20, 12);
+  const wall: BufferGeometry[] = [], piers: BufferGeometry[] = [];
+  // the ruined side: the wall drops towards one point of the ring
+  const ruin = rng.range(-Math.PI * 0.9, -Math.PI * 0.1);
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * Math.PI * 2;
+    // entrance gap facing south (+Z, angle π/2)
+    if (Math.abs(a - Math.PI / 2) < Math.PI / n * 1.2) continue;
+    const c = [Math.cos(a) * rx, Math.sin(a) * rz];
+    // tangent length of the segment on the ellipse
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    const len = Math.hypot(Math.cos(a1) * rx - Math.cos(a0) * rx, Math.sin(a1) * rz - Math.sin(a0) * rz) + 0.01;
+    const yaw = Math.PI - Math.atan2(Math.cos(a) * rz, -Math.sin(a) * rx); // segment along the tangent, +Z face outwards
+    const d = Math.abs(Math.atan2(Math.sin(a - ruin), Math.cos(a - ruin)));
+    const h = H * (d < 0.9 ? 0.45 + 0.55 * (d / 0.9) * rng.range(0.8, 1) : 1);
+    const place = (g: BufferGeometry) => g.rotateY(yaw).translate(c[0], 0, c[1]);
+    wall.push(place(box(-len / 2, len / 2, 0, h, -t / 2, t / 2)));
+    piers.push(place(box(-len / 2 - 0.015, -len / 2 + 0.04, 0, h + 0.03, -t / 2 - 0.02, t / 2 + 0.02)));
+    // arches: two tiers on the outer face (the upper only where the wall still stands), one on the inner
+    const w = len * 0.28;
+    dark.push(place(arch(w, 0.03, H * 0.38, t / 2 + 0.003, ctx)));
+    if (h > H * 0.82) dark.push(place(arch(w * 0.85, H * 0.52, H * 0.78, t / 2 + 0.003, ctx)));
+    dark.push(place(arch(w, 0.03, H * 0.3, t / 2 + 0.003, ctx).rotateY(Math.PI)));
+  }
+  out.push([merge(wall), 'sand-stone']);
+  out.push([merge(piers), 'stone']);
+  // cornice between the tiers, open over the entrance
+  const gap = (Math.PI / n) * 1.2;
+  const band = new TorusGeometry(1, 0.035, 3, seg(ctx, 32, 16), Math.PI * 2 - 2 * gap).rotateZ(Math.PI / 2 + gap).rotateX(Math.PI / 2).scale(rx + t / 2 + 0.01, 1, rz + t / 2 + 0.01).translate(0, H * 0.45, 0);
+  out.push([band, 'stone']);
+  // arena floor, altar with the crystal
+  out.push([new CylinderGeometry(1, 1, 0.03, seg(ctx, 24, 12)).scale(rx - t / 2, 1, rz - t / 2).translate(0, 0.015, 0), 'sand']);
+  out.push([merge([new BoxGeometry(0.28, 0.12, 0.28).translate(0, 0.06, -0.05), new BoxGeometry(0.2, 0.1, 0.2).translate(0, 0.17, -0.05)]), 'marble']);
+  out.push([new IcosahedronGeometry(0.1, 0).scale(0.7, 1.4, 0.7).translate(0, 0.34, -0.05), 'crystal']);
+  // fallen blocks under the ruined side
+  const rubble: BufferGeometry[] = [];
+  for (let i = 0; i < seg(ctx, 5, 3); i++) {
+    const a = ruin + rng.range(-0.5, 0.5), r = 1 + rng.range(0.05, 0.2);
+    rubble.push(new BoxGeometry(0.1, 0.07, 0.08).rotateY(rng.range(0, 3)).translate(Math.cos(a) * rx * r, 0.035, Math.sin(a) * rz * r));
+  }
+  out.push([merge(rubble), 'sand-stone']);
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
+/**
+ * Junkman (HotA 144:7, T90): a patched lean-to shack of planks, a heap of junk in front of it (barrels, a cart wheel,
+ * crates, scrap metal, an old pot) and a lantern on a crooked pole.
+ */
+export const junkman = gen('landmark.junkman', { w: 2, h: 2, height: 1.2 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  const H = p.height;
+  const x0 = -p.w / 2 + 0.12, x1 = x0 + p.w * 0.55, z0 = -p.h / 2 + 0.12, z1 = z0 + p.h * 0.45;
+  const back = H * 0.78, front = H * 0.5;
+  // walls of planks (slightly uneven), a single-slope roof falling to the front
+  const planks: BufferGeometry[] = [box(x0, x1, 0, back, z0, z0 + 0.05), box(x0, x0 + 0.05, 0, front, z0, z1), box(x1 - 0.05, x1, 0, front, z0, z1)];
+  const nb = seg(ctx, 7, 4);
+  for (let i = 0; i < nb; i++) {
+    const a = x0 + ((x1 - x0) * i) / nb, b = a + (x1 - x0) / nb - 0.008;
+    if (i === Math.floor(nb / 2) || i === Math.floor(nb / 2) - 1) continue; // the doorway, two planks wide
+    planks.push(box(a, b, 0, front * rng.range(0.92, 1), z1 - 0.05, z1));
+  }
+  out.push([merge(planks), 'wood']);
+  const m = (x1 - x0) / nb;
+  const dx = x0 + (Math.floor(nb / 2) - 1) * m;
+  dark.push(opening(dx, dx + 2 * m, 0, front * 0.9, z1 - 0.045));
+  const roof = new BoxGeometry(x1 - x0 + 0.16, 0.03, z1 - z0 + 0.18).rotateX(Math.atan2(back - front, z1 - z0)).translate((x0 + x1) / 2, (back + front) / 2 + 0.02, (z0 + z1) / 2);
+  out.push([roof, 'roof-dark']);
+  // patches on the roof
+  const patch: BufferGeometry[] = [];
+  for (let i = 0; i < 2; i++) patch.push(new BoxGeometry(0.18, 0.01, 0.14).rotateX(Math.atan2(back - front, z1 - z0)).translate(rng.range(x0 + 0.15, x1 - 0.15), (back + front) / 2 + 0.045, (z0 + z1) / 2 + rng.range(-0.1, 0.1)));
+  out.push([merge(patch), 'hide-light']);
+  // the junk heap to the east and front
+  const hx = x1 + 0.3, hz = z1 + 0.15;
+  out.push([lump(rng.fork('heap'), 1, [hx, 0.02, hz], 0.32, 0.4), 'soil']);
+  const barrels: BufferGeometry[] = [];
+  barrels.push(new CylinderGeometry(0.09, 0.08, 0.24, seg(ctx, 10, 6)).translate(hx - 0.25, 0.12, hz + 0.25));
+  barrels.push(new CylinderGeometry(0.09, 0.08, 0.24, seg(ctx, 10, 6)).rotateZ(Math.PI / 2).rotateY(rng.range(0, 1)).translate(hx + 0.2, 0.1, hz + 0.3));
+  out.push([merge(barrels), 'wood']);
+  const scrap: BufferGeometry[] = [
+    new TorusGeometry(0.17, 0.018, 4, seg(ctx, 14, 8)).rotateX(0.35).rotateY(0.6).translate(hx + 0.05, 0.2, hz - 0.15),
+    new TorusGeometry(0.092, 0.01, 3, seg(ctx, 10, 6)).rotateX(Math.PI / 2).translate(hx - 0.25, 0.2, hz + 0.25),
+    new BoxGeometry(0.22, 0.02, 0.12).rotateZ(0.5).rotateY(rng.range(0, 3)).translate(hx - 0.05, 0.25, hz + 0.05),
+    tube([hx + 0.15, 0.05, hz - 0.05], [hx + 0.02, 0.42, hz + 0.02], 0.012, 0.01, 4),
+  ];
+  out.push([merge(scrap), 'metal']);
+  out.push([new SphereGeometry(0.08, seg(ctx, 8, 5), seg(ctx, 6, 4), 0, Math.PI * 2, 0, Math.PI * 0.7).translate(hx + 0.12, 0.26, hz + 0.08), 'stone-rust']);
+  crates(x0 + 0.25, z1 + 0.3, 3, rng.fork('c'), out);
+  // a crooked lantern pole by the door
+  const lx = dx - 0.12, lz = z1 + 0.25;
+  out.push([merge([tube([lx, 0, lz], [lx + 0.05, H * 0.85, lz], 0.018, 0.015, 4), tube([lx + 0.05, H * 0.85, lz], [lx + 0.18, H * 0.82, lz], 0.01, 0.01, 3)]), 'wood']);
+  out.push([new SphereGeometry(0.04, 6, 4).translate(lx + 0.18, H * 0.75, lz), 'fire']);
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
 /** All generators of this chunk (registry.ts). */
 export const generators: ModelGenerator<any>[] = [
   bank, windmill, waterWheel, witchHut, scholar, survivor, mercCamp, keyTent, faerieRing, tomb,
   subGate, monolith, garrison, towerLandmark, observatory, school, temple, shipwreck, shipyard,
   boat, whirlpool, altar, coverDarkness, denThieves, blackMarket, pillarFire, prison, tradingPost, sandPit, freelancersGuild, questGuard, wagon,
-  warehouse,
+  warehouse, colosseum, junkman,
 ];

@@ -189,6 +189,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T85 + T86:** pokrytí 3D modely 100,0 % na HotA mapách (z 79,1 %) i na SoD (z 99,1 %); 10 nových generátorů (rákos, masožravá rostlina, praskliny/louže, led, plot, náklad, zvířata, ruiny, bóje, sklad), pravidla po podtypech HotA; oprava zdvojeného hrdiny; čeká na schválení v galerii.
 - 2026-12-17 — **T83 (část):** frakce měst 9–11 ze savu, HotA save + HotA mapa se spojí (syntetické testy); ověření na `hm*` čeká na T82.
 - 2026-12-17 — **T90 (příprava):** tabulka ověření M6, referenční snímky vysočina / pustina / Přístav v `local/out/m6/`, export 8 192 px ověřen; zbytek čeká na uživatele.
+- 2026-12-18 — **Kolo úprav M6:** praskliny bez zubatého okraje (řez po izočáře), louže s rovnou hladinou; vlastní modely koloseum mágů, napajedlo a vetešník (HotA 144/2, 144/3, 144/7); čeká na schválení v galerii.
 
 ## Další kroky
 
@@ -202,8 +203,8 @@ Pořadí pro příští session:
      z editoru, české názvy terénů a frakcí → `local/reference/m6/`;
    - pak dokončit **T83** na skutečných savech (pozice hrdinů, sebraný objekt, vlastník dolu, terén) a lokální test nad `hm*`;
    - **schválit v galerii** (👀 v `ASSETS.md`): Terény (vysočina, pustina), bytosti HotA (výběr `creature`), Města (12 frakcí),
-     nové generátory T85/T86; kolo úprav podle screenů (praskliny u kamery mají zubatý okraj, sdílené modely pro koloseum,
-     napajedlo, junkmana… chtějí vlastní tvar);
+     nové generátory T85/T86 a z kola úprav 2026-12-18 (`landmark.colosseum`, `landmark.junkman`, `visitable.watering-place`,
+     praskliny); další sdílené modely HotA (minerální pramen, poustevník, lovec…) až podle screenů z T82;
    - FPS na střední kvalitě s viditelným oknem na referenčních pohledech M6 (odkazy v tabulce T90).
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
 3. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).

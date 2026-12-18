@@ -104,6 +104,7 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'visitable.critter': 'visitable',
   'visitable.ruin': 'visitable',
   'visitable.buoy': 'visitable',
+  'visitable.watering-place': 'visitable',
   'landmark.bank': 'landmark',
   'landmark.windmill': 'landmark',
   'landmark.water-wheel': 'landmark',
@@ -137,6 +138,8 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'landmark.freelancers-guild': 'landmark',
   'landmark.quest-guard': 'landmark',
   'landmark.warehouse': 'landmark',
+  'landmark.colosseum': 'landmark',
+  'landmark.junkman': 'landmark',
 };
 
 export function isAvailable(generator: string): boolean {
@@ -425,12 +428,12 @@ function hotaRules(): Record<string, CatalogEntry> {
     // 144, 146 visitable buildings
     '144:0': fixed('landmark.temple', 1.5), // temple of loyalty
     '144:1': fixed('landmark.altar', 1.1), // skeleton transformer
-    '144:2': fixed('landmark.temple', 1.6), // colosseum of the magi
-    '144:3': e('visitable.fountain', 'single', 0.8), // watering place
+    '144:2': fixed('landmark.colosseum', 1.6), // colosseum of the magi
+    '144:3': e('visitable.watering-place', 'single', 0.6), // watering place
     '144:4': e('visitable.fountain', 'single', 0.9), // mineral spring
     '144:5': fixed('landmark.witch-hut', 1.2), // hermit's shack
     '144:6': e('visitable.shrine', 'single', 1.3, { params: { level: 1 } }), // gazebo
-    '144:7': fixed('landmark.black-market', 1.0), // junkman
+    '144:7': fixed('landmark.junkman', 1.2), // junkman
     '144:8': fixed('landmark.tower', 1.8, kind(2)), // derrick
     '144:9': fixed('landmark.tower', 2.0, kind(1)), // warlock's lab
     '144:10': e('visitable.camp', 'single', 0.8), // prospector
