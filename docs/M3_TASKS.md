@@ -1,6 +1,6 @@
 # M3 — rozpad na tasky pro vývojáře
 
-Analýza a návrh: 2026-12-16. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m3--3d-svět-základ).
+Analýza a návrh: 2026-12-16. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m3--3d-svět-základ--2026-12-17).
 Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
 Číslování navazuje na M2 (T14–T24).
 

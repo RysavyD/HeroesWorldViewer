@@ -1,6 +1,6 @@
 # M1 — rozpad na tasky pro vývojáře
 
-Analýza a návrh: 2026-12-14. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m1--skutečná-data-z-complete-edice--nasazení).
+Analýza a návrh: 2026-12-14. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m1--skutečná-data-z-complete-edice--nasazení--2026-12-15).
 Stav tasků odškrtávej zde, souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
 
 ## Shrnutí analýzy
