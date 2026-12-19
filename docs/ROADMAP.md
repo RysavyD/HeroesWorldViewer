@@ -181,7 +181,7 @@ export 4096 px ze 3D ~3 s, úvodní JS 191 kB gzip. 3D je výchozí vzhled. Ově
 
 ---
 
-## M4 — Realistický vzhled
+## M4 — Realistický vzhled ✅ (2026-12-17)
 
 Cíl: pohled působí jako fotografie / moderní hra, ne jako schéma.
 
@@ -211,7 +211,7 @@ artefakt, export 8192 px vypadá realisticky a interaktivní pohled drží ≥ 3
 
 ---
 
-## M5 — UX, export a sdílení na mobil
+## M5 — UX, export a sdílení na mobil ✅ (2026-12-17)
 
 Rozpad na tasky T67–T78: [M5_TASKS.md](M5_TASKS.md) (2026-12-17).
 Rozhodnutí 2026-12-17 ([M5_TASKS.md](M5_TASKS.md#rozhodnutí-uživatele-2026-12-17)): nová minimapa v rohu pohledu,

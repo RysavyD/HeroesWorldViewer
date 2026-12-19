@@ -57,8 +57,7 @@ function renderMilestone(m: Milestone): string {
          )
          .join('')}</tbody></table>`
     : '';
-  const open = !m.done && st.cls !== 'todo' ? ' open' : '';
-  return `<details class="milestone ${st.cls}"${open} id="${m.id}">
+  return `<details class="milestone ${st.cls}" id="${m.id}">
     <summary>
       <span class="mid">${m.id}</span>
       <span class="mtitle">${inline(m.title)}${m.added ? ` <span class="badge new">nové ${m.added}</span>` : ''}</span>
@@ -83,4 +82,10 @@ document.getElementById('overall')!.innerHTML = `
 document.getElementById('milestones')!.innerHTML = roadmap.milestones.map(renderMilestone).join('');
 document.getElementById('footer')!.textContent =
   `Vygenerováno ${new Date(roadmap.builtAt).toLocaleString('cs-CZ')}.`;
-if (current && !location.hash) (document.getElementById(current.id) as HTMLDetailsElement).open = true;
+// Rozbalený je jen jeden milník: ten z odkazu #M5, jinak aktuální (první nedokončený).
+function openMilestone(id: string | undefined): void {
+  const el = id ? document.getElementById(id) : null;
+  if (el instanceof HTMLDetailsElement) el.open = true;
+}
+openMilestone(location.hash.slice(1) || current?.id);
+window.addEventListener('hashchange', () => openMilestone(location.hash.slice(1)));
