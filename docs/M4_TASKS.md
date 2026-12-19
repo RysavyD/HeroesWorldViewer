@@ -1,6 +1,6 @@
 # M4 — rozpad na tasky pro vývojáře
 
-Analýza a návrh: 2026-12-17. **Milník uzavřen 2026-12-17 (T66).** Zdroj cílů: [ROADMAP.md](ROADMAP.md#m4--realistický-vzhled).
+Analýza a návrh: 2026-12-17. **Milník uzavřen 2026-12-17 (T66).** Zdroj cílů: [ROADMAP.md](ROADMAP.md#m4--realistický-vzhled--2026-12-17).
 Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
 Číslování navazuje na M3 (T25–T45).
 

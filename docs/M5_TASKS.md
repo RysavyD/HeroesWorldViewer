@@ -1,6 +1,6 @@
 # M5 — rozpad na tasky pro vývojáře
 
-Analýza a návrh: 2026-12-17. **Milník uzavřen 2026-12-17 (T78).** Zdroj cílů: [ROADMAP.md](ROADMAP.md#m5--ux-export-a-sdílení-na-mobil).
+Analýza a návrh: 2026-12-17. **Milník uzavřen 2026-12-17 (T78).** Zdroj cílů: [ROADMAP.md](ROADMAP.md#m5--ux-export-a-sdílení-na-mobil--2026-12-17).
 Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
 Číslování navazuje na M4 (T46–T66).
 

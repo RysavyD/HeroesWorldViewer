@@ -1,6 +1,6 @@
 # M2 — rozpad na tasky pro vývojáře ✅ (uzavřeno 2026-12-16)
 
-Analýza a návrh: 2026-12-15. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m2--savegamy-z-complete-edice).
+Analýza a návrh: 2026-12-15. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m2--savegamy-z-complete-edice--2026-12-16).
 Stav tasků odškrtávej zde, souhrn milníku v `ROADMAP.md` a `PROGRESS.md`. Číslování navazuje na M1 (T1–T13).
 
 ## Shrnutí analýzy
