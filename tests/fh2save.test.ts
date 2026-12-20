@@ -63,7 +63,8 @@ describe('fheroes2 save (T98)', () => {
     expect(w.objects).toHaveLength(map.objects.length);
     // owners by the entrance tile: the mine on 20,12 is blue, 15,15 yellow (HoMM3 tan), the sawmill keeps the map's
     expect(w.objects.map((o) => [o.x, o.y, o.owner])).toEqual([[7, 6, 1], [21, 12, 1], [16, 15, 2], [31, 30, undefined]]);
-    expect(w.tiles).toBe(save.tiles);
+    // terrain from the save, roads and streams from the map (the save does not mark them)
+    expect(w.tiles[0].map((t) => t.terrain)).toEqual(save.tiles[0].map((t) => t.terrain));
     expect(w.heroes).toBe(save.heroes);
   });
 });
