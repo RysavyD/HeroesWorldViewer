@@ -111,8 +111,8 @@ describe.each(['SoD', 'HotA'] as const)('synthetic %s save', (game) => {
   });
 
   it('reads faction, fortification, capitol and mage guild of towns (T63)', () => {
-    expect(world.objects[1].town).toEqual({ faction: 1, fort: 1, capitol: false, mageGuild: 0 });
-    expect(world.objects[6].town).toEqual({ faction: 2, fort: 3, capitol: true, mageGuild: 3 });
+    expect(world.objects[1].town).toMatchObject({ faction: 1, fort: 1, capitol: false, mageGuild: 0 });
+    expect(world.objects[6].town).toMatchObject({ faction: 2, fort: 3, capitol: true, mageGuild: 3 });
     expect(world.objects.filter((o) => o.town)).toHaveLength(2);
   });
 

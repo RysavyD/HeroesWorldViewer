@@ -44,12 +44,13 @@ const USAGE = `usage:
   npm run inspect -- stats <složka|soubor> [--hota|--sod|--h2] [--md out.md] [--json out.json]
   npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--hota|--sod|--h2] [--json out.json]
   npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24] [--hota|--sod|--h2] [--json out.json]
+  npm run inspect -- towns <mapa|save|složka> [--hota|--sod] [--quiet] [--json out.json]
   npm run inspect -- save map <save>
   npm run inspect -- save diff <save-a> <save-b> [--max 200]
   npm run inspect -- save find <save> --hex "0c 00 41" | --u16 72 | --str AVCtowx0
   npm run inspect -- save strings <save> [--min 4] [--grep re]`;
 
-const SUBCOMMANDS = ['objects', 'templates', 'tiles', 'stats', 'coverage', 'snapshot'] as const;
+const SUBCOMMANDS = ['objects', 'templates', 'tiles', 'stats', 'coverage', 'snapshot', 'towns'] as const;
 type Sub = (typeof SUBCOMMANDS)[number] | 'batch';
 
 function die(msg: string): never {
@@ -122,7 +123,7 @@ const bool = new Set<string>();
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (!a.startsWith('--')) die(`neznámý argument ${a}\n${USAGE}`);
-  if (a === '--strict' || a === '--hota' || a === '--sod' || a === '--h2') bool.add(a.slice(2));
+  if (a === '--strict' || a === '--hota' || a === '--sod' || a === '--h2' || a === '--quiet') bool.add(a.slice(2));
   else if (i + 1 < args.length) flags.set(a.slice(2), args[++i]);
   else die(`${a} potřebuje hodnotu`);
 }
@@ -335,5 +336,47 @@ async function snapshot(): Promise<number> {
   return 0;
 }
 
-const run = { batch, objects, templates, tiles, stats, coverage, snapshot }[sub];
+/**
+ * Towns with faction and buildings (M8, T108): per town the source (custom / defaults / save) and the building names;
+ * summary: how many towns, how many with custom buildings, ids unknown for their faction.
+ */
+async function towns(): Promise<number> {
+  const { factionBuildings } = await import('../src/model/townbuildings.ts');
+  const rows: { file: string; x: number; y: number; z: number; faction?: number; source: string; buildings: number[]; unknown: number[] }[] = [];
+  let failed = 0;
+  for (const f of listFiles(target!)) {
+    const { report, world } = await load(f);
+    if (!gameFilter(report)) continue;
+    if (!world) {
+      console.log(formatReport(report));
+      if (report.status === 'FAIL') failed++;
+      continue;
+    }
+    const save = /\.(gm\d|cgm|tgm)$/i.test(f);
+    for (const o of world.objects) {
+      const t = o.town;
+      if (!t || t.h2Race !== undefined) continue;
+      const b = t.buildings ?? [];
+      const fb = t.faction !== undefined ? factionBuildings(t.faction) : undefined;
+      const unknown = fb ? b.filter((id) => !fb.buildings.some((d) => d.id === id)) : [];
+      const source = save ? 'save' : t.customBuildings ? 'vlastní' : 'výchozí';
+      rows.push({ file: f, x: o.x, y: o.y, z: o.z, faction: t.faction, source, buildings: b, unknown });
+      if (!bool.has('quiet')) {
+        const names = b.map((id) => fb?.buildings.find((d) => d.id === id)?.name ?? `#${id}`);
+        console.log(`[${o.x},${o.y},${o.z}] ${fb?.name ?? 'náhodné'} (${source}): ${names.join(', ')}${unknown.length ? `  NEZNÁMÉ ${unknown.join(',')}` : ''}  ${f}`);
+      }
+    }
+  }
+  const custom = rows.filter((r) => r.source === 'vlastní').length;
+  const unk = rows.filter((r) => r.unknown.length);
+  console.log(`měst ${rows.length}: vlastní budovy ${custom}, výchozí ${rows.filter((r) => r.source === 'výchozí').length}, ze savu ${rows.filter((r) => r.source === 'save').length}; neznámé id u ${unk.length} měst${failed ? `; FAIL ${failed}` : ''}`);
+  const byId = new Map<string, number>();
+  for (const r of unk) for (const id of r.unknown) byId.set(`${r.faction}:${id}`, (byId.get(`${r.faction}:${id}`) ?? 0) + 1);
+  for (const [k, n] of [...byId].sort((a, b) => b[1] - a[1]).slice(0, 20)) console.log(`  frakce:id ${k} — ${n}×`);
+  const json = flags.get('json');
+  if (json) writeOut(json, JSON.stringify(rows, null, 2));
+  return failed ? 1 : 0;
+}
+
+const run = { batch, objects, templates, tiles, stats, coverage, snapshot, towns }[sub];
 process.exitCode = await run();

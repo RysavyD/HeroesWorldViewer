@@ -94,6 +94,13 @@ export interface TownInfo {
   mageGuild: number;
   /** HoMM2 town: race 0..5 (knight, barbarian, sorceress, warlock, wizard, necromancer); `faction` is the HoMM3 look. */
   h2Race?: number;
+  /**
+   * Built buildings in the game's order (VCMI `BuildingID`, `townbuildings.ts`), lower levels included (M8, T107).
+   * From a save, or from a map (custom buildings or the fixed defaults, T108). Undefined = unknown (HoMM2, old snapshot).
+   */
+  buildings?: number[];
+  /** Map town with custom buildings set in the editor (T108); false/undefined = defaults or a save. */
+  customBuildings?: boolean;
 }
 
 /**
@@ -105,7 +112,9 @@ export function townFromBuildings(built: bigint, faction: number | undefined): T
   let mageGuild = 0;
   for (let l = 0; l < 5; l++) if (has(l)) mageGuild = l + 1;
   const fort: FortLevel = has(9) ? 3 : has(8) ? 2 : has(7) ? 1 : 0;
-  return { faction, fort, capitol: has(13), mageGuild };
+  const buildings: number[] = [];
+  for (let b = 0; b < 64; b++) if (has(b)) buildings.push(b);
+  return { faction, fort, capitol: has(13), mageGuild, buildings };
 }
 
 export interface Hero {

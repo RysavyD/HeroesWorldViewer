@@ -1,4 +1,5 @@
 import { BinReader } from './binreader.ts';
+import { FACTION_BUILDINGS, defaultBuildings } from '../model/townbuildings.ts';
 import { townFromBuildings, type Hero, type MapObject, type ObjectTemplate, type PlayerInfo, type TownInfo, type Tile, type World } from '../model/world.ts';
 import { OBJ } from '../model/h3objects.ts';
 
@@ -21,13 +22,46 @@ export interface H3mParseOptions {
 
 /** Error from strict parsing, with enough context to find the problem in the file. */
 /**
- * Map building bits (h3m order, VCMI `buildings5.json` / homm3tools) → the game's building order (`townFromBuildings`).
- * Only what the town model needs: halls, forts, mage guilds. Higher levels imply the lower ones.
+ * Map building bits (h3m order, VCMI `gameConfig.json` → `mapFormat.restorationOfErathia.buildingsCommon`) → the game's
+ * building order (`townbuildings.ts`). Hordes (bits 24, 27, 30, 33, 36 = horde of dwelling level 1–5) and specials
+ * (bits 10, 18–21) depend on the faction (`H3M_SPECIALS`, `FACTION_BUILDINGS[].hordes`).
  */
-const H3M_BUILDING: Record<number, number> = { 0: 11, 1: 12, 2: 13, 3: 7, 4: 8, 5: 9, 6: 5, 11: 0, 12: 1, 13: 2, 14: 3, 15: 4, 16: 6 };
-export function h3mBuildings(bits: bigint): bigint {
+const H3M_BUILDING: Record<number, number> = {
+  0: 11, 1: 12, 2: 13, 3: 7, 4: 8, 5: 9, 6: 5, 7: 16, 8: 14, 9: 15, 11: 0, 12: 1, 13: 2, 14: 3, 15: 4, 16: 6, 17: 26,
+  22: 30, 23: 37, 25: 31, 26: 38, 28: 32, 29: 39, 31: 33, 32: 40, 34: 34, 35: 41, 37: 35, 38: 42, 39: 36, 40: 43,
+};
+const H3M_HORDE_BITS = [24, 27, 30, 33, 36];
+/** Per faction: h3m bit → building id (VCMI `mapFormat.*.buildings`; HotA 9–11 a hypothesis until T109). */
+const H3M_SPECIALS: Record<number, number>[] = [
+  { 18: 17, 20: 21, 19: 22 },
+  { 18: 17, 19: 21, 20: 22 },
+  { 10: 17, 20: 21, 18: 22, 19: 23 },
+  { 18: 21, 19: 22, 20: 23 },
+  { 18: 17, 19: 21, 20: 22 },
+  { 10: 17, 18: 21, 19: 22, 20: 23 },
+  { 18: 17, 19: 21, 20: 22, 21: 23 },
+  { 20: 17, 19: 21, 18: 22 },
+  { 10: 17, 18: 21 },
+  { 18: 17, 19: 21 },
+  { 10: 17, 18: 21, 19: 22 },
+  { 18: 17, 19: 21, 20: 22 },
+];
+export function h3mBuildings(bits: bigint, faction?: number): bigint {
+  const has = (b: number) => ((bits >> BigInt(b)) & 1n) === 1n;
   let out = 1n << 10n; // village hall is always there
-  for (const [h3m, game] of Object.entries(H3M_BUILDING)) if ((bits >> BigInt(h3m)) & 1n) out |= 1n << BigInt(game);
+  const set = (id: number) => (out |= 1n << BigInt(id));
+  for (const [h3m, game] of Object.entries(H3M_BUILDING)) if (has(+h3m)) set(game);
+  const fb = faction !== undefined ? FACTION_BUILDINGS[faction] : undefined;
+  if (faction !== undefined) for (const [h3m, game] of Object.entries(H3M_SPECIALS[faction] ?? {})) if (has(+h3m)) set(game);
+  H3M_HORDE_BITS.forEach((bit, i) => {
+    if (!has(bit)) return;
+    const level = i + 1;
+    const horde = fb?.buildings.find((b) => b.boosts === level && b.level === 1);
+    if (!horde && fb) return;
+    const id = horde?.id ?? 18;
+    set(id);
+    if (has([23, 26, 29, 32, 35][i])) set(id + 1); // upgraded dwelling → the horde shows upgraded
+  });
   return out;
 }
 
@@ -693,9 +727,10 @@ class H3mParser {
       let built = 0n;
       for (let i = 0; i < 6; i++) built |= BigInt(r.u8()) << BigInt(i * 8);
       r.skip(6);
-      this.bodyTown = townFromBuildings(h3mBuildings(built), faction);
+      this.bodyTown = { ...townFromBuildings(h3mBuildings(built, faction), faction), customBuildings: true };
     } else {
-      this.bodyTown = { faction, fort: r.bool() ? 1 : 0, capitol: false, mageGuild: 0 };
+      const fort = r.bool();
+      this.bodyTown = { faction, fort: fort ? 1 : 0, capitol: false, mageGuild: 0, buildings: defaultBuildings(fort) };
     }
     if (this.isAB) r.skip(9);
     r.skip(9);

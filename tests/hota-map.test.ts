@@ -119,7 +119,7 @@ describe('HotA maps (T80)', () => {
     expect(world.tiles[1][0].terrain).toBe(Terrain.Subterranean);
     const town = world.objects[0];
     expect(town.owner).toBe(2);
-    expect(town.town).toEqual({ faction: 9, fort: 2, capitol: false, mageGuild: 2 });
+    expect(town.town).toMatchObject({ faction: 9, fort: 2, capitol: false, mageGuild: 2 });
     expect(world.heroes).toEqual([{ name: 'Corkes', x: 2, y: 4, z: 0, owner: 1, heroType: 156 }]);
     expect(world.objects.at(-1)?.owner).toBe(4);
   });

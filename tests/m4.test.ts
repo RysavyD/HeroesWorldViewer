@@ -472,18 +472,18 @@ describe('towns by faction (T63)', () => {
       { strict: true },
     );
     expect(map.objects.map((o) => o.town)).toEqual([
-      { faction: 0, fort: 3, capitol: true, mageGuild: 3 },
-      { faction: 4, fort: 1, capitol: false, mageGuild: 0 },
-      { faction: undefined, fort: 0, capitol: false, mageGuild: 0 },
-      { faction: 5, fort: 2, capitol: false, mageGuild: 5 },
+      { faction: 0, fort: 3, capitol: true, mageGuild: 3, buildings: [0, 1, 2, 7, 8, 9, 10, 11, 12, 13], customBuildings: true },
+      { faction: 4, fort: 1, capitol: false, mageGuild: 0, buildings: [5, 7, 10, 30] },
+      { faction: undefined, fort: 0, capitol: false, mageGuild: 0, buildings: [5, 10, 30] },
+      { faction: 5, fort: 2, capitol: false, mageGuild: 5, buildings: [4, 7, 8, 10], customBuildings: true },
     ]);
     expect(map.objects.map((o) => o.owner)).toEqual([0, 255, 255, 1]);
   });
 
   it('map building bits map to the game order (halls, forts, mage guilds)', () => {
     const game = h3mBuildings((1n << 2n) | (1n << 5n) | (1n << 13n));
-    expect(townFromBuildings(game, 3)).toEqual({ faction: 3, fort: 3, capitol: true, mageGuild: 3 });
-    expect(townFromBuildings(h3mBuildings(0n), 1)).toEqual({ faction: 1, fort: 0, capitol: false, mageGuild: 0 });
+    expect(townFromBuildings(game, 3)).toMatchObject({ faction: 3, fort: 3, capitol: true, mageGuild: 3 });
+    expect(townFromBuildings(h3mBuildings(0n), 1)).toMatchObject({ faction: 1, fort: 0, capitol: false, mageGuild: 0 });
   });
 
   it('the catalog passes the town data to the generator (random town without data: a fort)', () => {
