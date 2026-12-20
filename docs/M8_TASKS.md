@@ -88,6 +88,18 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 Pořadí: T107 → T108 a T110 souběžně (T109 dělá uživatel kdykoli) → T111, T112, T113 → T114 (Bašta) → další frakce
 v pořadí tabulky (SoD, Soutok, HotA) → T126.
 
+**Stav (2026-12-20):** ✅ T107, T108, T110, T111, T112, T113 (commity na větvi M8). 🧪 T114 Bašta — všechny budovy
+mají model (`src/render/interior/factions/rampart.ts`, sdílené díly `kit.ts`), čeká na schválení v galerii
+(`/gallery.html?mode=interior&faction=1`). T109 čeká na uživatele.
+
+Zjištění při realizaci:
+- Bity budov `.h3m` (včetně speciálních po frakcích a hord) podle VCMI `config/gameConfig.json`
+  (`mapFormat.restorationOfErathia.buildingsCommon` + `buildings` frakcí); `inspect towns local/maps`: 2 548 měst,
+  0 neznámých id. V savech se objevují id 23 a 27–29 (zatím ignorovány, viz `townbuildings.ts`).
+- Rozložení slotů: vnitřní kruh (r 13) radnice, cech, krčma, tržiště, sklad, kovárna, speciální 1–3; vnější kruh
+  (r 21) obydlí 1–7 a hordy prokládané mezi mezery vnitřního; speciální 4 a loděnice sdílí slot (žádná frakce nemá obojí),
+  loď za ním u hradeb. Modely se vejdou do slotu `fitToSlot` (jednotné měřítko, max 1,8×).
+
 ## T107 — Model budov
 
 - `TownInfo.buildings?: number[]` — postavené budovy v pořadí VCMI `BuildingID` (0–4 cech 1–5, 5 krčma, 6 loděnice,

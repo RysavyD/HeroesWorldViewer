@@ -16,12 +16,19 @@ describe('interior layout (T110)', () => {
       expect(Math.abs(((a.angle + 360) % 360) - 180)).toBeGreaterThan(20); // the gate at 180°
       for (let j = i + 1; j < SLOTS.length; j++) {
         const b = SLOTS[j];
+        // special 4 / shipyard / ship share the place (no faction has both)
+        const shared = ['special4', 'shipyard', 'ship'];
+        if (shared.includes(a.key) && shared.includes(b.key)) continue;
         const pb = polar(b.angle, b.dist);
         const gap = Math.hypot(pa.x - pb.x, pa.z - pb.z);
         expect(gap, `${a.key} × ${b.key}`).toBeGreaterThan((Math.max(a.w, a.d) + Math.max(b.w, b.d)) / 2 - 0.5);
       }
       expect(a.dist + a.d / 2).toBeLessThan(RING.walls - 1);
     }
+  });
+
+  it('no faction has both a special 4 and a shipyard', () => {
+    for (const f of FACTION_BUILDINGS) expect(f.shipyard && f.buildings.some((b) => b.slot === 'special4'), f.name).toBe(false);
   });
 
   it('faces the centre', () => {

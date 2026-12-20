@@ -61,8 +61,7 @@ import { AFTERNOON, withTime } from '../render/scene/look.ts';
 import { INTERIOR_EYE, INTERIOR_RADIUS, slotOf } from '../render/interior/layout.ts';
 import { environOf } from '../render/interior/environ.ts';
 import { loadFactionModels } from '../render/interior/models.ts';
-import { placeholderModel } from '../render/interior/common.ts';
-import { fitToFootprint } from '../render/models/geom.ts';
+import { fitToSlot, placeholderModel } from '../render/interior/common.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
 type Mode = 'grid' | 'detail' | 'materials' | 'terrains' | 'towns' | 'interior';
@@ -818,7 +817,6 @@ async function showInterior(): Promise<void> {
   if (iv.view === 'square') {
     if (!pano) {
       pano = new PanoramaView($('interiorView'));
-      Object.assign(window, { gallery: { ...(window as unknown as { gallery: object }).gallery, pano } });
     }
     pano.look = withTime(lookFromParams(q), iv.time);
     const tile: Tile = { terrain: 2, terrainFrame: 0, river: 0, riverFrame: 0, road: 0, roadFrame: 0, mirror: 0 };
@@ -834,7 +832,7 @@ async function showInterior(): Promise<void> {
   const models = await loadFactionModels(iv.faction);
   if (token !== ivToken) return;
   const model = models[def.id];
-  const parts = bakeModelOcclusion(fitToFootprint((model ?? placeholderModel)(createRng(mixSeed(iv.faction, def.id)), { def, slot, env: environOf(iv.faction), detail: 'high', built: new Set(iv.buildings) }), slot.w, slot.d, slot.h));
+  const parts = bakeModelOcclusion(fitToSlot((model ?? placeholderModel)(createRng(mixSeed(iv.faction, def.id)), { def, slot, env: environOf(iv.faction), detail: 'high', built: new Set(iv.buildings) }), slot));
   const g = modelGroup(parts);
   content.add(g);
   content.add(groundPlate(Math.ceil(slot.w) + 2, Math.ceil(slot.d) + 2, environOf(iv.faction).terrain));
@@ -878,7 +876,7 @@ async function start(): Promise<void> {
     mode = q.get('mode') as Mode;
     render();
   } else render();
-  Object.assign(window, { gallery: { renderer, scene, camera, controls, generators, materials } });
+  Object.assign(window, { gallery: { renderer, scene, camera, controls, generators, materials, get pano() { return pano; }, interior: iv } });
 }
 
 void start();

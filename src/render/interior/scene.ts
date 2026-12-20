@@ -8,13 +8,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { InteriorSpec } from '../../model/interior.ts';
 import { buildingDef, slotBuildings } from '../../model/townbuildings.ts';
 import { bakeModelOcclusion } from '../models/ao.ts';
-import { fitToFootprint } from '../models/geom.ts';
 import { MaterialLibrary } from '../models/materials.ts';
 import { loadGenerators } from '../models/registry.ts';
 import { createRng, mixSeed, type Rng } from '../models/rng.ts';
 import type { MaterialKey, ModelCategory, ModelParts } from '../models/types.ts';
 import { Disposer, type BuiltLayer, type LayerContext } from '../scene/layer.ts';
-import { fountainParts, groundParts, placeholderModel, wallParts } from './common.ts';
+import { fitToSlot, fountainParts, groundParts, placeholderModel, wallParts } from './common.ts';
 import { environOf, sceneryCategories, type Environ } from './environ.ts';
 import { RING, SLOTS, facingCentre, polar, wallSpec } from './layout.ts';
 import { loadFactionModels, type BuildingContext } from './models.ts';
@@ -28,7 +27,9 @@ function collect(into: Collected, model: ModelParts, matrix: THREE.Matrix4 | und
   for (const p of model.parts) {
     let g = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry;
     if (g !== p.geometry) p.geometry.dispose();
-    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'occlusion') g.deleteAttribute(name);
+    // leaf cards keep their uv (alpha texture); the triplanar materials need none
+    const keep = p.material.startsWith('leaf-card') ? ['position', 'normal', 'occlusion', 'uv'] : ['position', 'normal', 'occlusion'];
+    for (const name of Object.keys(g.attributes)) if (!keep.includes(name)) g.deleteAttribute(name);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     if (matrix) g = g.applyMatrix4(matrix);
     const t = p.material === 'placeholder' ? tint : undefined;
@@ -153,7 +154,7 @@ export async function buildInterior(ctx: LayerContext, spec: InteriorSpec): Prom
     const bctx: BuildingContext = { def, slot, env, detail: 'high', built };
     const model = models[def.id];
     const parts = (model ?? placeholderModel)(createRng(mixSeed(spec.faction, def.id)), bctx);
-    fitToFootprint(parts, slot.w, slot.d, slot.h);
+    fitToSlot(parts, slot);
     const p = polar(slot.angle, slot.dist);
     const matrix = new THREE.Matrix4().makeRotationY(facingCentre(slot.angle)).setPosition(p.x, 0, p.z);
     collect(solid, parts, matrix, env.tint);

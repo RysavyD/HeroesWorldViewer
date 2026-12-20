@@ -132,5 +132,31 @@ export const placeholderModel: BuildingModel = (_rng: Rng, ctx) => {
   ]);
 };
 
+/**
+ * Fits a building into its slot by one uniform scale (proportions kept): as large as the slot allows in every
+ * direction, at most `MAX_GROW` times its own size — so a small model fills its slot instead of looking lost in it.
+ */
+export const MAX_GROW = 1.8;
+export function fitToSlot(model: ModelParts, slot: { w: number; d: number; h: number }): ModelParts {
+  let ext = 0, extZ = 0, top = 0;
+  for (const { geometry } of model.parts) {
+    const p = geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      ext = Math.max(ext, Math.abs(p.getX(i)));
+      extZ = Math.max(extZ, Math.abs(p.getZ(i)));
+      top = Math.max(top, p.getY(i));
+    }
+  }
+  const s = Math.min(MAX_GROW, ext > 0 ? slot.w / 2 / ext : MAX_GROW, extZ > 0 ? slot.d / 2 / extZ : MAX_GROW, top > 0 ? slot.h / top : MAX_GROW);
+  for (const { geometry } of model.parts) {
+    geometry.scale(s, s, s);
+    const p = geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setY(i, 0);
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  }
+  return model;
+}
+
 /** Torus helper re-exported for faction models (wells, rings). */
 export const ring = (r: number, t: number, seg = 24) => new TorusGeometry(r, t, 8, seg).rotateX(Math.PI / 2);

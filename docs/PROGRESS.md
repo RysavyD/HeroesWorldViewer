@@ -210,6 +210,9 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **T103 připraveno:** tabulka ověření M7 v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7) čeká na potvrzení uživatele (FPS ⌀ 141,7 / 1% low 68,2 a datum původních savů ověřil uživatel).
 - 2026-12-20 — **T99:** vlastní modely objektů jen HoMM2 (altán, hřbitov, chýše šamana, menhiry, sfinga, Xanadu, věštírna, ďáblova jeskyně, 7 objektů Price of Loyalty rozlišených podle spritu), schváleno jako symbolické. **T100:** města, bytosti a hrdinové převzaté z HoMM3 (varianta A); manifest GLB má klíče `h2.*` pro budoucí modely z 3D programu.
 - 2026-12-20 — **M7 uzavřen** (HoMM2); T104 `.fh2m` přesunut do nového M9 — Nice-to-have.
+- 2026-12-20 — **M8 (větev `claude/project-thread-9yrwma`):** T107/T108 budovy měst ze savu i mapy (`townbuildings.ts`,
+  `inspect towns`), T110 scéna interiéru (`src/render/interior/`), T112 tlačítko Do města / Ven a `?inside=1`, T113 odkaz
+  `#t1=`, T111 galerie režim Interiér; T114 modely Bašty hotové, čekají na schválení uživatele.
 
 ## Další kroky
 
@@ -218,8 +221,8 @@ tabulka ověření v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7)); T104 (`.fh
 
 Pořadí pro příští session:
 
-1. **M8 — pohled uvnitř hradu**: analýza a rozpad na tasky T107–T126 v [M8_TASKS.md](M8_TASKS.md) (2026-12-20, rozhodnutí
-   uživatele tamtéž). Začít T107 (model budov) → T108 a T110; uživatel dodá savy s městy (T109); modely od Bašty (T114). Finální modely HoMM2 z 3D programu, až budou, napojit klíči
+1. **M8 — pohled uvnitř hradu** ([M8_TASKS.md](M8_TASKS.md), stav tamtéž): po schválení Bašty (T114) další vlny
+   modelů T115–T125 podle vzoru `rampart.ts`; uživatel dodá savy s městy (T109). Větev zatím není v `main`. Finální modely HoMM2 z 3D programu, až budou, napojit klíči
    `h2.*` v manifestu GLB (`ASSETS.md`).
    Grafika HoMM2 pro dev server: zkopírovat `HEROES2.AGG` a `HEROES2X.AGG` do `local/h2data/`.
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.

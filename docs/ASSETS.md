@@ -114,6 +114,34 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `landmark.magi-eye` | landmark | HoMM2 308:7 | `landmarks.ts` | ✅ 2026-12-20 (symbolicky; finální model z 3D programu později) | kruh kamenů s fialovým zářícím okem (T99, `X_LOC3.ICN` 50); chýše mágů 308:6 = `landmark.witch-doctor` `kind` 1 (na kořenech), aréna 308:2 = `landmark.colosseum` |
 | `visitable.watering-place` | visitable | HotA 144/3 | `visitables.ts` | ✅ 2026-12-20 | blátivé jezírko s rákosím, dlouhé dřevěné koryto s vodou na kozách a vědro (T90) |
 
+## Interiéry
+
+Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `interior.<frakce>.<id budovy>` — id podle
+`src/model/townbuildings.ts`; galerie `/gallery.html?mode=interior&faction=N` ukazuje stav u každé budovy.
+
+| Budova | Frakce | Název | Soubor | Stav | Poznámka |
+|---|---|---|---|---|---|
+| `interior.1.0` | Bašta | mage guild 1 | `rampart.ts` | 👀 2026-12-20 | pagoda s 1–5 patry podle stupně (0–4) |
+| `interior.1.5` | Bašta | tavern | `rampart.ts` | 👀 2026-12-20 | dům na kůlech s verandou, sudy, komín |
+| `interior.1.7` | Bašta | fort | `rampart.ts` | 👀 2026-12-20 | hradby a věže podle opevnění (7–9), brána na jihu |
+| `interior.1.10` | Bašta | village hall | `rampart.ts` | 👀 2026-12-20 | síň 1–4 podle stupně (10–13): víc křídel, vyšší střecha, zlaté hroty |
+| `interior.1.14` | Bašta | marketplace | `rampart.ts` | 👀 2026-12-20 | dvojice tržních stánků s plachtami, bedny |
+| `interior.1.15` | Bašta | resource silo | `rampart.ts` | 👀 2026-12-20 | sýpka na kůlech + krystaly |
+| `interior.1.16` | Bašta | blacksmith | `rampart.ts` | 👀 2026-12-20 | kovárna na kůlech, kovadlina |
+| `interior.1.17` | Bašta | mystic pond | `rampart.ts` | 👀 2026-12-20 | jezírko se skalkou, vodopádem a stromem |
+| `interior.1.18` | Bašta | miners guild | `rampart.ts` | 👀 2026-12-20 | vchod do štoly v kopci (19 = vylepšený) |
+| `interior.1.21` | Bašta | fountain of fortune | `rampart.ts` | 👀 2026-12-20 | kašna s kamenem a vodou |
+| `interior.1.22` | Bašta | treasury | `rampart.ts` | 👀 2026-12-20 | pokladnice se zlatou kupolí |
+| `interior.1.24` | Bašta | dendroid saplings | `rampart.ts` | 👀 2026-12-20 | sad mladých stromků s plotem (25 = vylepšený) |
+| `interior.1.26` | Bašta | grail | `rampart.ts` | 👀 2026-12-20 | Strážný duch: totem se zlatými křídly |
+| `interior.1.30` | Bašta | centaur stables | `rampart.ts` | 👀 2026-12-20 | stáj s ohradou (37 = vylepšená) |
+| `interior.1.31` | Bašta | dwarf cottage | `rampart.ts` | 👀 2026-12-20 | nízká chalupa v kopci (38) |
+| `interior.1.32` | Bašta | homestead | `rampart.ts` | 👀 2026-12-20 | dům na kůlech u stromů (39) |
+| `interior.1.33` | Bašta | enchanted spring | `rampart.ts` | 👀 2026-12-20 | skála s vodopádem a jezírkem (40) |
+| `interior.1.34` | Bašta | dendroid arches | `rampart.ts` | 👀 2026-12-20 | oblouk ze dvou stromů (41) |
+| `interior.1.35` | Bašta | unicorn glade | `rampart.ts` | 👀 2026-12-20 | altán na mýtině (42 zlatá střecha) |
+| `interior.1.36` | Bašta | dragon cliffs | `rampart.ts` | 👀 2026-12-20 | rudé skalní věže s plošinami (43) |
+
 ## Materiály
 
 Klíč `MaterialKey` → sdílený `MeshStandardMaterial` s procedurální tileable texturou (`textures.ts`, 256 px, generuje se líně)
