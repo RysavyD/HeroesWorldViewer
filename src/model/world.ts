@@ -127,7 +127,9 @@ export interface GameDate {
 }
 
 export interface World {
-  source: 'h3m' | 'h3save' | 'demo' | 'snapshot';
+  source: 'h3m' | 'h3save' | 'mp2' | 'demo' | 'snapshot';
+  /** Game the data comes from (M7); missing = HoMM3. */
+  game?: 'h3' | 'h2';
   name: string;
   size: number;
   levels: number;

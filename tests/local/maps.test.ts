@@ -60,3 +60,18 @@ describe.skipIf(!maps.length)(`real maps in ${ROOT}`, () => {
     for (const f of [9, 10, 11]) expect(hotaFactions.has(f), `faction ${f}`).toBe(true);
   });
 });
+
+/** T93: the original HoMM2 maps in `local/maps/h2` (copied from the game, `.mp2` / `.mx2`). */
+const h2Maps = existsSync(join(ROOT, 'h2')) ? readdirSync(join(ROOT, 'h2')).filter((n) => /\.m[px]2$/i.test(n)) : [];
+describe.skipIf(!h2Maps.length)('real HoMM2 maps (T93)', () => {
+  it.each(h2Maps)('%s', async (name) => {
+    const { readMp2, parseMp2 } = await import('../../src/formats/mp2.ts');
+    const data = new Uint8Array(readFileSync(join(ROOT, 'h2', name)));
+    const m = readMp2(data); // throws unless the data ends exactly at the trailer
+    expect(m.tiles.every((t) => t.terrainImage < 432)).toBe(true);
+    for (const h of m.heroes) if (!h.jail) expect(m.kingdoms[h.color]).toBe(true);
+    const w = parseMp2(data);
+    expect(w.levels).toBe(1);
+    expect(w.objects.every((o) => o.x < w.size + 3 && o.y < w.size)).toBe(true);
+  });
+});

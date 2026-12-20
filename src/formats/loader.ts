@@ -2,6 +2,7 @@ import { maybeGunzip } from './decompress.ts';
 import { LoadError } from './errors.ts';
 import { H3M_VERSION, isH3mVersion, MAX_HOTA_REVISION, parseH3m } from './h3m.ts';
 import { looksLikeSave, parseH3Save } from './h3save.ts';
+import { looksLikeMp2, parseMp2 } from './mp2.ts';
 import type { World } from '../model/world.ts';
 
 /** Loads a .h3m map or a HoMM3 savegame (any extension) and returns the world; failures are `LoadError` (T75). */
@@ -20,7 +21,9 @@ export async function loadWorldFile(fileName: string, raw: Uint8Array): Promise<
 
   let world: World;
   try {
-    if (looksLikeSave(data)) {
+    if (looksLikeMp2(data)) {
+      world = parseMp2(data);
+    } else if (looksLikeSave(data)) {
       world = saveWorld(parseH3Save(data), fileName);
     } else if (version === H3M_VERSION.HotA) {
       // HotA maps up to MAX_HOTA_REVISION (T79); a newer revision gets its own advice (T89)

@@ -897,7 +897,7 @@ worldInput.addEventListener('change', async () => {
   try {
     const w = await loadWorldFile(f.name, await readFile(f));
     forgetUrlWorld();
-    if (w.source === 'h3m') {
+    if (w.source === 'h3m' || w.source === 'mp2') {
       mapWorld = w;
       saveWorld = undefined;
     } else {
@@ -1249,7 +1249,7 @@ async function openFromUrl(): Promise<void> {
     if (map) mapWorld = await load(map);
     if (open && open !== 'demo') {
       const w = await load(open);
-      if (w.source === 'h3m') mapWorld = w;
+      if (w.source === 'h3m' || w.source === 'mp2') mapWorld = w;
       else saveWorld = w;
     }
     if ((open && open !== 'demo') || map) rebuildWorld();

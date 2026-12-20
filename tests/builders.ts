@@ -803,3 +803,75 @@ export function goldenWorld(): { world: World; camera: SnapshotCamera } {
   w.heroes.push({ name: 'X', x: 5, y: 6, z: 0, owner: 0, heroClass: 1 });
   return { world: w, camera: { x: 5, y: 6, z: 0, yaw: 90, pitch: -5, eyeHeight: 1.1, radius: 8, fov: 75 } };
 }
+
+// ---------------------------------------------------------------- HoMM2 maps (T93)
+
+export interface TestMp2 {
+  size: number;
+  name?: string;
+  /** Terrain sprite index per tile (default grass 30). */
+  terrain?: (x: number, y: number) => number;
+  kingdoms?: number[];
+  towns?: { x: number; y: number; race: number; castle?: boolean; owner?: number; name?: string; mageGuild?: number }[];
+  captures?: { x: number; y: number; type: number }[];
+  /** Heroes on the map: color and race give the hero sprite (frame = color × 7 + race). */
+  heroes?: { x: number; y: number; color: number; race: number; name?: string; army?: [number, number][] }[];
+  /** Rumors: info blocks that belong to no tile. */
+  rumors?: string[];
+  addons?: number;
+}
+
+/** Synthetic HoMM2 map in the layout verified on the original 97 maps (docs/H2_NOTES.md). */
+export function buildMp2(m: TestMp2): Uint8Array {
+  const w = new BinWriter();
+  w.u8(0x5c).zeros(3).u16(1).u8(m.size).u8(m.size);
+  const k = new Array(6).fill(0);
+  for (const c of m.kingdoms ?? [0]) k[c] = 1;
+  w.bytes(k).bytes(k).bytes(k.map((v) => (v ? 1 : 0)));
+  w.zeros(58 - w.pos).fixedStr(m.name ?? 'Test', 16);
+  w.zeros(118 - w.pos).fixedStr('Popis mapy', 200);
+  w.zeros(420 - w.pos).u32(m.size).u32(m.size);
+
+  // info blocks: towns and heroes in tile order of their metadata (1-based), then rumors
+  const blocks: Uint8Array[] = [];
+  const tileMeta = new Map<number, { type: number; icn?: number; image?: number; meta: number }>();
+  for (const t of m.towns ?? []) {
+    const b = new BinWriter().u8(t.owner ?? 0xff).zeros(5).u8(t.mageGuild ?? 0).zeros(17);
+    b.u8(t.name ? 1 : 0).fixedStr(t.name ?? '', 13).u8(t.race).u8(t.castle ? 1 : 0).zeros(30);
+    blocks.push(b.build());
+    tileMeta.set(t.y * m.size + t.x, { type: 163, meta: blocks.length });
+  }
+  for (const h of m.heroes ?? []) {
+    const b = new BinWriter().u8(0).u8(h.army ? 1 : 0);
+    const army = h.army ?? [];
+    for (let s = 0; s < 5; s++) b.u8(army[s]?.[0] ?? 0);
+    for (let s = 0; s < 5; s++) b.u16(army[s]?.[1] ?? 0);
+    b.zeros(45 - 17).u8(h.name ? 1 : 0).fixedStr(h.name ?? '', 13).zeros(76 - 59);
+    blocks.push(b.build());
+    tileMeta.set(h.y * m.size + h.x, { type: 183, icn: 21, image: h.color * 7 + h.race, meta: blocks.length });
+  }
+  for (const text of m.rumors ?? []) blocks.push(new BinWriter().u8(0).zeros(7).fixedStr(text, text.length + 1).build());
+
+  for (let y = 0; y < m.size; y++) {
+    for (let x = 0; x < m.size; x++) {
+      const o = tileMeta.get(y * m.size + x);
+      const q = (o?.meta ?? 0) << 3;
+      w.u16(m.terrain?.(x, y) ?? 30).u8((o?.icn ?? 0) << 2).u8(o?.image ?? 0xff).u8(q & 0xff).u8(q >> 8).u8(0).u8(0xff);
+      w.u8(0).u8(o?.type ?? 0).u16(0).u32(0).u32(0);
+    }
+  }
+  const nAddons = m.addons ?? 0;
+  w.u32(nAddons);
+  for (let i = 0; i < nAddons; i++) w.u16(0).u8(0).u8(0xff).u8(0).u8(0).u8(0xff).u32(0).u32(0);
+  const table = (rows: { x: number; y: number; type: number }[], n: number) => {
+    for (let i = 0; i < n; i++) rows[i] ? w.u8(rows[i].x).u8(rows[i].y).u8(rows[i].type) : w.u8(0xff).u8(0xff).u8(0xff);
+  };
+  table((m.towns ?? []).map((t) => ({ x: t.x, y: t.y, type: t.race | (t.castle ? 0x80 : 0) })), 72);
+  table(m.captures ?? [], 144);
+  w.u8(0); // obelisks
+  const count = blocks.length + 1;
+  w.u8(count & 0xff).u8(count >> 8).u8(0).u8(0);
+  for (const b of blocks) w.u16(b.length).bytes(b);
+  w.u32(1234);
+  return w.build();
+}

@@ -197,6 +197,8 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **Galerie M6 schválena:** terény vysočina a pustina, bytosti HotA, města 8–11, nové generátory T85/T86 a z kola úprav.
 - 2026-12-20 — **T90, M6 uzavřen:** FPS ⌀ 139,7 / 1% low 54,3 na střední kvalitě (GTX 1660 Ti, viditelné okno, vysočina Daggerwin Valley).
 - 2026-12-20 — **Rozpad M7** (T91–T104, [M7_TASKS.md](M7_TASKS.md)): HoMM2 přes fheroes2 1.1.14 — AGG nešifrované, 97 map `.mp2`/`.mx2`, savy ve formátu fheroes2 (verze `10032`, big-endian); terény HoMM2 se vejdou do `Terrain`; `.gitignore` chrání nové přípony.
+- 2026-12-20 — **T91:** `H2_NOTES.md` (terény, frakce, audit); uživatel chce savy fheroes2 i původní HoMM2 (T105, T106).
+- 2026-12-20 — **T93:** `mp2.ts` čte 97/97 map HoMM2 do posledního bajtu; v aplikaci terén, města, doly a hrdinové (zbytek objektů T94).
 
 ## Další kroky
 
@@ -205,8 +207,8 @@ tabulka ověření v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)). Další mil
 
 Pořadí pro příští session:
 
-1. **M7 — HoMM2** podle [M7_TASKS.md](M7_TASKS.md) (rozpad T91–T104, 2026-12-20): začít **T91** (inventura, mapování
-   terénů a objektů → `H2_NOTES.md`) a souběžně **T96** na PC s hrou (savy fheroes2 `h2a`, `h2b`, `h2c` → `local/reference/m7/`);
+1. **M7 — HoMM2** podle [M7_TASKS.md](M7_TASKS.md) (rozpad T91–T104, 2026-12-20): pokračovat **T94** (katalog objektů HoMM2)
+   a T92 (AGG/ICN), souběžně **T96** na PC s hrou (savy fheroes2 `h2a`, `h2b`, `h2c` → `local/reference/m7/`);
    zkopírovat `local/reference/m6/` z `C:\Prace` na `C:\Dusan` (gitem ignorováno).
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
 3. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).

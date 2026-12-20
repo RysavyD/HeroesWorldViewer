@@ -15,8 +15,18 @@ dokumentaci, kód nekopírujeme). Rozpad tasků: [M7_TASKS.md](M7_TASKS.md).
 ## Mapa `.mp2` / `.mx2` — ověřeno na 97 mapách (2026-12-20, T91)
 
 - Hlavička **428 B**, na **+420 `u32` šířka, +424 `u32` výška** (little-endian). Všech 97 map je čtvercových 36/72/108/144.
-- Za hlavičkou `šířka × výška` dlaždic po **20 B**, pak `u32` počet addonů a addony po **15 B**; zbytek (města, hrdinové,
-  cedule, události, poklady s parametry) rozluští T93. U všech 97 map tahle část konzistentně končí uvnitř souboru.
+- Za hlavičkou `šířka × výška` dlaždic po **20 B**, pak `u32` počet addonů a addony po **15 B**, pak (T93, `mp2.ts`):
+  - tabulka měst **72 × 3 B** (x, y, typ: bit 7 = hrad, 0–5 rasa, 6 náhodná; `ff ff` = prázdné) — x, y je vstup;
+  - tabulka obsaditelných objektů **144 × 3 B** (0 pila, 1 alchymistická laboratoř, 2–6 důl rudy, síry, krystalů, drahokamů, zlata,
+    `0x64` maják, `0x65` dračí město, `0x67` opuštěný důl);
+  - `u8` počet obelisků; páry bajtů (l, h) do `00 00`, poslední nenulový dává počet bloků `256·h + l − 1`;
+  - bloky `u16` délka + data: blok *i* patří první dlaždici s metadaty *i + 1* (13 bitů z bajtů množství) a typem město / hrdina /
+    vězení / cedule / láhev / událost / sfinga; ostatní jsou zvěsti a denní události. Město 70 B (+0 vlastník, +6 cech mágů,
+    +24/+25 vlastní jméno, +38 rasa, +39 hrad postaven), hrdina 76 B (+1 vlastní armáda, +2 typy a +7 počty 5 slotů,
+    +45/+46 vlastní jméno, +60 rasa vězně);
+  - na konci `u32` poslední UID. **Všech 97 map se přečte přesně do posledního bajtu** (lokální test).
+- **Hrdina** na mapě: sprite dlaždice ICN 21 (MINIHERO), snímek = **barva × 7 + rasa** (568 hrdinů, barva vždy mezi hráči mapy).
+- Barvy HoMM2 v pořadí modrá, zelená, červená, žlutá, oranžová, fialová → H3 1, 3, 0, 2 (žlutohnědá), 4, 5.
 - Dlaždice (podle fheroes2 `MP2::mp2tile_t`, ověří T93): `u16` index obrázku terénu (TIL), `u8` ICN objektu 1, `u8` snímek,
   `u8` množství 1, `u8` množství 2, `u8` ICN objektu 2, `u8` snímek, `u8` příznaky (zrcadlení), `u8` typ objektu,
   `u16` další addon, `u32` UID objektu vrstvy 1, `u32` UID vrstvy 2.

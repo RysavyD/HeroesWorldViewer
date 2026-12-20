@@ -67,7 +67,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 |---|---|---|---|---|
 | T91 ✅ | Inventura a rozhodnutí: `.gitignore`, audit nezávislosti `World` a katalogu, mapování terénů a objektů → `H2_NOTES.md` | 🧪 + 👤 | — | S–M |
 | T92 | Čtení `AGG` (`agg.ts`), spritů `ICN` a dlaždic `TIL` s paletou (`icn.ts`), CLI `npm run agg -- list\|icn` | 🗺️ | T91 | M |
-| T93 | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
+| T93 ✅ | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
 | T94 | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
 | T95 | Model a UI pro dvě hry: `World.game`, loader rozpozná HoMM2, hlášky, názvy terénů a frakcí, README | 🧪 | T93 | S–M |
 | T96 | Referenční sada na PC s hrou: savy `h2a` / `h2b`, screeny, verze fheroes2, pozice z editoru fheroes2 | 🎮 + 👤 | — (souběžně s T91) | M |
@@ -114,6 +114,11 @@ styly měst, audit herní nezávislosti; mapy zkopírované do `local/maps/h2/`.
   ICN a addony (vrstvy), města a hrady, hrdinové, cedule, události, poklady s parametry.
 - Syntetická mapa v `tests/builders.ts`, lokální test nad `local/maps/h2` (všech 97 map až na konec dat).
 - **Hotovo, když:** 97/97 map bez chyby, pozice 3–5 objektů sedí s editorem fheroes2 (T96).
+
+**Stav (2026-12-20):** hotovo až na srovnání pozic s editorem (čeká na T96). `src/formats/mp2.ts` čte hlavičku, dlaždice,
+addony, tabulky měst a dolů, bloky měst a hrdinů až do posledního bajtu (97/97 map, `tests/local/maps.test.ts`), syntetická
+mapa `buildMp2` a `tests/mp2.test.ts`. Aplikace mapu HoMM2 otevře (`?open=/local/maps/h2/Alteris.mp2`): terén, města se styly
+H3 podle rasy, doly, majáky a hrdinové s barvou a rasou; ostatní objekty čekají na katalog T94.
 
 ## T94 — Katalog HoMM2
 
