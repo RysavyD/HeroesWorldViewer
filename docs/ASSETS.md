@@ -219,6 +219,25 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.4.34` | Nekropole | mausoleum | `necropolis.ts` | 👀 2026-12-20 | kupolové mauzoleum na stupních (41 + zelené urny) |
 | `interior.4.35` | Nekropole | hall of darkness | `necropolis.ts` | 👀 2026-12-20 | gotická síň s cimbuřím a temným rytířem (42 + věž) |
 | `interior.4.36` | Nekropole | dragon vault | `necropolis.ts` | 👀 2026-12-20 | černá skála s jeskyní, dračí lebka a žebra (43 + druhá skála) |
+| `interior.5.0` | Kobka | mage guild 1 | `dungeon.ts` | 👀 2026-12-20 | tmavá věž, patro s fialovým oknem na stupeň (0–4), vznášející se krystal |
+| `interior.5.5` | Kobka | tavern | `dungeon.ts` | 👀 2026-12-20 | tmavá síň, obří houba |
+| `interior.5.10` | Kobka | village hall | `dungeon.ts` | 👀 2026-12-20 | síň vytesaná do skály, věže podle stupně, kapitol rudý krystal (10–13) |
+| `interior.5.14` | Kobka | marketplace | `dungeon.ts` | 👀 2026-12-20 | stánky, houba |
+| `interior.5.15` | Kobka | resource silo | `dungeon.ts` | 👀 2026-12-20 | jeskyně se sírou |
+| `interior.5.16` | Kobka | blacksmith | `dungeon.ts` | 👀 2026-12-20 | výheň ve skalním výklenku |
+| `interior.5.17` | Kobka | artifact merchants | `dungeon.ts` | 👀 2026-12-20 | tmavá věž s rudými drahokamy na podstavcích |
+| `interior.5.18` | Kobka | mushroom rings | `dungeon.ts` | 👀 2026-12-20 | kruh obřích hub (19 dva kruhy) |
+| `interior.5.21` | Kobka | mana vortex | `dungeon.ts` | 👀 2026-12-20 | fialové prstence víru nad kamennou nádrží |
+| `interior.5.22` | Kobka | portal of summoning | `dungeon.ts` | 👀 2026-12-20 | skalní oblouk se zářícím portálem |
+| `interior.5.23` | Kobka | battle scholar academy | `dungeon.ts` | 👀 2026-12-20 | síň s cimbuřím a stojanem zbraní |
+| `interior.5.26` | Kobka | grail | `dungeon.ts` | 👀 2026-12-20 | Strážce země: kamenný obr vyrůstající ze skály |
+| `interior.5.30` | Kobka | warren | `dungeon.ts` | 👀 2026-12-20 | nory v nízké skále (37 víc nor a chýše) |
+| `interior.5.31` | Kobka | harpy loft | `dungeon.ts` | 👀 2026-12-20 | skalní věž s hnízdy na římsách (38 + druhá skála) |
+| `interior.5.32` | Kobka | pillar of eyes | `dungeon.ts` | 👀 2026-12-20 | kamenný sloup s rudýma očima (39 + vznášející se oko) |
+| `interior.5.33` | Kobka | chapel of stilled voices | `dungeon.ts` | 👀 2026-12-20 | tmavá kaple s kamennými sochami (40 + věž) |
+| `interior.5.34` | Kobka | labyrinth | `dungeon.ts` | 👀 2026-12-20 | nízké zdi bludiště s rohatou branou (41 vyšší) |
+| `interior.5.35` | Kobka | manticore lair | `dungeon.ts` | 👀 2026-12-20 | jeskyně ve skále, kosti (42 + druhá skála, rudá zář) |
+| `interior.5.36` | Kobka | dragon cave | `dungeon.ts` | 👀 2026-12-20 | obří skála s jeskyní a rudou září (43 + druhý vrchol, zlato) |
 
 ## Materiály
 
