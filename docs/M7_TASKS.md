@@ -1,0 +1,166 @@
+# M7 — rozpad na tasky pro vývojáře
+
+Analýza a návrh: 2026-12-20. Zdroj cílů: [ROADMAP.md](ROADMAP.md#m7--heroes-of-might-and-magic-ii).
+Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku v `ROADMAP.md` a `PROGRESS.md`.
+Číslování navazuje na M6 (T79–T90).
+
+## Shrnutí analýzy
+
+**Co je k dispozici (PC `C:\Prace`, 2026-12-20):**
+
+- **fheroes2 1.1.14** (24. 2. 2026) v `C:\Program Files\fheroes2\` — open-source engine HoMM2, uživatel hraje přes něj.
+  Data z původní hry: `data\HEROES2.AGG` (43 MB, The Succession Wars) a `data\HEROES2X.AGG` (2,6 MB, The Price of Loyalty).
+- **Mapy:** `maps\` — 50 × `.mp2` (SW), 47 × `.mx2` (PoL), 6 × `.fh2m` (nový formát editoru fheroes2), kampaně `.h2c` / `.hxc`.
+- **Savy:** `%APPDATA%\fheroes2\files\save\` — `.sav` a `.savc` (Skirmish, kampaň Good, autosave). Jsou to **savy fheroes2**,
+  ne savy původní hry: hlavička `ff 03`, verze formátu jako text `"10032"`, délky řetězců jako **big-endian `u32`**, pak
+  jméno souboru mapy (`SKIRMISH.MX2`, `CAMPG03.H2C`) a název. Zbytek je serializace fheroes2 (`.savc` nejspíš komprimovaná).
+
+**Zjištění, která mění zadání:**
+
+1. **Savy jsou ve formátu fheroes2**, který se mění s verzemi fheroes2 (číslo `10032`). Je veřejně popsaný jen zdrojovým
+   kódem fheroes2 (GPL) — čteme ho jako dokumentaci formátu, kód nekopírujeme (stejně jako u VCMI). Podporovat budeme
+   verze, které máme v `local/`, a pro jiné dáme přesnou hlášku („save z jiné verze fheroes2“).
+2. **Terény HoMM2 se vejdou do současného `Terrain`:** oceán → voda, tráva, sníh, bažina, láva, poušť → písek, hlína,
+   pustina → hrbolatý terén (Rough), pláž → písek. HoMM2 nemá podzemí (vždy 1 úroveň). Snapshot `v1` tedy unese i HoMM2
+   (ověří T102), `v2` nejspíš netřeba.
+3. **Objekty HoMM2 nemají třídy jako H3:** mapa `.mp2` popisuje objekty přes sprity (ICN) dlaždic a „addony“. Většina má
+   ekvivalent v H3 (doly, pila, mlýny, obydlí, poklady, artefakty, příšery, města, hrdinové) → mapovat na třídy H3 a sdílet
+   3D modely; jen to, co v H3 není (např. stany, oáza, vodní kolo HoMM2, specifické dekorace), dostane vlastní třídu `h2:*`.
+4. **Grafika HoMM2 není šifrovaná** (`AGG` → `ICN`, `TIL`, paleta `KB.PAL`) → stejně jako u LOD ji umíme číst z instalace
+   uživatele za běhu pro 2D vzhled a jako referenci v galerii; nikdy do gitu.
+5. **`.gitignore` nechránil nové přípony** (`.mx2`, `.savc`, `.fh2m`, `.h2c`, `.hxc`, `.icn`, `.til`) → doplněno v T91.
+
+**Značky:**
+
+- 🧪 = jen syntetická data / kód, kdekoli
+- 🗺️ = potřebuje mapy nebo savy HoMM2 z `local/` (zkopírovat z instalace fheroes2)
+- 🎮 = PC s hrou (`C:\Prace`, fheroes2 s daty HoMM2)
+- 👤 = rozhoduje nebo kontroluje člověk
+
+**Rizika:**
+
+1. **Formát savů fheroes2 se mění s každou verzí** → číst jen ověřené verze, testy nad savy z `local/`, jasná hláška
+   pro neznámou verzi. Při aktualizaci fheroes2 nové savy do `local/reference/m7/`.
+2. **Objekty v `.mp2` jsou definované sprity** (ICN + index snímku), ne třídou → tabulka ICN → druh objektu je velká
+   a chyby se projeví jako špatný model. Zmírnění: statistika četnosti, porovnání s editorem fheroes2 a screeny.
+3. **Pokrytí ≥ 99 %** znamená nové generátory jen pro objekty bez ekvivalentu v H3; dvě vlny podle četnosti (T99, T100).
+4. **Rozpočet JS** (≤ 1 MB gzip): parser a katalog HoMM2 jako líný `import()` až po rozpoznání souboru.
+
+**Architektonická rozhodnutí pro M7 (návrh, potvrdí 👤 v T91):**
+
+- **Model `World` zůstává společný**, přibude `game: 'h3' | 'h2'` a `source` `'mp2' | 'fh2save'`; terény HoMM2 se mapují
+  na `Terrain`, objekty na třídy H3, nové jen kde ekvivalent chybí (`h2:*`).
+- **Vlastní parsery** `src/formats/agg.ts`, `icn.ts`, `mp2.ts`, `fh2save.ts` (bez DOM, testovatelné v Node), loader rozpozná
+  hru podle obsahu souboru.
+- **Jeden 3D vzhled pro obě hry**, sdílené modely; HoMM2 může mít vlastní barevnou paletu terénu.
+- **Mapy `.fh2m`** (editor fheroes2) až po `.mp2`/`.mx2` — volitelný task T104.
+- **Savy původní HoMM2** (DOS / Windows `.GM1`) mimo rozsah, uživatel hraje přes fheroes2.
+
+## Přehled a pořadí
+
+| # | Task | Data | Závisí na | Velikost |
+|---|---|---|---|---|
+| T91 | Inventura a rozhodnutí: `.gitignore`, audit nezávislosti `World` a katalogu, mapování terénů a objektů → `H2_NOTES.md` | 🧪 + 👤 | — | S–M |
+| T92 | Čtení `AGG` (`agg.ts`), spritů `ICN` a dlaždic `TIL` s paletou (`icn.ts`), CLI `npm run agg -- list\|icn` | 🗺️ | T91 | M |
+| T93 | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
+| T94 | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
+| T95 | Model a UI pro dvě hry: `World.game`, loader rozpozná HoMM2, hlášky, názvy terénů a frakcí, README | 🧪 | T93 | S–M |
+| T96 | Referenční sada na PC s hrou: savy `h2a` / `h2b`, screeny, verze fheroes2, pozice z editoru fheroes2 | 🎮 + 👤 | — (souběžně s T91) | M |
+| T97 | Průzkum formátu savů fheroes2 (verze `10032`, komprese `.savc`, big-endian) → `FH2SAVE_FORMAT.md` | 🗺️ | T96 | M |
+| T98 | Čtení savů fheroes2 (`fh2save.ts`): mapa, objekty, hrdinové, hráči, datum, vlastníci, spojení s mapou | 🧪 + 🗺️ | T93, T97 | L |
+| T99 | Modely HoMM2, 1. vlna podle četnosti (objekty bez ekvivalentu v H3) → pokrytí ≥ 95 % | 🗺️ + 👤 | T94 | L |
+| T100 | Modely HoMM2, 2. vlna + města 6 frakcí zvenku + bytosti a hrdinové → pokrytí ≥ 99 % | 🗺️ + 👤 | T99 | L |
+| T101 | Vzhled terénu HoMM2 (pláž, paleta), 2D vzhled ze spritů `ICN` / `TIL`, minimapa | 🧪 + 🗺️ + 👤 | T92, T94 | M |
+| T102 | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
+| T103 | Uzavření M7: kritéria M1, M2, M4 na mapě i savu HoMM2, ROADMAP / PROGRESS | 🗺️ + 👤 | vše | S |
+| T104 | (volitelné) Mapy `.fh2m` z editoru fheroes2 | 🗺️ | T93 | M |
+
+Doporučené pořadí: **T91** a souběžně **T96** (uživatel na PC s hrou), pak T92 → T93 → T94 / T95, savy T97 → T98,
+modely T99 → T100 s T101, nakonec T102 a T103.
+
+---
+
+## T91 — Inventura a rozhodnutí
+
+- `.gitignore`: `*.mx2`, `*.savc`, `*.fh2m`, `*.h2c`, `*.hxc`, `*.icn`, `*.til`, `*.pal` (velká i malá písmena) — **hotovo 2026-12-20**.
+- Audit, kde kód předpokládá HoMM3 (`Terrain`, `h3objects.ts`, `catalog.ts`, `heroes.ts`, `TownInfo.faction`, UI texty,
+  snapshot) → seznam změn pro T95.
+- Tabulka mapování: terény HoMM2 → `Terrain`, frakce HoMM2 (rytíř, barbar, čarodějka, černokněžník, kouzelník, nekromant)
+  → styly měst, hlavní objekty HoMM2 → třídy H3. Do `docs/H2_NOTES.md`.
+- Zkopírovat mapy z `C:\Program Files\fheroes2\maps` do `local/maps/h2/` (gitem ignorováno).
+- **Hotovo, když:** `H2_NOTES.md` má mapování a uživatel potvrdil rozhodnutí výše.
+
+## T92 — AGG, ICN a TIL
+
+- `agg.ts`: tabulka souborů (SW i PoL; PoL přepisuje stejná jména), čtení položky podle jména.
+- `icn.ts`: sprity ICN (RLE, paleta `KB.PAL`, průhlednost a stín) → RGBA; `TIL` dlaždice terénu.
+- CLI `npm run agg -- list|icn|til <HEROES2.AGG> [--png dir]`, syntetické AGG/ICN v `builders.ts`.
+- **Hotovo, když:** všechny ICN z obou AGG se dekódují bez chyby a vybrané sprity sedí se hrou.
+
+## T93 — Parser map `.mp2` / `.mx2`
+
+- Hlavička (velikost 36–144, název, popis, hráči, podmínky výhry), dlaždice (index TIL → terén, zrcadlení), objekty přes
+  ICN a addony (vrstvy), města a hrady, hrdinové, cedule, události, poklady s parametry.
+- Syntetická mapa v `tests/builders.ts`, lokální test nad `local/maps/h2` (všech 97 map až na konec dat).
+- **Hotovo, když:** 97/97 map bez chyby, pozice 3–5 objektů sedí s editorem fheroes2 (T96).
+
+## T94 — Katalog HoMM2
+
+- Druh objektu podle ICN + snímku (doly, obydlí, navštěvovatelné, poklady, příšery, dekorace, stromy, hory…).
+- Mapování na třídy H3 tam, kde ekvivalent existuje, jinak `h2:*`; `inspect stats --h2` → `OBJECT_STATS_H2.md`,
+  `inspect coverage --h2`.
+- **Hotovo, když:** každý objekt na 97 mapách má druh; známe pokrytí 3D modely před T99.
+
+## T95 — Model a UI pro dvě hry
+
+- `World.game`, `source: 'mp2' | 'fh2save'`; loader rozpozná `.mp2`/`.mx2`/`.sav`/`.savc` podle obsahu.
+- Názvy terénů, frakcí a tříd hrdinů HoMM2 v UI, chybové hlášky (neznámá verze savu fheroes2), README.
+- **Hotovo, když:** mapa HoMM2 se otevře v aplikaci a UI ukáže hru.
+
+## T96 — Referenční sada HoMM2 (PC s hrou) 👤
+
+Udělá uživatel na `C:\Prace` (fheroes2), výsledek do `local/reference/m7/` (gitem ignorováno), zkopírovat i na `C:\Dusan`.
+
+| Co | Jak |
+|---|---|
+| verze fheroes2 | z hlavního menu nebo `changelog.txt` zapsat do `notes.txt` (dnes 1.1.14) |
+| `h2a` | nová hra (Standard Game) na mapě The Price of Loyalty (`.mx2`), hned 1. den, save + screenshot + jméno hrdiny |
+| `h2b` | po pár tazích: hrdina popojde, obsadí důl, sebere objekt (zapsat co a kde) |
+| `h2c` | jiná mapa (`.mp2`, The Succession Wars), jiná frakce, město s pár budovami |
+| pozice | u 3–5 objektů zapsat souřadnice z editoru fheroes2 |
+
+- **Hotovo, když:** v `local/reference/m7/` jsou savy, screeny a `notes.txt`.
+
+## T97 — Formát savů fheroes2
+
+- Hlavička (`ff 03`, verze `"10032"`, mapa, název), komprese `.savc` vs `.sav`, pořadí sekcí (svět, dlaždice, objekty,
+  hrdinové, hráči, datum) podle serializace ve zdrojích fheroes2 pro danou verzi → `docs/FH2SAVE_FORMAT.md`.
+- **Hotovo, když:** popis sekcí je ověřený na savech z T96 a ze `%APPDATA%\fheroes2`.
+
+## T98 — Čtení savů fheroes2
+
+- `fh2save.ts`: terén a objekty ze savu (sebrané chybí), hrdinové s pozicí a armádou, hráči a hráč na tahu, datum,
+  vlastníci dolů a měst; spojení s mapou `.mp2` podle jména souboru v hlavičce.
+- Syntetický save v `builders.ts`, lokální test nad `local/reference/m7`.
+- **Hotovo, když:** `h2a`, `h2b`, `h2c` se načtou, hrdinové stojí na pozicích ze screenů, sebraný objekt chybí,
+  obsazený důl má vlastníka, terén sedí s mapou na 100 %.
+
+## T99, T100 — Modely HoMM2
+
+- 1. vlna podle četnosti (objekty bez ekvivalentu v H3) → ≥ 95 %, 2. vlna vzácné + města 6 frakcí zvenku + bytosti a
+  hrdinové HoMM2 → ≥ 99 %; vše v galerii vedle spritu z AGG, schvaluje uživatel (👀 v `ASSETS.md`).
+
+## T101 — Terén a 2D vzhled HoMM2
+
+- Pláž a paleta HoMM2 v materiálu terénu, 2D vzhled (`?look=2d`) z TIL a ICN, minimapa s barvami HoMM2.
+
+## T102 — Sdílení a galerie
+
+- Snapshot `v1` s mapou HoMM2 (zjištění 2: terény i třídy se vejdou), galerie se sprity HoMM2, 3 referenční pohledy.
+
+## T103 — Uzavření M7
+
+- Kritéria na reálných datech: **M1** 3+ mapy HoMM2 bez chyby, objekty na dlaždicích z editoru; **M2** hrdinové, sebrané
+  objekty, vlastníci ze savů fheroes2; **M4** 3 referenční pohledy, export 8 192 px, ≥ 30 FPS na střední kvalitě.
+- Odškrtat M7 v `ROADMAP.md`, `PROGRESS.md` přepnout na M8.
+- **Hotovo, když:** uživatel potvrdí tabulku ověření.

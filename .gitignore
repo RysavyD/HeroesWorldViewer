@@ -30,6 +30,21 @@ local/
 *.MP2
 *.agg
 *.AGG
+*.mx2
+*.MX2
+*.savc
+*.SAVC
+*.fh2m
+*.h2c
+*.H2C
+*.hxc
+*.HXC
+*.icn
+*.ICN
+*.til
+*.TIL
+*.pal
+*.PAL
 
 # machine-specific config (each PC has its own)
 .env.local

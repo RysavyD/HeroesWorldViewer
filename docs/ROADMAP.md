@@ -268,6 +268,9 @@ Rozhodnutí 2026-12-17 ([M6_TASKS.md](M6_TASKS.md#rozhodnutí-uživatele-2026-12
 
 ## M7 — Heroes of Might and Magic II
 
+Rozpad na tasky T91–T104: [M7_TASKS.md](M7_TASKS.md) (2026-12-20). Data: fheroes2 1.1.14 s HEROES2.AGG a HEROES2X.AGG,
+97 map `.mp2`/`.mx2`, savy ve formátu fheroes2 (ne původní HoMM2).
+
 - [ ] Ověřit, že model `World` a katalog 3D modelů jsou herně nezávislé
 - [ ] Čtení `.AGG` archivů a ICN spritů (reference / záloha)
 - [ ] Parser map `.MP2` (podle fheroes2), průzkum savů `.SAV`
