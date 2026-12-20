@@ -88,9 +88,10 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 Pořadí: T107 → T108 a T110 souběžně (T109 dělá uživatel kdykoli) → T111, T112, T113 → T114 (Bašta) → další frakce
 v pořadí tabulky (SoD, Soutok, HotA) → T126.
 
-**Stav (2026-12-20):** ✅ T107, T108, T110, T111, T112, T113 (commity na větvi M8). 🧪 T114 Bašta — všechny budovy
-mají model (`src/render/interior/factions/rampart.ts`, sdílené díly `kit.ts`), čeká na schválení v galerii
-(`/gallery.html?mode=interior&faction=1`). T109 čeká na uživatele.
+**Stav (2026-12-20):** ✅ T107, T108, T110–T113; ✅ T114 Bašta (schválena uživatelem). 🧪 T115–T125 — modely všech budov
+zbylých 11 frakcí (`src/render/interior/factions/*.ts`, sdílené díly `kit.ts`, loděnice a loď `shared.ts`), čekají na
+kontrolu v galerii (`/gallery.html?mode=interior&faction=N`). T109 (savy a screeny) připraví uživatel, nejspíš
+naklikané v editoru map. Pak T126.
 
 Zjištění při realizaci:
 - Bity budov `.h3m` (včetně speciálních po frakcích a hord) podle VCMI `config/gameConfig.json`

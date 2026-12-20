@@ -103,7 +103,7 @@ describe('faction building models (T114+)', async () => {
   const { createRng } = await import('../src/render/models/rng.ts');
 
   it('every building of a finished faction has a model that builds finite geometry', async () => {
-    expect(FACTIONS_WITH_MODELS).toEqual(expect.arrayContaining([0, 1]));
+    expect(FACTIONS_WITH_MODELS).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     for (const f of FACTIONS_WITH_MODELS) {
       const models = await loadFactionModels(f);
       const built = new Set(factionBuildings(f).buildings.map((b) => b.id));
