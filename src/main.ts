@@ -1,5 +1,6 @@
 import { nearestTownGate, TOWN_IN_SIGHT } from './model/townview.ts';
 import { interiorFromTown, type InteriorSpec } from './model/interior.ts';
+import { decodeTownLink, encodeTownLink, townLinkFromHash } from './model/townlink.ts';
 import { INTERIOR_EYE, INTERIOR_RADIUS } from './render/interior/layout.ts';
 import type { MapObject } from './model/world.ts';
 import { LodArchive, LodLibrary, lodTableEnd } from './formats/lod.ts';
@@ -196,7 +197,9 @@ let urlBacked = false;
 const params = new URLSearchParams(location.search);
 /** Link viewer (T73): `#v1=…` opens only the 3D view of the shared snapshot, without file inputs. */
 const sharedLink = snapshotFromHash(location.hash);
-const viewer = !!sharedLink;
+/** `#t1=…`: a shared town interior (M8, T113), also only the 3D view. */
+const townLink = townLinkFromHash(location.hash);
+const viewer = !!sharedLink || !!townLink;
 if (viewer) document.body.classList.add('viewer');
 let mode: '360' | 'top' = params.get('view') === 'top' && !viewer ? 'top' : '360';
 // 3D is the default since M3 closed (T45); `?look=2d` keeps the classic sprite look
@@ -1091,6 +1094,12 @@ const shareBtn = $<HTMLButtonElement>('shareBtn');
 
 /** `…/#v1=…` with the current viewpoint and direction (snapshot v1, T72). */
 async function shareLink(): Promise<{ url: string; radius: number }> {
+  if (inside) {
+    // the interior needs no map: faction, buildings and camera (T113)
+    const d = view.direction();
+    const text = encodeTownLink(inside, { yaw: d.yaw, pitch: d.pitch, fov: view.fov, time: timeOfDay });
+    return { url: `${location.origin}${location.pathname}#t1=${text}`, radius: +radius.value };
+  }
   const s = currentStation();
   if (!world || !s) throw new Error('Není co sdílet — načti save, mapu nebo demo svět.');
   const d = view.direction();
@@ -1152,9 +1161,29 @@ function showSnapshot({ world: w, camera }: DecodedSnapshot): void {
 }
 
 async function openSharedLink(): Promise<void> {
-  if (!sharedLink) return;
+  if (!sharedLink && !townLink) return;
   $('tbOwn').hidden = false;
   try {
+    if (townLink) {
+      if (townLink.version !== 1) throw new SnapshotError('version', `Odkaz je z novější verze aplikace (formát t${townLink.version}).`);
+      const { spec, camera } = decodeTownLink(townLink.text);
+      look = '3d';
+      lookSelect.value = '3d';
+      const tile = { terrain: 2, terrainFrame: 0, river: 0, riverFrame: 0, road: 0, roadFrame: 0, mirror: 0 };
+      setWorld({ source: 'demo', name: 'Město', size: 1, levels: 1, tiles: [[tile]], objects: [], heroes: [], notes: [] }, false);
+      setCustomPos({ x: 0, y: 0, z: 0 });
+      inside = spec;
+      view.setDirection(camera.yaw, camera.pitch);
+      view.fov = camera.fov;
+      timeOfDay = camera.time;
+      syncTime();
+      applyLook();
+      document.title = 'Město — Heroes World Viewer';
+      syncDpad();
+      void render();
+      return;
+    }
+    if (!sharedLink) return;
     if (sharedLink.version !== 1) throw new SnapshotError('version', `Odkaz je z novější verze aplikace (formát v${sharedLink.version}).`);
     showSnapshot(await decodeSnapshot(sharedLink.text));
   } catch (err) {
@@ -1167,7 +1196,7 @@ async function openSharedLink(): Promise<void> {
 
 // another shared link pasted into the address bar: start over with it
 window.addEventListener('hashchange', () => {
-  if (snapshotFromHash(location.hash) || viewer) location.reload();
+  if (snapshotFromHash(location.hash) || townLinkFromHash(location.hash) || viewer) location.reload();
 });
 
 // ---------------------------------------------------------------- phone: panel, gyroscope, full screen (T74)

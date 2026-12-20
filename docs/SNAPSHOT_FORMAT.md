@@ -65,3 +65,24 @@ V odkazu nejsou herní soubory (LOD), jména hrdinů ani nic mimo dohled a souhr
 | zmenšený dohled | 0 z 466 |
 
 Bez rozdílového kódování pozic objektů byl medián 4 843 a 5 stanovišť se nevešlo (dohled zmenšen na 22).
+
+## Interiér města (t1, M8 T113, 2026-12-20)
+
+`#t1=<base64url>` — pohled z náměstí uvnitř města (`src/model/townlink.ts`). Mapa není potřeba, takže je odkaz
+samostatný a krátký: 17 B bez komprese (deflate by ho prodloužil) → 23 znaků. Formát `v1` se nemění.
+
+| Offset | Typ | Obsah |
+|---|---|---|
+| 0 | u8 | verze = 1 |
+| 1 | u8 | příznaky (0 = HoMM3; HoMM2 interiér až v M9) |
+| 2 | u8 | frakce 0–11 |
+| 3 | u8 | barva vlastníka 0–7, 255 = nikdo |
+| 4 | u64 LE | postavené budovy, bit = id v pořadí hry (`townbuildings.ts`) |
+| 12 | u16 LE | yaw × 100 (0–35 999) |
+| 14 | u8 | pitch + 128 |
+| 15 | u8 | FOV ve stupních |
+| 16 | u8 | denní doba × 250, 255 = výchozí odpoledne |
+
+Při čtení se budovy normalizují (`normalizeBuildings`: nižší stupně, jen budovy dané frakce). Neplatný odkaz →
+hláška jako u `v1` (T75). Zlatý řetězec v `tests/interior.test.ts`: Bašta s rychtou, krčmou, pevností, cechem 1
+a stájemi kentaurů = `AQAB_6EEAEAAAAAAAACAS_8`.

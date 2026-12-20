@@ -63,3 +63,27 @@ describe('interior spec (T110)', () => {
     expect(interiorFromTown({ faction: 1, fort: 3, capitol: true, mageGuild: 5, buildings: fullBuildings(1) }, { x: 0, y: 0, z: 0 }).buildings).toEqual(fullBuildings(1));
   });
 });
+
+describe('shared town link #t1= (T113)', async () => {
+  const { decodeTownLink, encodeTownLink, townLinkFromHash } = await import('../src/model/townlink.ts');
+  it('round-trips faction, buildings, owner and camera', () => {
+    const spec = { faction: 1, buildings: fullBuildings(1), owner: 3 };
+    const text = encodeTownLink(spec, { yaw: 123.45, pitch: -12, fov: 70, time: 0.6 });
+    expect(text.length).toBeLessThanOrEqual(24);
+    const d = decodeTownLink(text);
+    expect(d.spec).toEqual(spec);
+    expect(d.camera).toEqual({ yaw: 123.45, pitch: -12, fov: 70, time: 0.6 });
+  });
+  it('golden string stays stable', () => {
+    const text = encodeTownLink({ faction: 1, buildings: [0, 5, 7, 10, 30] }, { yaw: 0, pitch: 0, fov: 75 });
+    expect(text).toBe('AQAB_6EEAEAAAAAAAACAS_8');
+    expect(decodeTownLink(text).camera.time).toBeUndefined();
+  });
+  it('rejects broken links', () => {
+    expect(() => decodeTownLink('AQAB')).toThrow(/zkrácený/);
+    expect(() => decodeTownLink('AgAB_6EEAEAAAAAAAACAS_8')).toThrow(/novější/);
+    expect(() => decodeTownLink('a+b')).toThrow();
+    expect(townLinkFromHash('#t1=abc')).toEqual({ version: 1, text: 'abc' });
+    expect(townLinkFromHash('#v1=abc')).toBeUndefined();
+  });
+});
