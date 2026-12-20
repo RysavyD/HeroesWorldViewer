@@ -41,9 +41,11 @@ export function looksLikeAgg(data: Uint8Array): boolean {
 export class AggArchive {
   readonly entries = new Map<string, AggEntry>();
   readonly data: Uint8Array;
+  readonly name: string;
 
-  constructor(data: Uint8Array) {
+  constructor(data: Uint8Array, name = 'HEROES2.AGG') {
     this.data = data;
+    this.name = name;
     if (!looksLikeAgg(data)) throw new Error('AGG: příliš krátký soubor');
     const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
     const count = v.getUint16(0, true);
@@ -76,7 +78,10 @@ export class AggArchive {
 export class AggLibrary {
   readonly archives: AggArchive[] = [];
 
+  /** Adds an archive; one of the same name is replaced. */
   add(archive: AggArchive, expansion = false): void {
+    const same = this.archives.findIndex((a) => a.name.toUpperCase() === archive.name.toUpperCase());
+    if (same >= 0) this.archives.splice(same, 1);
     if (expansion) this.archives.unshift(archive);
     else this.archives.push(archive);
   }
@@ -87,6 +92,19 @@ export class AggLibrary {
       if (d) return d;
     }
     return undefined;
+  }
+
+  get size(): number {
+    return this.archives.length;
+  }
+
+  clear(): void {
+    this.archives.length = 0;
+  }
+
+  /** Archive names, highest priority first. */
+  get archiveNames(): string[] {
+    return this.archives.map((a) => a.name);
   }
 
   names(): string[] {
@@ -211,7 +229,7 @@ export function decodeIcnSprite(d: Uint8Array, h: { x: number; y: number; width:
 }
 
 /** Sprite → RGBA with the palette: shadows as translucent black (darker for stronger levels), light as white. */
-export function icnToRgba(s: IcnSprite, palette: Uint8Array, opts: { shadows?: boolean } = {}): Uint8ClampedArray {
+export function icnToRgba(s: IcnSprite, palette: Uint8Array, opts: { shadows?: boolean } = {}): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(s.width * s.height * 4);
   for (let i = 0; i < s.pixels.length; i++) {
     const m = s.mask[i];
@@ -250,7 +268,7 @@ export function parseTil(data: Uint8Array): TilFile {
 }
 
 /** Terrain tile with its flips (map tile flags bits 0–1: horizontal, vertical) → RGBA. */
-export function tilToRgba(til: TilFile, index: number, palette: Uint8Array, flags = 0): Uint8ClampedArray {
+export function tilToRgba(til: TilFile, index: number, palette: Uint8Array, flags = 0): Uint8ClampedArray<ArrayBuffer> {
   const { width: w, height: h } = til;
   const src = til.tiles[index];
   const out = new Uint8ClampedArray(w * h * 4);

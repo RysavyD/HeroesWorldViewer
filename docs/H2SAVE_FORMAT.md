@@ -57,3 +57,14 @@ Hlavička → hrdinové podle jmen „Lord Kilburn“ a „Sir Gallant“ (velik
 72 záznamů začínajících pořadím → dlaždice jako první úsek, kde všechny mají terén < 432 a prázdný sprite má snímek `ff`
 (na všech 3 savech jednoznačné). Objekty z mapy jako u fheroes2, vlastníci měst ze savu. Zatím ne: datum, vlastníci dolů,
 sebrané objekty (typ objektu v dlaždici je k dispozici pro T94).
+
+**Doplněno (T94/T106):**
+
+- **Sebrané a poražené objekty:** dlaždice v savu nese typ objektu a hlavní sprite (bajty 9, 2–3, 6–7). Surovina, truhla,
+  příšera, loď nebo vězení mapy zmizí, když akční dlaždice v savu nemá akční typ (< 128) nebo na ní stojí hrdina
+  (typ 170 v původní hře, 183 ve fheroes2); náhodný objekt se určí podle spritu v savu (`h2ObjectsInSave`).
+- **Datum:** `u16` den, týden, měsíc 29 B za záznamem jména souboru savu (8.3, kolem hlavička mapy + 662/663).
+  o2a 1/1/1, o2b den 7, o2c den 2 — hypotéza bez screenu.
+- **Vlastníci dolů, pil, laboratoří a majáků** podle vlajek `FLAG32` v horním dílu dlaždice, snímek = základ + barva HoMM2:
+  důl 14 + c na vstupu, maják 56 + c na vstupu (49 + c vlevo), laboratoř 21 + c na dlaždici nad ní, pila 28 + c vpravo nahoře
+  (pila je na x − 1, y + 1).

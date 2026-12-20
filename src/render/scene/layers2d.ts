@@ -87,7 +87,9 @@ async function objectBillboard(o: MapObject, ctx: LayerContext, d: Disposer): Pr
 
 /** Hero on horseback: sprite from the LOD, or a small drawn placeholder in the player's colour. */
 export async function heroBillboard(h: Hero, ctx: LayerContext, d: Disposer): Promise<THREE.Mesh> {
-  let img = await ctx.assets.heroSprite(h.heroClass ?? heroClassOfType(h.heroType));
+  let img = h.h2Race !== undefined && ctx.world.game === 'h2' && ctx.assets.hasH2Assets
+    ? ctx.assets.h2HeroSprite(h.h2Race)
+    : await ctx.assets.heroSprite(h.heroClass ?? heroClassOfType(h.heroType));
   if (!img) {
     img = makeCanvas(TILE_PX * 2, TILE_PX * 2);
     const c = img.getContext('2d') as CanvasRenderingContext2D;

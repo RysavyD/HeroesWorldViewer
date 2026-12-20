@@ -74,7 +74,7 @@ export class LodStore {
 export async function lodFilesOf(handle: DirHandle): Promise<File[]> {
   const out: File[] = [];
   for await (const e of handle.values()) {
-    if (e.kind === 'file' && /\.lod$/i.test(e.name) && e.getFile) out.push(await e.getFile());
+    if (e.kind === 'file' && /\.(lod|agg)$/i.test(e.name) && e.getFile) out.push(await e.getFile());
     else if (e.kind === 'directory' && /^data$/i.test(e.name)) out.push(...(await lodFilesOf(e as unknown as DirHandle)));
   }
   return out;

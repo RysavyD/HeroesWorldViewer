@@ -23,7 +23,7 @@ export async function paintGround(world: World, rect: TileRect, assets: AssetPro
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const colors = fallbackColors();
+  const colors = fallbackColors(world.game);
 
   const drawFlipped = (img: Sprite, px: number, py: number, flipH: boolean, flipV: boolean) => {
     ctx.save();
@@ -33,8 +33,9 @@ export async function paintGround(world: World, rect: TileRect, assets: AssetPro
     ctx.restore();
   };
 
+  if (world.game === 'h2' && assets.hasH2Assets) paintH2Ground(ctx, world, rect, assets, drawFlipped);
   // terrain layer, then rivers, then roads (roads are offset half a tile down in HoMM3)
-  for (let layer = 0; layer < 3; layer++) {
+  else for (let layer = 0; layer < 3; layer++) {
     for (let ty = 0; ty < h; ty++) {
       for (let tx = 0; tx < w; tx++) {
         const t = tileAt(world, x0 + tx, y0 + ty, z);
@@ -81,4 +82,39 @@ export async function paintGround(world: World, rect: TileRect, assets: AssetPro
     ctx.drawImage(img as CanvasImageSource, (o.x + 1 - x0) * TILE_PX - iw, (o.y + 1 - y0) * TILE_PX - ih);
   }
   return canvas;
+}
+
+/**
+ * HoMM2 ground from `HEROES2.AGG` (T101): `GROUND32.TIL` tiles, then the sprites of `World.h2Ground` (roads, streams,
+ * shadows, flat details) at their offset in the tile. Sprites of the tiles one row and column outside the rect may
+ * hang into it, so the loop starts there.
+ */
+function paintH2Ground(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  rect: TileRect,
+  assets: AssetProvider,
+  drawFlipped: (img: Sprite, px: number, py: number, flipH: boolean, flipV: boolean) => void,
+): void {
+  const { x0, y0, w, h, z } = rect;
+  for (let ty = 0; ty < h; ty++) {
+    for (let tx = 0; tx < w; tx++) {
+      const t = tileAt(world, x0 + tx, y0 + ty, z);
+      const img = t && assets.h2Terrain(t.terrainFrame);
+      if (img) drawFlipped(img, tx * TILE_PX, ty * TILE_PX, !!(t.mirror & 1), !!(t.mirror & 2));
+    }
+  }
+  const ground = world.h2Ground;
+  if (!ground || z !== 0) return;
+  for (let ty = -1; ty < h; ty++) {
+    for (let tx = -1; tx < w; tx++) {
+      const x = x0 + tx;
+      const y = y0 + ty;
+      if (x < 0 || y < 0 || x >= world.size || y >= world.size) continue;
+      for (const g of ground[y * world.size + x] ?? []) {
+        const s = assets.h2Sprite(g.icn, g.frame);
+        if (s) ctx.drawImage(s.img as CanvasImageSource, tx * TILE_PX + s.x, ty * TILE_PX + s.y);
+      }
+    }
+  }
 }

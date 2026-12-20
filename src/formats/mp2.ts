@@ -8,7 +8,7 @@
  * draw them. All other objects are kept raw in `Mp2Map.tiles` for the catalog (T94).
  */
 import { BinReader, decodeText } from './binreader.ts';
-import { h2MapObjects, isRoadPart, isStreamPart, mp2TileParts } from './mp2objects.ts';
+import { h2MapObjects, h2PartsAt, isRoadPart, isStreamPart, mp2TileParts, type H2SpriteSink } from './mp2objects.ts';
 import { OBJ } from '../model/h3objects.ts';
 import { Terrain, blockMasks, type Hero, type MapObject, type ObjectTemplate, type PlayerInfo, type Tile, type TownInfo, type World } from '../model/world.ts';
 
@@ -276,6 +276,14 @@ function template(defName: string, objClass: number, objSubclass: number, w: num
   return { defName, objClass, objSubclass, printPriority: 0, ...blockMasks(w, h, visit) };
 }
 
+/**
+ * HoMM2 terrain flags → `Tile.mirror` (bit 0 horizontal, bit 1 vertical). In HoMM2 bit 1 flips horizontally and bit 0
+ * vertically: found by the seams between neighbouring `GROUND32.TIL` tiles on 10 maps (T101).
+ */
+export function h2Mirror(flags: number): number {
+  return ((flags & 2) >> 1) | ((flags & 1) << 1);
+}
+
 const h3Color = (c: number | undefined) => (c !== undefined && c < 6 ? H2_COLOR_TO_H3[c] : 0xff);
 
 /** World from a HoMM2 map: terrain with roads and streams, towns, heroes and all other objects (catalog T94, `mp2objects.ts`). */
@@ -289,24 +297,25 @@ export function parseMp2(data: Uint8Array): World {
     riverFrame: 0,
     road: parts[i].ground.some((p) => isRoadPart(p.icn, p.frame)) ? 1 : 0,
     roadFrame: 0,
-    mirror: t.terrainFlags & 3,
+    mirror: h2Mirror(t.terrainFlags),
   }));
 
+  // roads and streams are no objects: painted on the ground with shadows and flat details (2D look, T101)
+  const sink: H2SpriteSink = {
+    ground: parts.map((p) => p.ground.filter((q) => isRoadPart(q.icn, q.frame) || isStreamPart(q.icn, q.frame)).map((q) => ({ icn: q.icn, frame: q.frame }))),
+    castles: new Map(),
+  };
+  const others = h2MapObjects(m, (i) => tiles[i].terrain, sink);
   const objects: MapObject[] = [];
   for (const t of m.towns) {
     // the table holds the entrance; HoMM3 town templates are anchored 2 tiles right of it
     const faction = t.race < 6 ? H2_RACE_TO_FACTION[t.race] : undefined;
     const town: TownInfo = { faction, fort: (t.castleBuilt ?? t.castle) ? 1 : 0, capitol: false, mageGuild: t.mageGuild ?? 0, ...(t.race < 6 ? { h2Race: t.race } : {}) };
-    objects.push({
-      x: t.x + 2,
-      y: t.y,
-      z: 0,
-      template: template('h2town', OBJ.TOWN, faction ?? 0, 5, 3, { dx: -2, dy: 0 }),
-      owner: h3Color(t.owner),
-      town,
-    });
+    const tpl = template('h2town', OBJ.TOWN, faction ?? 0, 5, 3, { dx: -2, dy: 0 });
+    const castle = sink.castles.get(t.y * m.size + t.x);
+    if (castle) tpl.h2Parts = h2PartsAt(castle, m.size, t.x + 2, t.y);
+    objects.push({ x: t.x + 2, y: t.y, z: 0, template: tpl, owner: h3Color(t.owner), town });
   }
-  const others = h2MapObjects(m, (i) => tiles[i].terrain);
   objects.push(...others);
 
   const heroes: Hero[] = m.heroes
@@ -326,5 +335,5 @@ export function parseMp2(data: Uint8Array): World {
   const notes = [
     `Mapa HoMM2 „${m.name}“ ${m.size}×${m.size}: ${m.towns.length} měst, ${others.length} dalších objektů, ${heroes.length} hrdinů.`,
   ];
-  return { source: 'mp2', game: 'h2', name: m.name, size: m.size, levels: 1, tiles: [tiles], objects, heroes, players, notes };
+  return { source: 'mp2', game: 'h2', name: m.name, size: m.size, levels: 1, tiles: [tiles], objects, heroes, players, notes, h2Ground: sink.ground };
 }

@@ -75,7 +75,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T98 🟡 | Čtení savů fheroes2 (`fh2save.ts`): mapa, objekty, hrdinové, hráči, datum, vlastníci, spojení s mapou | 🧪 + 🗺️ | T93, T97 | L |
 | T99 | Modely HoMM2, 1. vlna podle četnosti (objekty bez ekvivalentu v H3) → pokrytí ≥ 95 % | 🗺️ + 👤 | T94 | L |
 | T100 | Modely HoMM2, 2. vlna + města 6 frakcí zvenku + bytosti a hrdinové → pokrytí ≥ 99 % | 🗺️ + 👤 | T99 | L |
-| T101 | Vzhled terénu HoMM2 (pláž, paleta), 2D vzhled ze spritů `ICN` / `TIL`, minimapa | 🧪 + 🗺️ + 👤 | T92, T94 | M |
+| T101 ✅ | Vzhled terénu HoMM2 (pláž, paleta), 2D vzhled ze spritů `ICN` / `TIL`, minimapa | 🧪 + 🗺️ + 👤 | T92, T94 | M |
 | T102 | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
 | T103 | Uzavření M7: kritéria M1, M2, M4 na mapě i savu HoMM2, ROADMAP / PROGRESS | 🗺️ + 👤 | vše | S |
 | T104 | (volitelné) Mapy `.fh2m` z editoru fheroes2 | 🗺️ | T93 | M |
@@ -193,6 +193,12 @@ s pozicí, jménem, vlastníkem a třídou podle rasy, terén sedí s mapou na 1
 ## T101 — Terén a 2D vzhled HoMM2
 
 - Pláž a paleta HoMM2 v materiálu terénu, 2D vzhled (`?look=2d`) z TIL a ICN, minimapa s barvami HoMM2.
+
+**Stav (2026-12-20):** hotovo až na 3D paletu. Krok 1 načte `HEROES2.AGG` (+ `HEROES2X.AGG`, i ze složky `DATA` a odkazem
+`&lod=/local/h2data/HEROES2.AGG,/local/h2data/HEROES2X.AGG`); 2D vzhled i pohled shora kreslí terén z `GROUND32.TIL`
+(se správným zrcadlením — bit 1 vodorovně), cesty, potoky, stíny a objekty z dílů ICN a hrdiny na koni podle rasy.
+Minimapa a zástupné barvy mají průměrné barvy terénů HoMM2. **Nezměněno:** pláž je písek a 3D materiál terénu má barvy
+H3 — pláž by potřebovala nový terén (formát odkazu `v1` je zmrazený), barvy 3D posoudí uživatel v T103.
 
 ## T102 — Sdílení a galerie
 

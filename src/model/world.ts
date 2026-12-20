@@ -47,6 +47,22 @@ export interface ObjectTemplate {
   objSubclass: number;
   /** 1 = drawn under other objects (flat things like lakes) */
   printPriority: number;
+  /** HoMM2 (T101): the sprite parts the object is drawn from, relative to the anchor (2D look from `HEROES2.AGG`). */
+  h2Parts?: H2SpritePart[];
+}
+
+/** One HoMM2 map sprite: ICN type (`ICN` in mp2objects.ts) and frame. */
+export interface H2Sprite {
+  icn: number;
+  frame: number;
+}
+
+/** HoMM2 sprite part of an object: tile offset from the anchor (≤ 0), ground layer (0 object … 3 terrain), `top` above heroes. */
+export interface H2SpritePart extends H2Sprite {
+  dx: number;
+  dy: number;
+  layer: number;
+  top?: boolean;
 }
 
 export interface MapObject {
@@ -159,6 +175,11 @@ export interface World {
    * objects picked up or defeated since the map and resolve random ones.
    */
   h2Tiles?: { type: number; icn: number; frame: number }[];
+  /**
+   * HoMM2 map (T101): sprites painted on the ground of each tile after the terrain — roads, streams, shadows and flat
+   * details that are no object — for the 2D look from `HEROES2.AGG`. Indexed like `tiles[0]`.
+   */
+  h2Ground?: H2Sprite[][];
   /** Diagnostic messages from the parser (shown in the UI). */
   notes: string[];
 }

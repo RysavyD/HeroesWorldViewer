@@ -60,13 +60,44 @@ hrbolatina (Rough 5), rozhodne vzhled v T101.
 
 Vlastní modely měst HoMM2 jen pokud se uživateli sdílené styly nebudou líbit (T100).
 
-## Objekty → třídy H3 (návrh, upřesní T94 statistikou)
+## Objekty → třídy H3 (T94, `src/formats/mp2objects.ts`)
 
-Ekvivalent v H3 (sdílený 3D model): doly a pila, alchymistická laboratoř, větrný a vodní mlýn, obydlí bytostí, truhla,
-táborák, hromady surovin, artefakty, příšery, města a hrady, hrdinové, loď a loděnice, maják, obelisk, věštba / chýše,
-studna, oáza, oltáře a svatyně kouzel, stromy, hory, kameny, jezera, řeky a cesty.
-Bez ekvivalentu → `h2:*` (seznam podle četnosti v T94): např. stany nomádů, sfinga, chrám HoMM2, stromy poznání ve stylu
-HoMM2, specifické dekorace terénu.
+Objekt HoMM2 nemá záznam s typem jako H3, skládá se z **dílů spritů po dlaždicích**: spodní díl dlaždice + addony
+(vrstva `q1 & 3`: 0 objekt, 1 pozadí — obě blokují, 2 stín, 3 terén) a horní díly (střechy, koruny stromů, nad hrdiny).
+
+- **ICN addonu** je v souboru uložené **poloviční**: `icn = ((b · 2) & 0xff) >> 2` (jinak vychází neexistující typy 13, 15…).
+- **Seskupení podle UID**: díly se stejným UID tvoří jeden objekt. Typ dlaždice (`MP2::MapObjectType`, akční = základ + 128)
+  patří jejímu **hlavnímu dílu** — spodní díl s nejnižší vrstvou, poslední v pořadí, nikdy vlajka (`FLAG32`), překryv dolu
+  (`EXTRAOVR`) ani duchové (`OBJNHAUN`).
+  1. průchod: akční typ na hlavním dílu určí akční dlaždici objektu;
+  2. průchod: neakční typ T hlasuje pro objekt na dlaždici s akčním typem T + 128 (střecha budovy přes strom nebo horu
+     dá dlaždici typ budovy), jinak pro hlavní díl; objekty bez akční dlaždice berou typ podle většiny hlasů.
+- Objekt bez typu, jehož všechny díly jsou ve vrstvě terénu (praskliny, detaily břehu), je **terén**, ne objekt.
+- **Cesty a potoky** jsou vlastnost dlaždice: `ROAD` (pevná sada snímků), `OBJNTOWN` snímky 13 + 16k, `OBJNTWRD` 13 a 29;
+  potok `STREAM` nebo `OBJNMUL2` snímky < 14 a 218–231.
+- Třídy: suroviny (`OBJNRSRC` snímek → (snímek − 1) / 2), příšery (`MONS32` snímek + 1 = id fheroes2 → bytost H3), doly
+  (surovina z tabulky obsaditelných objektů), obydlí → třída 17 s podtypem = typ, stromy podle ICN, dekorace podle ICN
+  (hory 134, kameny ve vodě 161, láva 127, praskliny 117, poušť 148, bažina 211, ostatní kameny 147). Bez ekvivalentu
+  v H3 je **9 tříd 300–308** (sfinga, Xanadu, věštírna, démonova jeskyně, hřbitov, altán, šaman, menhiry, objekt
+  rozšíření) s náhradními modely H3 v `catalog.ts`. Objekty větší než 8 × 6 se dělí na kusy (šablona H3 má 8 × 6).
+- Pokrytí 3D modely na 97 mapách: **100 %** (160 285 objektů + 1 805 plochých), `npm run inspect -- coverage local/maps/h2 --h2`.
+
+## Grafika (T92, T101, `src/formats/agg.ts`)
+
+- **AGG**: `u16` počet, počet × (`u32` hash jména, `u32` offset, `u32` velikost), data, na konci počet × 15 B jmen.
+  Hash přes jméno velkými písmeny odzadu: `hash = (hash << 5) + (hash >>> 25); sum += c; hash += sum + c` (sčítání,
+  ne rotace — bity 5–6 se překrývají). `HEROES2X.AGG` (Price of Loyalty) má přednost před `HEROES2.AGG`.
+- **ICN**: `u16` počet, `u32` velikost, hlavičky po 13 B (`i16` x, y, `u16` š, v, `u8` typ, `u32` offset od bajtu 6),
+  RLE: `00` konec řádku, `01–7F` n pixelů, `80` konec, `81–BF` přeskok, `C0` stín (úroveň v bitech 2–5), `C1` počet + barva,
+  `C2–FF` (n − C0) × barva; typ & `0x20` = jednobarevný sprite. Paleta `KB.PAL` 256 × RGB po 6 bitech.
+- **TIL** `GROUND32.TIL`: `u16` počet (432), `u16` 32, `u16` 32, indexy palety. **Příznaky terénu: bit 1 zrcadlí
+  vodorovně, bit 0 svisle** (opačně než H3; zjištěno podle švů mezi sousedními dlaždicemi na 10 mapách, `h2Mirror`).
+- **2D vzhled HoMM2** (T101): šablona objektu nese `h2Parts` (díly vůči kotvě, bez stínů, horní díly poslední), města
+  dostanou díly hradu podle vstupní dlaždice; `World.h2Ground` = co se maluje na zem po terénu (cesty, potoky, stíny,
+  terénní detaily). `AssetProvider` s `AggLibrary` z dílů složí sprite stejně velký jako DEF v H3, hrdina na koni je
+  `KNGT32`…`NECR32` snímek 18 (bokem). Grafika se načte v kroku 1 (složka `DATA` nebo `HEROES2.AGG`).
+- Minimapa a zástupné barvy terénu HoMM2: průměry dlaždic `GROUND32.TIL` (`H2_TERRAIN_COLORS`). Pláž zůstává pískem
+  (H3 nemá pláž a formát odkazu je zmrazený); 3D materiál terénu používá barvy H3.
 
 ## Audit herní nezávislosti (T91 → změny v T95)
 
@@ -78,7 +109,7 @@ HoMM2, specifické dekorace terénu.
 - Hrdinové: `heroes.ts` (`heroMapDef`, `heroClassName`) zná třídy 0–15 H3 → HoMM2 má 6 tříd podle frakce; potřeba
   `heroClassName` podle hry.
 - Snapshot `v1`: terén u8, třída u8 / podtřída u16, frakce u8 → HoMM2 data se vejdou (ověří T102).
-- Grafika 2D (`assets.ts`, `layers2d.ts`) čte LOD/DEF → pro HoMM2 nová větev AGG/ICN (T92, T101).
+- Grafika 2D (`assets.ts`, `layers2d.ts`) čte LOD/DEF → pro HoMM2 nová větev AGG/ICN (T92, T101) — hotovo, viz Grafika.
 
 ## Savy
 

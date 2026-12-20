@@ -14,7 +14,7 @@ const EXP = join(DIR, 'HEROES2X.AGG');
 describe.skipIf(!existsSync(BASE))('HoMM2 AGG archives', () => {
   const lib = new AggLibrary();
   lib.add(new AggArchive(new Uint8Array(readFileSync(BASE))));
-  if (existsSync(EXP)) lib.add(new AggArchive(new Uint8Array(readFileSync(EXP))), true);
+  if (existsSync(EXP)) lib.add(new AggArchive(new Uint8Array(readFileSync(EXP)), 'HEROES2X.AGG'), true);
 
   it('every ICN and TIL decodes', () => {
     let sprites = 0;

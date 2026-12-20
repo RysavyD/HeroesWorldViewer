@@ -42,7 +42,7 @@ function openLibrary(paths: string[]): AggLibrary {
   const lib = new AggLibrary();
   for (const p of paths) {
     try {
-      lib.add(new AggArchive(new Uint8Array(readFileSync(p))), /x\.agg$/i.test(basename(p)));
+      lib.add(new AggArchive(new Uint8Array(readFileSync(p)), basename(p)), /x\.agg$/i.test(basename(p)));
     } catch (err) {
       die(`${p}: ${(err as Error).message}`);
     }

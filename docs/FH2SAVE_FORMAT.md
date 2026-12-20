@@ -60,4 +60,5 @@ dlaždice (`mergeSaveWithMap`). Pak ultimátní artefakt, datum, objekty se zpr�
 a značka `ff 03`.
 
 **Sebrané objekty:** dlaždice sebrané suroviny nebo truhly má v savu typ 0 a žádnou část objektu (ověřeno h2a → h2b,
-5 surovin a truhla). Použije se, až mapa HoMM2 bude mít tyto objekty (T94).
+5 surovin a truhla). Od T94 se objekty mapy s akční dlaždicí bez akčního typu v savu nekreslí (`h2ObjectsInSave`):
+h2b skryje 6 objektů včetně rudy na 19,13, kterou hráč sebral.

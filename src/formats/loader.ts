@@ -83,7 +83,8 @@ export function mergeSaveWithMap(save: World, map: World): World {
   let tiles = tilesFound || !sameSize ? save.tiles : map.tiles;
   let mapObjects = map.objects;
   if (sameSize && save.h2Tiles) {
-    tiles = [tiles[0].map((t, i) => ({ ...t, road: map.tiles[0][i].road, river: map.tiles[0][i].river })), ...tiles.slice(1)];
+    // roads, streams and the terrain sprites' mirroring come from the map (the original save keeps no flags)
+    tiles = [tiles[0].map((t, i) => ({ ...t, road: map.tiles[0][i].road, river: map.tiles[0][i].river, mirror: map.tiles[0][i].mirror })), ...tiles.slice(1)];
     const before = mapObjects.length;
     mapObjects = h2ObjectsInSave(mapObjects, save.h2Tiles, save.size);
     if (before > mapObjects.length) notes.push(`Ze savu: ${before - mapObjects.length} objektů sebráno nebo poraženo.`);
@@ -93,6 +94,7 @@ export function mergeSaveWithMap(save: World, map: World): World {
     tiles,
     objects: save.objects.length ? save.objects : sameSize ? withOwners(mapObjects, save.owners) : [],
     heroes: save.heroes.length ? save.heroes : map.heroes,
+    ...(sameSize && map.h2Ground ? { h2Ground: map.h2Ground } : {}),
     notes: [
       ...notes,
       save.objects.length
@@ -124,7 +126,15 @@ export function h2ObjectsInSave(objects: MapObject[], h2Tiles: NonNullable<World
       continue;
     }
     const cls = h2ObjectClass(t.type, t.icn, t.frame);
-    out.push(cls ? { ...o, template: { ...o.template, objClass: cls.cls, objSubclass: cls.sub }, h2: { ...o.h2, type: t.type } } : o);
+    if (!cls) {
+      out.push(o);
+      continue;
+    }
+    // the sprite on the action tile is the resolved one (2D look)
+    const dx = o.h2.x - o.x;
+    const dy = o.h2.y - o.y;
+    const h2Parts = o.template.h2Parts?.map((p) => (!p.top && p.dx === dx && p.dy === dy && p.layer <= 1 ? { ...p, icn: t.icn, frame: t.frame } : p));
+    out.push({ ...o, template: { ...o.template, objClass: cls.cls, objSubclass: cls.sub, ...(h2Parts ? { h2Parts } : {}) }, h2: { ...o.h2, type: t.type } });
   }
   return out;
 }

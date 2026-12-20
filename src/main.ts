@@ -1,5 +1,6 @@
 import { nearestTownGate, TOWN_IN_SIGHT } from './model/townview.ts';
 import { LodArchive, LodLibrary, lodTableEnd } from './formats/lod.ts';
+import { AggArchive, AggLibrary } from './formats/agg.ts';
 import { loadWorldFile, mergeSaveWithMap } from './formats/loader.ts';
 import { describeLoadError } from './formats/errors.ts';
 import { demoWorld } from './model/demo.ts';
@@ -179,6 +180,8 @@ async function refineQuality(): Promise<void> {
   storeQuality(quality);
 }
 const lod = new LodLibrary();
+/** HoMM2 graphics (T101): `HEROES2.AGG` and the expansion's `HEROES2X.AGG`. */
+const agg = new AggLibrary();
 let assets = new AssetProvider();
 let saveWorld: World | undefined;
 let mapWorld: World | undefined;
@@ -201,7 +204,7 @@ eyeHeight.value = String(EYE_HEIGHT[look]);
 /** Game terrain texture and sprite fallback are 3D-only options and need the LOD (user decision 2026-12-16): hidden otherwise. */
 function syncLookOptions(): void {
   for (const box of [gameTexture, spriteFallback]) {
-    box.disabled = !lod.size || look !== '3d';
+    box.disabled = (!lod.size && !agg.size) || look !== '3d';
     box.closest('label')!.hidden = box.disabled;
   }
 }
@@ -729,8 +732,19 @@ async function addLodFiles(files: File[]): Promise<File[]> {
   const accepted: File[] = [];
   const status = $('lodStatus');
   const lods = files.filter((f) => /\.lod$/i.test(f.name));
-  if (files.length && !lods.length) {
-    lodSkipped.push('ve výběru není žádný .lod soubor');
+  const aggs = files.filter((f) => /^heroes2x?\.agg$/i.test(f.name));
+  if (files.length && !lods.length && !aggs.length) {
+    lodSkipped.push('ve výběru není žádný .lod ani HEROES2.AGG');
+  }
+  for (const f of aggs) {
+    status.textContent = `Načítám ${f.name}…`;
+    try {
+      const expansion = /x\.agg$/i.test(f.name);
+      agg.add(new AggArchive(await readFile(f), f.name.toUpperCase()), expansion);
+      accepted.push(f);
+    } catch (err) {
+      lodSkipped.push(`${f.name}: ${(err as Error).message}`);
+    }
   }
   for (const [i, f] of lods.entries()) {
     status.textContent = `Načítám ${f.name} (${i + 1}/${lods.length})…`;
@@ -747,7 +761,7 @@ async function addLodFiles(files: File[]): Promise<File[]> {
       lodSkipped.push((err as Error).message.startsWith(f.name) ? (err as Error).message : `${f.name}: ${(err as Error).message}`);
     }
   }
-  assets = new AssetProvider(lod);
+  assets = new AssetProvider(lod, agg);
   updateLodStatus();
   void render();
   return accepted;
@@ -769,6 +783,7 @@ dirPickBtn.hidden = !showDirectoryPicker;
 
 async function loadFolder(handle: DirHandle): Promise<void> {
   lod.clear();
+  agg.clear();
   pickedLods = [];
   lodSkipped = [];
   const accepted = await addLodFiles(await lodFilesOf(handle));
@@ -813,6 +828,7 @@ dirPickBtn.addEventListener('click', async () => {
 forgetBtn.addEventListener('click', async () => {
   await lodStore.forget();
   lod.clear();
+  agg.clear();
   lodSkipped = [];
   lodOrigin = '';
   assets = new AssetProvider();
@@ -855,15 +871,17 @@ async function restoreLods(): Promise<void> {
 function updateLodStatus(): void {
   const lines: string[] = [];
   let warn = false;
-  if (!lod.size) lines.push('Bez herních souborů — zástupná grafika.');
-  else lines.push(`Načteno (od nejvyšší přednosti): ${lod.names.join(', ')}${lodOrigin ? ` — ${lodOrigin}` : ''}`);
-  if (!lod.size && lodOrigin) lines.push(lodOrigin);
+  const loaded = [...lod.names, ...agg.archiveNames];
+  if (!loaded.length) lines.push('Bez herních souborů — zástupná grafika.');
+  else lines.push(`Načteno (od nejvyšší přednosti): ${loaded.join(', ')}${lodOrigin ? ` — ${lodOrigin}` : ''}`);
+  if (!loaded.length && lodOrigin) lines.push(lodOrigin);
+  if (world?.game === 'h2' && lod.size && !agg.size) lines.push('Mapa je z Heroes II — její grafiku má HEROES2.AGG (složka DATA), sprity HoMM3 se nepoužijí.');
   if (lodSkipped.length) lines.push(`Přeskočeno: ${lodSkipped.join('; ')}`);
   if (lod.size && !lod.has('grastl.def')) {
     lines.push('Chybí grafika terénu (grastl.def) — potřebuješ H3sprite.lod.');
     warn = true;
   }
-  if (lod.size && world) {
+  if (lod.size && world && world.game !== 'h2') {
     const missing = lod.missing(world.objects.map((o) => o.template.defName));
     if (missing.length) {
       const shown = missing.slice(0, 10).join(', ');
@@ -889,6 +907,7 @@ lodInput.addEventListener('change', async () => {
 lodDirInput.addEventListener('change', () => {
   // a new folder replaces what was loaded before (a different installation)
   lod.clear();
+  agg.clear();
   lodSkipped = [];
   lodOrigin = '';
   void addLodFiles([...(lodDirInput.files ?? [])]).then((files) => rememberCopies((pickedLods = files)));
@@ -1237,12 +1256,15 @@ async function openFromUrl(): Promise<void> {
   try {
     const open = params.get('open');
     const map = params.get('map');
-    const lodUrl = params.get('lod');
-    if (lodUrl) {
+    // `&lod=` may repeat (comma-separated) and name HoMM2 archives (`…/HEROES2.AGG`, T101)
+    for (const lodUrl of (params.get('lod') ?? '').split(',').filter(Boolean)) {
       const res = await fetch(lodUrl);
       if (!res.ok) throw new Error(`${lodUrl}: HTTP ${res.status}`);
-      lod.add(new LodArchive(decodeURIComponent(lodUrl.split('/').pop() ?? lodUrl), new Uint8Array(await res.arrayBuffer())));
-      assets = new AssetProvider(lod);
+      const name = decodeURIComponent(lodUrl.split('/').pop() ?? lodUrl);
+      const data = new Uint8Array(await res.arrayBuffer());
+      if (/\.agg$/i.test(name)) agg.add(new AggArchive(data, name.toUpperCase()), /x\.agg$/i.test(name));
+      else lod.add(new LodArchive(name, data));
+      assets = new AssetProvider(lod, agg);
       updateLodStatus();
     }
     if (open === 'demo') {

@@ -3,12 +3,13 @@
  * owned objects in the player's colour. Pixel data and coordinate conversion have no DOM (tested in Node); the canvas
  * and the viewpoint overlay live in `main.ts`.
  */
-import { TERRAIN_COLORS } from './assets.ts';
+import { H2_TERRAIN_COLORS, TERRAIN_COLORS } from './assets.ts';
 import { OBJ } from '../model/h3objects.ts';
 import { PLAYER_COLORS, templateTiles, type World } from '../model/world.ts';
 
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const TERRAIN_RGB = TERRAIN_COLORS.map(rgb);
+const H2_TERRAIN_RGB = H2_TERRAIN_COLORS.map(rgb);
 const RIVER_RGB: [number, number, number] = [70, 130, 210];
 const LAVA_RIVER_RGB: [number, number, number] = [220, 90, 30];
 const ROAD_RGB: [number, number, number] = [200, 175, 120];
@@ -22,9 +23,10 @@ export function minimapPixels(world: World, z: number): Uint8ClampedArray {
   const n = world.size;
   const px = new Uint8ClampedArray(n * n * 4);
   const tiles = world.tiles[z] ?? [];
+  const terrainRgb = world.game === 'h2' ? H2_TERRAIN_RGB : TERRAIN_RGB;
   for (let i = 0; i < n * n; i++) {
     const t = tiles[i];
-    const c = t ? (t.river ? (t.river === 4 ? LAVA_RIVER_RGB : RIVER_RGB) : t.road ? ROAD_RGB : TERRAIN_RGB[t.terrain]) ?? TERRAIN_RGB[0] : [0, 0, 0];
+    const c = t ? (t.river ? (t.river === 4 ? LAVA_RIVER_RGB : RIVER_RGB) : t.road ? ROAD_RGB : terrainRgb[t.terrain]) ?? terrainRgb[0] : [0, 0, 0];
     px.set([c[0], c[1], c[2], 255], i * 4);
   }
   const shade = (x: number, y: number, k: number) => {

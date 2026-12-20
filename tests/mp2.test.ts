@@ -1,11 +1,12 @@
 /** HoMM2 maps (T93) over synthetic maps from `buildMp2`; the 97 original maps are covered by `tests/local/maps.test.ts`. */
 import { describe, expect, it } from 'vitest';
 import { loadWorldFile } from '../src/formats/loader.ts';
-import { h2Terrain, looksLikeMp2, parseMp2, readMp2 } from '../src/formats/mp2.ts';
+import { h2Mirror, h2Terrain, looksLikeMp2, parseMp2, readMp2 } from '../src/formats/mp2.ts';
+import { minimapPixels } from '../src/render/minimap.ts';
 import { OBJ } from '../src/model/h3objects.ts';
 import { heroLabel } from '../src/model/heroes.ts';
 import { townStations } from '../src/model/viewpoint.ts';
-import { H2_CLASS, groupMp2Objects } from '../src/formats/mp2objects.ts';
+import { H2_CLASS, ICN, groupMp2Objects } from '../src/formats/mp2objects.ts';
 import { Terrain, templateFootprint } from '../src/model/world.ts';
 import { buildMp2, buildSodMap } from './builders.ts';
 
@@ -34,6 +35,34 @@ const MAP = buildMp2({
   roads: [[2, 30], [3, 30], [4, 30]],
   streams: [[2, 31]],
   addons: 2,
+});
+
+describe('HoMM2 sprites for the 2D look (T101)', () => {
+  it('objects keep their sprite parts, roads and flat details go to the ground', async () => {
+    const w = await loadWorldFile('ostrovy.mp2', MAP);
+    const tree = w.objects.find((o) => o.x === 20 && o.y === 25)!;
+    const parts = tree.template.h2Parts!;
+    expect(parts.filter((p) => !p.top).map((p) => [p.dx, p.dy])).toEqual([[-2, -1], [-1, -1], [0, -1], [-2, 0], [-1, 0], [0, 0]]);
+    expect(parts.filter((p) => p.top).length).toBe(3); // crowns, drawn last
+    expect(parts.slice(-3).every((p) => p.top)).toBe(true);
+    expect(w.objects.find((o) => o.x === 24 && o.y === 25)!.template.h2Parts).toEqual([{ icn: 46, frame: 13, layer: 0, dx: 0, dy: 0 }]);
+    const ground = (x: number, y: number) => w.h2Ground![y * 36 + x];
+    expect(ground(3, 30)).toEqual([expect.objectContaining({ icn: ICN.ROAD })]);
+    expect(ground(2, 31).length).toBe(1); // stream
+    expect(ground(27, 25)).toEqual([{ icn: 57, frame: 200 }]); // the crack is painted on the ground
+    expect(ground(28, 25)).toEqual([]);
+  });
+
+  it('terrain flags: bit 1 mirrors horizontally, bit 0 vertically', () => {
+    expect([0, 1, 2, 3].map(h2Mirror)).toEqual([0, 2, 1, 3]);
+  });
+
+  it('minimap of a HoMM2 world uses the HoMM2 terrain colours', async () => {
+    const w = await loadWorldFile('ostrovy.mp2', MAP);
+    const px = minimapPixels(w, 0);
+    expect(Array.from(px.subarray(0, 3))).toEqual([0x20, 0x54, 0xad]); // water at 0,0
+    expect(Array.from(minimapPixels({ ...w, game: undefined }, 0).subarray(0, 3))).not.toEqual([0x20, 0x54, 0xad]);
+  });
 });
 
 describe('HoMM2 map (T93)', () => {

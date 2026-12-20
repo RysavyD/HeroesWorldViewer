@@ -7,7 +7,7 @@
  * heroes are taken from the original `.mp2` map (`mergeSaveWithMap`), like a HoMM3 save without its object list.
  */
 import { decodeText } from './binreader.ts';
-import { h2Terrain, H2_COLOR_TO_H3, H2_RACE_NAMES, H2_RACE_TO_HERO_CLASS } from './mp2.ts';
+import { h2Mirror, h2Terrain, H2_COLOR_TO_H3, H2_RACE_NAMES, H2_RACE_TO_HERO_CLASS } from './mp2.ts';
 import { MP2_OBJ } from './mp2.ts';
 import type { GameDate, Hero, PlayerInfo, Tile, World } from '../model/world.ts';
 
@@ -273,7 +273,7 @@ export async function parseFh2Save(data: Uint8Array): Promise<World> {
     riverFrame: 0,
     road: 0,
     roadFrame: 0,
-    mirror: t.terrainFlags & 3,
+    mirror: h2Mirror(t.terrainFlags),
   }));
   // heroes on the map: the tile says who stands there, the record gives name and owner
   const heroes: Hero[] = [];

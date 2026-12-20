@@ -33,10 +33,15 @@ describe('AGG archive (T92)', () => {
   it('expansion archive overrides the base game', () => {
     const lib = new AggLibrary();
     lib.add(new AggArchive(buildAgg([{ name: 'A.ICN', data: bytes(1) }, { name: 'B.ICN', data: bytes(2) }])));
-    lib.add(new AggArchive(buildAgg([{ name: 'A.ICN', data: bytes(7) }])), true);
+    lib.add(new AggArchive(buildAgg([{ name: 'A.ICN', data: bytes(7) }]), 'HEROES2X.AGG'), true);
     expect(lib.read('A.ICN')![0]).toBe(7);
     expect(lib.read('B.ICN')![0]).toBe(2);
     expect(lib.names()).toEqual(['A.ICN', 'B.ICN']);
+    expect(lib.archiveNames).toEqual(['HEROES2X.AGG', 'HEROES2.AGG']);
+    // the same archive again replaces the first one
+    lib.add(new AggArchive(buildAgg([{ name: 'B.ICN', data: bytes(5) }])));
+    expect(lib.size).toBe(2);
+    expect(lib.read('B.ICN')![0]).toBe(5);
   });
 });
 

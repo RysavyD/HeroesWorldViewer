@@ -9,7 +9,7 @@
  * documentation, verified by statistics over the 97 maps of the original game.
  */
 import { OBJ } from '../model/h3objects.ts';
-import type { MapObject, ObjectTemplate } from '../model/world.ts';
+import type { H2Sprite, H2SpritePart, MapObject, ObjectTemplate } from '../model/world.ts';
 import type { Mp2Map } from './mp2.ts';
 
 /** ICN type of a sprite part (object name byte >> 2). */
@@ -696,21 +696,53 @@ function h2Template(cls: number, sub: number, tiles: { x: number; y: number; blo
 
 export type H2MapObject = MapObject;
 
+/** What `h2MapObjects` leaves out of the objects, for the 2D look (T101). */
+export interface H2SpriteSink {
+  /** Sprites painted on the ground per tile: shadows and parts of things that are no object (shore, painted ground). */
+  ground: H2Sprite[][];
+  /** Castle and town sprite parts by their entrance tile (towns come from the map's town table). */
+  castles: Map<number, H2Part[]>;
+}
+
+/** Parts of an object relative to an anchor: ground parts (no shadows) from the back layer forward, then the top ones. */
+export function h2PartsAt(parts: H2Part[], size: number, ax: number, ay: number): H2SpritePart[] {
+  const order = (p: H2Part) => (p.top ? -1 : p.layer);
+  return parts
+    .filter((p) => p.top || p.layer !== LAYER.SHADOW)
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => order(b.p) - order(a.p) || a.i - b.i)
+    .map(({ p }) => ({ icn: p.icn, frame: p.frame, layer: p.layer, dx: (p.tile % size) - ax, dy: Math.floor(p.tile / size) - ay, ...(p.top ? { top: true } : {}) }));
+}
+
 /**
  * Map objects (HoMM3 classes) from a HoMM2 map, except towns and heroes (own tables in `parseMp2`). Mines take their
  * resource from the capture table at the entrance. Objects larger than 8 × 6 tiles are split into chunks.
  */
-export function h2MapObjects(m: Mp2Map, terrainAt: (i: number) => number): H2MapObject[] {
+export function h2MapObjects(m: Mp2Map, terrainAt: (i: number) => number, sink?: H2SpriteSink): H2MapObject[] {
   const size = m.size;
   const captureAt = new Map(m.captures.map((c) => [c.y * size + c.x, c.type]));
   const out: H2MapObject[] = [];
+  const toGround = (parts: H2Part[]) => {
+    if (sink) for (const p of parts) if (!p.top) sink.ground[p.tile].push({ icn: p.icn, frame: p.frame });
+  };
   for (const o of groupMp2Objects(m)) {
+    // shadows are painted on the ground under every object
+    toGround(o.parts.filter((p) => !p.top && p.layer === LAYER.SHADOW));
     const ground = o.parts.filter((p) => !p.top && p.layer !== LAYER.SHADOW);
     // untyped flat parts (cracks, shore details, painted ground) belong to the terrain, not to the objects
-    if (!ground.length || (!o.type && ground.every((p) => p.layer === LAYER.TERRAIN))) continue;
+    if (!ground.length || (!o.type && ground.every((p) => p.layer === LAYER.TERRAIN))) {
+      toGround(ground);
+      continue;
+    }
     const ref = (o.action >= 0 ? ground.find((p) => p.tile === o.action) : undefined) ?? ground[ground.length - 1];
     const cls = h2ObjectClass(o.type, ref.icn, ref.frame, terrainAt(ref.tile));
-    if (!cls) continue;
+    if (!cls) {
+      const base = o.type & 0x7f;
+      if (base === H2T.CASTLE || base === H2T.RANDOM_TOWN || base === H2T.RANDOM_CASTLE) {
+        if (o.action >= 0) sink?.castles.set(o.action, o.parts);
+      } else if (base !== H2T.HERO && base !== H2T.EVENT && !ground.some((p) => p.icn === ICN.MINIHERO)) toGround(ground);
+      continue;
+    }
     if ((o.type & 0x7f) === H2T.MINE) {
       const k = captureAt.get(o.action);
       if (k !== undefined && k >= 2 && k <= 6) cls.sub = k;
@@ -736,6 +768,16 @@ export function h2MapObjects(m: Mp2Map, terrainAt: (i: number) => number): H2Map
         const ax = Math.max(...chunk.map((t) => t.x));
         const ay = Math.max(...chunk.map((t) => t.y));
         const obj: H2MapObject = { x: ax, y: ay, z: 0, template: h2Template(cls.cls, cls.sub, chunk, ax, ay, defName) };
+        if (sink) {
+          // the chunk's columns; rows above the object (roofs, crowns) go to its top chunk
+          const top = cy - MAX_H < minY;
+          const mine = o.parts.filter((p) => {
+            const x = p.tile % size;
+            const y = Math.floor(p.tile / size);
+            return x <= cx && x > cx - MAX_W && y <= cy && (y > cy - MAX_H || top);
+          });
+          obj.template.h2Parts = h2PartsAt(mine, size, ax, ay);
+        }
         const visit = chunk.find((t) => t.visit);
         if (visit) obj.h2 = { type: o.type, x: visit.x, y: visit.y };
         out.push(obj);
