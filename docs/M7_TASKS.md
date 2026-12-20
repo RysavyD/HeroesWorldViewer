@@ -233,3 +233,5 @@ sprite HoMM2, když se do pole DEF napíše jméno `.ICN` (načtené `HEROES2.AG
 | Sdílený odkaz | `inspect snapshot --h2`, otevření odkazu | ✅ max 5 982 znaků, save h2b 1 406 znaků, otevře stejný záběr |
 
 Zbývá mimo kritéria: vlastní 3D modely HoMM2 (T99, T100 — teď náhradní modely H3), barvy 3D terénu, `.fh2m` (T104).
+
+**Rozhodnutí uživatele 2026-12-20:** M7 se odškrtne až po dokončení všech tasků (včetně T99, T100), ne jen po této tabulce.
