@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { interiorFromTown, randomTownFaction } from '../src/model/interior.ts';
+import { FACTION_BUILDINGS, fullBuildings } from '../src/model/townbuildings.ts';
+import { RING, SLOTS, facingCentre, polar, slotOf, wallSpec } from '../src/render/interior/layout.ts';
+import { ENVIRONS } from '../src/render/interior/environ.ts';
+
+describe('interior layout (T110)', () => {
+  it('has a slot for every slot key of every faction (except the walls)', () => {
+    for (const f of FACTION_BUILDINGS) for (const b of f.buildings) if (b.slot !== 'walls') expect(slotOf(b.slot), `${f.name} ${b.name}`).toBeDefined();
+  });
+
+  it('slots do not overlap and keep the gate free', () => {
+    for (let i = 0; i < SLOTS.length; i++) {
+      const a = SLOTS[i];
+      const pa = polar(a.angle, a.dist);
+      expect(Math.abs(((a.angle + 360) % 360) - 180)).toBeGreaterThan(20); // the gate at 180°
+      for (let j = i + 1; j < SLOTS.length; j++) {
+        const b = SLOTS[j];
+        const pb = polar(b.angle, b.dist);
+        const gap = Math.hypot(pa.x - pb.x, pa.z - pb.z);
+        expect(gap, `${a.key} × ${b.key}`).toBeGreaterThan((Math.max(a.w, a.d) + Math.max(b.w, b.d)) / 2 - 0.5);
+      }
+      expect(a.dist + a.d / 2).toBeLessThan(RING.walls - 1);
+    }
+  });
+
+  it('faces the centre', () => {
+    for (const angle of [0, 90, -45, 180]) {
+      const p = polar(angle, 10);
+      // local +Z after the rotation points back to the centre
+      const r = facingCentre(angle);
+      const fx = Math.sin(r), fz = Math.cos(r);
+      expect(fx * -p.x + fz * -p.z).toBeCloseTo(10, 5);
+    }
+  });
+
+  it('walls grow with the fortification', () => {
+    const h = [0, 1, 2, 3].map((f) => wallSpec(f).height);
+    expect(h).toEqual([...h].sort((a, b) => a - b));
+    expect(wallSpec(3).towers.length).toBeGreaterThan(wallSpec(2).towers.length);
+    for (const a of wallSpec(3).towers) expect(Math.abs(a - 180)).toBeGreaterThan(wallSpec(3).gateHalfAngle);
+  });
+
+  it('has surroundings for all 12 factions', () => {
+    expect(ENVIRONS).toHaveLength(12);
+  });
+});
+
+describe('interior spec (T110)', () => {
+  it('takes the town of a save or map, normalized', () => {
+    const spec = interiorFromTown({ faction: 1, fort: 1, capitol: false, mageGuild: 1, buildings: [0, 5, 7, 10, 23, 30, 39] }, { x: 8, y: 68, z: 0 }, 0);
+    expect(spec).toMatchObject({ faction: 1, owner: 0, buildings: [0, 5, 7, 10, 30, 32, 39] });
+  });
+  it('gives a random town a stable faction and falls back to the compact info', () => {
+    const f = randomTownFaction(3, 4, 0);
+    expect(f).toBe(randomTownFaction(3, 4, 0));
+    expect(f).toBeLessThan(9);
+    const spec = interiorFromTown({ fort: 2, capitol: true, mageGuild: 2 }, { x: 3, y: 4, z: 0 });
+    expect(spec.faction).toBe(f);
+    expect(spec.buildings).toEqual(expect.arrayContaining([0, 1, 7, 8, 10, 11, 12, 13]));
+  });
+  it('full town keeps every building', () => {
+    expect(interiorFromTown({ faction: 1, fort: 3, capitol: true, mageGuild: 5, buildings: fullBuildings(1) }, { x: 0, y: 0, z: 0 }).buildings).toEqual(fullBuildings(1));
+  });
+});

@@ -34,6 +34,12 @@ const LOOKS: Record<Look, Layer[]> = {
   '3d': [lightsLayer, terrainLayer, horizonLayer, caveLayer, scatterLayer, waterLayer, objectLayer],
 };
 
+/** Town interior (M8, T110): the scene module is loaded only on entering a town. */
+const interiorLayer: Layer = async function interior(ctx) {
+  const { buildInterior } = await import('../interior/scene.ts');
+  return buildInterior(ctx, ctx.opts.interior!);
+};
+
 /**
  * First-person 360° view from a hero's tile: camera, controls, sky, fog and export. The content comes from
  * layers (`layers2d.ts`, `layers3d.ts`) chosen by the look; see docs/RENDER_3D.md.
@@ -403,7 +409,7 @@ export class PanoramaView {
   async show(world: World, viewpoint: Viewpoint, assets: AssetProvider, opts: ViewOptions): Promise<void> {
     const t0 = performance.now();
     // build into a fresh group first, so a slower earlier call cannot mix its objects into this one
-    const heightfield = RELIEF[opts.look] ? buildHeightfield(world, groundRect(viewpoint, opts.radius), viewpoint) : undefined;
+    const heightfield = RELIEF[opts.look] && !opts.interior ? buildHeightfield(world, groundRect(viewpoint, opts.radius), viewpoint) : undefined;
     const ctx: LayerContext = {
       world,
       viewpoint,
@@ -430,7 +436,7 @@ export class PanoramaView {
     const token = ++this.showToken;
     const built: BuiltLayer[] = [];
     const layerMs: Record<string, number> = { heightfield: Math.round(performance.now() - t0) };
-    for (const layer of LOOKS[opts.look]) {
+    for (const layer of opts.interior ? [lightsLayer, interiorLayer] : LOOKS[opts.look]) {
       const tl = performance.now();
       built.push(await layer(ctx));
       layerMs[layer.name || '?'] = Math.round(performance.now() - tl);
@@ -447,7 +453,8 @@ export class PanoramaView {
     }
 
     this.clear();
-    const R = Math.round(opts.radius);
+    // inside a town (M8) the haze starts further: the horizon around the walls stays readable
+    const R = Math.round(opts.radius * (opts.interior ? 1.8 : 1));
     // eye above the ground (relief in the 3D look)
     this.camera.position.set(ctx.cx, ctx.heightAt(ctx.cx, ctx.cz) + opts.eyeHeight, ctx.cz);
 

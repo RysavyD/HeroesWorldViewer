@@ -1,4 +1,7 @@
 import { nearestTownGate, TOWN_IN_SIGHT } from './model/townview.ts';
+import { interiorFromTown, type InteriorSpec } from './model/interior.ts';
+import { INTERIOR_EYE, INTERIOR_RADIUS } from './render/interior/layout.ts';
+import type { MapObject } from './model/world.ts';
 import { LodArchive, LodLibrary, lodTableEnd } from './formats/lod.ts';
 import { AggArchive, AggLibrary } from './formats/agg.ts';
 import { loadWorldFile, mergeSaveWithMap } from './formats/loader.ts';
@@ -253,6 +256,8 @@ async function readFile(f: File): Promise<Uint8Array> {
 }
 
 function options(): ViewOptions {
+  // inside a town (M8, T112): always the 3D look, the interior's own radius and eye height
+  if (inside) return { ...DEFAULT_VIEW, look: '3d', eyeHeight: INTERIOR_EYE, radius: INTERIOR_RADIUS, pixelated: false, interior: inside };
   return { ...DEFAULT_VIEW, look, eyeHeight: +eyeHeight.value, radius: +radius.value, pixelated: pixelated.checked, gameTexture: gameTexture.checked, spriteFallback: spriteFallback.checked };
 }
 
@@ -326,17 +331,63 @@ townBtn.addEventListener('click', () => {
   updateTownButton(hero);
 });
 
+// ---------------------------------------------------------------- inside a town (M8, T112)
+
+const tbInside = $<HTMLButtonElement>('tbInside');
+/** The town interior shown instead of the map, undefined = outside. */
+let inside: InteriorSpec | undefined;
+/** Camera direction outside, restored on the way back out. */
+let outsideDir: { yaw: number; pitch: number } | undefined;
+
+/** The town the viewpoint belongs to: a town viewpoint, or a gate within 2 tiles. HoMM2 towns have no interior yet (M9). */
+function townForStation(s: Station | undefined): MapObject | undefined {
+  if (!world || !s) return undefined;
+  const o = s.kind === 'town' && s.index !== undefined ? world.objects[s.index] : nearestTownGate(world, s, 2)?.town;
+  return o?.town && o.town.h2Race === undefined ? o : undefined;
+}
+
+function updateInsideButton(): void {
+  const town = inside ? undefined : townForStation(currentStation());
+  tbInside.hidden = viewer || mode !== '360' || (!inside && !town);
+  tbInside.textContent = inside ? 'Ven z města' : 'Do města';
+}
+
+async function enterTown(spec?: InteriorSpec): Promise<void> {
+  if (!spec) {
+    const o = townForStation(currentStation());
+    if (!o?.town) return;
+    spec = interiorFromTown(o.town, { x: o.x, y: o.y, z: o.z }, o.owner);
+  }
+  if (!inside) outsideDir = view.direction();
+  inside = spec;
+  view.setDirection(0, 0); // the town hall
+  syncDpad();
+  await render();
+}
+
+async function leaveTown(): Promise<void> {
+  if (!inside) return;
+  inside = undefined;
+  syncDpad();
+  await render();
+  if (outsideDir) view.setDirection(outsideDir.yaw, outsideDir.pitch);
+  outsideDir = undefined;
+}
+
+tbInside.addEventListener('click', () => void (inside ? leaveTown() : enterTown()));
+
 let renderToken = 0;
 async function render(): Promise<void> {
   const hero = currentStation();
   if (!world || !hero) return;
   const token = ++renderToken;
-  if (mode !== 'top') aimAtTown(hero);
+  if (mode !== 'top' && !inside) aimAtTown(hero);
+  updateInsideButton();
   empty.style.display = 'none';
   if (mode === 'top') return renderTop(token);
   await view.show(world, hero, assets, options());
   if (token !== renderToken) return;
-  drawMinimap();
+  if (!inside) drawMinimap();
   exportBtn.disabled = false;
   shareBtn.disabled = false;
   benchBtn.disabled = false;
@@ -387,7 +438,7 @@ let lastStepMs = 0;
 
 function syncDpad(): void {
   // the link viewer has only the crop in sight: no walking, no minimap (T73)
-  dpad.hidden = !world || mode !== '360' || viewer;
+  dpad.hidden = !world || mode !== '360' || viewer || !!inside;
   toolbar.hidden = !world || mode !== '360';
   // shown once its pixels belong to the current world (the first scene of a new world is still being built)
   minimapEl.hidden = dpad.hidden || !mmKey.startsWith(`${worldGen}|`);
@@ -396,7 +447,7 @@ function syncDpad(): void {
 
 /** One step of the viewpoint (buttons, keys); an impassable tile refuses it with a message (decision 2026-12-17). */
 function move(dir: StepDir | 'level'): void {
-  if (!world || mode !== '360') return;
+  if (!world || mode !== '360' || inside) return;
   const from = pendingStep ?? currentStation();
   if (!from) return;
   const r = step(world, from, dir);
@@ -591,6 +642,7 @@ function tileFromEvent(e: MouseEvent): { x: number; y: number } | undefined {
 
 function setMode(m: '360' | 'top'): void {
   mode = m;
+  if (m === 'top') inside = undefined;
   mode360.classList.toggle('active', m === '360');
   modeTop.classList.toggle('active', m === 'top');
   topEl.hidden = m !== 'top';
@@ -656,6 +708,7 @@ topExportBtn.addEventListener('click', () => {
 
 function setWorld(w: World, show = true): void {
   world = w;
+  inside = undefined;
   clearLoadError();
   worldGen++;
   customPos = undefined;
@@ -968,6 +1021,7 @@ const syncLabels = () => {
 };
 syncLabels();
 heroSelect.addEventListener('change', () => {
+  inside = undefined;
   void render();
   syncUrl();
 });
@@ -1238,7 +1292,7 @@ async function tone(name: ToneMappingName, exposure?: number): Promise<void> {
   await render();
 }
 
-Object.assign(window, { hwv: { view, shareLink, get world() { return world; }, lod, snapshot, tone, render, move, get lastStepMs() { return lastStepMs; } } });
+Object.assign(window, { hwv: { view, shareLink, enterTown, leaveTown, get inside() { return inside; }, get world() { return world; }, lod, snapshot, tone, render, move, get lastStepMs() { return lastStepMs; } } });
 
 setMode(mode);
 
@@ -1286,7 +1340,9 @@ async function openFromUrl(): Promise<void> {
       if (hero >= 0) heroSelect.value = String(hero);
       else if (town) heroSelect.value = `t:${town.index}`;
       else setCustomPos(at);
-      void render();
+      // `&inside=1`: straight into the town of that viewpoint (T112, reference views of M8)
+      if (params.get('inside') === '1' && townForStation(currentStation())) await enterTown();
+      else void render();
     }
     if (params.has('yaw')) {
       // an explicit direction wins over the turn to a town gate (T64)

@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { AssetProvider } from '../assets.ts';
 import type { Hero, World } from '../../model/world.ts';
+import type { InteriorSpec } from '../../model/interior.ts';
 import type { Heightfield } from '../terrain/heightmap.ts';
 import type { LightRig, SunPosition } from './look.ts';
 
@@ -18,6 +19,8 @@ export interface ViewOptions {
   gameTexture?: boolean;
   /** 3D look with game LOD loaded: objects without a model show their game sprite as a billboard, not a placeholder (T30). */
   spriteFallback?: boolean;
+  /** Town interior instead of the map (M8, T110): the look is 3D, `radius` is the interior's (`INTERIOR_RADIUS`). */
+  interior?: InteriorSpec;
 }
 
 /** Default eye height per look: 2D sprites are drawn low, 3D follows docs/RENDER_3D.md (rider on a horse). */
