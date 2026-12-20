@@ -1080,3 +1080,103 @@ export function buildH2Save(s: TestH2Save): Uint8Array {
   w.zeros(500);
   return w.build();
 }
+
+// --- HoMM2 AGG / ICN / TIL (T92) ---------------------------------------------------------------------------------
+
+/** AGG archive with a valid name hash for every entry (`hash` overrides the stored hash of the first entry). */
+export function buildAgg(entries: { name: string; data: Uint8Array }[], opts: { hash?: number } = {}): Uint8Array {
+  const head = 2 + entries.length * 12;
+  const size = head + entries.reduce((n, e) => n + e.data.length, 0) + entries.length * 15;
+  const out = new Uint8Array(size);
+  const v = new DataView(out.buffer);
+  v.setUint16(0, entries.length, true);
+  let offset = head;
+  entries.forEach((e, i) => {
+    let hash = 0;
+    let sum = 0;
+    for (let k = e.name.length - 1; k >= 0; k--) {
+      const c = e.name.toUpperCase().charCodeAt(k);
+      hash = (((hash << 5) >>> 0) + (hash >>> 25)) >>> 0;
+      sum = (sum + c) >>> 0;
+      hash = (hash + sum + c) >>> 0;
+    }
+    v.setUint32(2 + i * 12, i === 0 && opts.hash !== undefined ? opts.hash : hash, true);
+    v.setUint32(6 + i * 12, offset, true);
+    v.setUint32(10 + i * 12, e.data.length, true);
+    out.set(e.data, offset);
+    offset += e.data.length;
+  });
+  entries.forEach((e, i) => out.set(encode1250(e.name), offset + i * 15));
+  return out;
+}
+
+/** One ICN sprite: rows of codes (−1 transparent, 0–255 color, `s2`–`s5` shadow levels). */
+export interface TestIcnSprite {
+  x?: number;
+  y?: number;
+  rows: (number | 's2' | 's3' | 's4' | 's5')[][];
+  mono?: boolean;
+}
+
+function icnRle(s: TestIcnSprite): number[] {
+  const out: number[] = [];
+  for (const row of s.rows) {
+    let i = 0;
+    while (i < row.length) {
+      const c = row[i];
+      let n = 1;
+      while (i + n < row.length && row[i + n] === c && n < 60) n++;
+      if (c === -1) out.push(0x80 + n);
+      else if (s.mono) out.push(n);
+      else if (typeof c === 'string') {
+        const level = Number(c.slice(1));
+        out.push(0xc0, 0x40 | ((level - 2) << 2) | (n <= 3 ? n : 0));
+        if (n > 3) out.push(n);
+      } else if (n > 1) out.push(0xc1, n, c);
+      else {
+        // literal run of differing colors
+        let k = 0;
+        while (i + k < row.length && typeof row[i + k] === 'number' && row[i + k] !== -1 && (k === 0 || row[i + k] !== row[i + k - 1]) && k < 0x7f) k++;
+        out.push(k, ...(row.slice(i, i + k) as number[]));
+        n = k;
+      }
+      i += n;
+    }
+    out.push(0);
+  }
+  out.push(0x80);
+  return out;
+}
+
+export function buildIcn(sprites: TestIcnSprite[]): Uint8Array {
+  const data = sprites.map(icnRle);
+  const headers = sprites.length * 13;
+  const total = headers + data.reduce((n, d) => n + d.length, 0);
+  const out = new Uint8Array(6 + total);
+  const v = new DataView(out.buffer);
+  v.setUint16(0, sprites.length, true);
+  v.setUint32(2, total, true);
+  let offset = headers;
+  sprites.forEach((s, i) => {
+    const h = 6 + i * 13;
+    v.setInt16(h, s.x ?? 0, true);
+    v.setInt16(h + 2, s.y ?? 0, true);
+    v.setUint16(h + 4, s.rows[0]?.length ?? 0, true);
+    v.setUint16(h + 6, s.rows.length, true);
+    out[h + 8] = s.mono ? 0x20 : 0;
+    v.setUint32(h + 9, offset, true);
+    out.set(data[i], 6 + offset);
+    offset += data[i].length;
+  });
+  return out;
+}
+
+export function buildTil(w: number, h: number, tiles: number[][]): Uint8Array {
+  const out = new Uint8Array(6 + tiles.length * w * h);
+  const v = new DataView(out.buffer);
+  v.setUint16(0, tiles.length, true);
+  v.setUint16(2, w, true);
+  v.setUint16(4, h, true);
+  tiles.forEach((t, i) => out.set(t, 6 + i * w * h));
+  return out;
+}

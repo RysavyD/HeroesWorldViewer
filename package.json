@@ -16,6 +16,7 @@
     "test:local": "vitest run tests/local",
     "typecheck": "tsc --noEmit",
     "inspect": "node --experimental-strip-types --disable-warning=ExperimentalWarning tools/inspect.ts",
+    "agg": "node --experimental-strip-types --disable-warning=ExperimentalWarning tools/agg.ts",
     "lod": "node --experimental-strip-types --disable-warning=ExperimentalWarning tools/lod.ts"
   },
   "dependencies": {

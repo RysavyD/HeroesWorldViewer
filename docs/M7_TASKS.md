@@ -66,9 +66,9 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
 | T91 ✅ | Inventura a rozhodnutí: `.gitignore`, audit nezávislosti `World` a katalogu, mapování terénů a objektů → `H2_NOTES.md` | 🧪 + 👤 | — | S–M |
-| T92 | Čtení `AGG` (`agg.ts`), spritů `ICN` a dlaždic `TIL` s paletou (`icn.ts`), CLI `npm run agg -- list\|icn` | 🗺️ | T91 | M |
+| T92 ✅ | Čtení `AGG` (`agg.ts`), spritů `ICN` a dlaždic `TIL` s paletou (`icn.ts`), CLI `npm run agg -- list\|icn` | 🗺️ | T91 | M |
 | T93 ✅ | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
-| T94 | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
+| T94 ✅ | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
 | T95 | Model a UI pro dvě hry: `World.game`, loader rozpozná HoMM2, hlášky, názvy terénů a frakcí, README | 🧪 | T93 | S–M |
 | T96 ✅ | Referenční sada na PC s hrou: savy `h2a` / `h2b`, screeny, verze fheroes2, pozice z editoru fheroes2 | 🎮 + 👤 | — (souběžně s T91) | M |
 | T97 ✅ | Průzkum formátu savů fheroes2 (verze `10032`, komprese `.savc`, big-endian) → `FH2SAVE_FORMAT.md` | 🗺️ | T96 | M |
@@ -108,6 +108,12 @@ styly měst, audit herní nezávislosti; mapy zkopírované do `local/maps/h2/`.
 - CLI `npm run agg -- list|icn|til <HEROES2.AGG> [--png dir]`, syntetické AGG/ICN v `builders.ts`.
 - **Hotovo, když:** všechny ICN z obou AGG se dekódují bez chyby a vybrané sprity sedí se hrou.
 
+**Stav (2026-12-20):** hotovo. Vše v jednom modulu `src/formats/agg.ts` (AGG, paleta, ICN, TIL — `icn.ts` zvlášť
+nebylo třeba). Kontrolní součet jména: `hash = (hash << 5) + (hash >>> 25)` (sčítání, ne rotace). `npm run agg -- check`
+na `HEROES2.AGG` + `HEROES2X.AGG`: 1 486 souborů, 885 ICN (15 765 snímků), 3 TIL, bez chyby. Suroviny, hory, města,
+hrdinové, příšery, kouzla a dlaždice `GROUND32.TIL` vizuálně odpovídají hře. Testy `tests/agg.test.ts`,
+`tests/local/agg.test.ts` (cesta `HWV_H2_DATA`, výchozí instalace fheroes2).
+
 ## T93 — Parser map `.mp2` / `.mx2`
 
 - Hlavička (velikost 36–144, název, popis, hráči, podmínky výhry), dlaždice (index TIL → terén, zrcadlení), objekty přes
@@ -126,6 +132,12 @@ H3 podle rasy, doly, majáky a hrdinové s barvou a rasou; ostatní objekty ček
 - Mapování na třídy H3 tam, kde ekvivalent existuje, jinak `h2:*`; `inspect stats --h2` → `OBJECT_STATS_H2.md`,
   `inspect coverage --h2`.
 - **Hotovo, když:** každý objekt na 97 mapách má druh; známe pokrytí 3D modely před T99.
+
+**Stav (2026-12-20):** hotovo. `src/formats/mp2objects.ts`: díly spritů z dlaždic a addonů se seskupí podle UID, druh
+objektu z typu dlaždice (i pod střechou budovy, viz `H2_NOTES.md`), třída H3 nebo 9 nových tříd jen HoMM2 (300–308:
+sfinga, Xanadu, věštírna, démonova jeskyně, hřbitov, altán, šaman, menhiry, objekt rozšíření), cesty a potoky jako
+vlastnost dlaždice. `npm run inspect -- coverage local/maps/h2 --h2`: 97 map, 160 285 objektů, pokrytí 3D modely
+**100 %** (náhradními modely H3 — vlastní tvary HoMM2 jsou T99/T100).
 
 ## T95 — Model a UI pro dvě hry
 
