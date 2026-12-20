@@ -238,6 +238,25 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.5.34` | Kobka | labyrinth | `dungeon.ts` | 👀 2026-12-20 | nízké zdi bludiště s rohatou branou (41 vyšší) |
 | `interior.5.35` | Kobka | manticore lair | `dungeon.ts` | 👀 2026-12-20 | jeskyně ve skále, kosti (42 + druhá skála, rudá zář) |
 | `interior.5.36` | Kobka | dragon cave | `dungeon.ts` | 👀 2026-12-20 | obří skála s jeskyní a rudou září (43 + druhý vrchol, zlato) |
+| `interior.6.0` | Pevnost | mage guild 1 | `stronghold.ts` | 👀 2026-12-20 | věž z hrubého kamene, patro na stupeň (0–2), kožená střecha, lebka |
+| `interior.6.5` | Pevnost | tavern | `stronghold.ts` | 👀 2026-12-20 | srubová krčma s doškovou střechou, sudy |
+| `interior.6.10` | Pevnost | village hall | `stronghold.ts` | 👀 2026-12-20 | dlouhý srub s kly nad vchodem, chýše podle stupně, kapitol strážní věž a korouhve (10–13) |
+| `interior.6.14` | Pevnost | marketplace | `stronghold.ts` | 👀 2026-12-20 | stánky s kůžemi |
+| `interior.6.15` | Pevnost | resource silo | `stronghold.ts` | 👀 2026-12-20 | kulatá chýše, dřevo a ruda |
+| `interior.6.16` | Pevnost | blacksmith | `stronghold.ts` | 👀 2026-12-20 | otevřená výheň pod koženou střechou |
+| `interior.6.17` | Pevnost | escape tunnel | `stronghold.ts` | 👀 2026-12-20 | vchod do štoly v pískovcovém pahorku |
+| `interior.6.18` | Pevnost | mess hall | `stronghold.ts` | 👀 2026-12-20 | dlouhý stůl, rožeň nad ohněm (19 dva stoly) |
+| `interior.6.21` | Pevnost | freelancer's guild | `stronghold.ts` | 👀 2026-12-20 | srub se štíty a zbraněmi |
+| `interior.6.22` | Pevnost | ballista yard | `stronghold.ts` | 👀 2026-12-20 | dílna a balista na kolech |
+| `interior.6.23` | Pevnost | hall of valhalla | `stronghold.ts` | 👀 2026-12-20 | velký srub s rohy na štítech a ohnivými mísami |
+| `interior.6.26` | Pevnost | grail | `stronghold.ts` | 👀 2026-12-20 | Pomník vojevůdců: kamenný válečník mezi totemy s lebkami |
+| `interior.6.30` | Pevnost | goblin barracks | `stronghold.ts` | 👀 2026-12-20 | shluk malých chýší (37 + chýše a palisáda) |
+| `interior.6.31` | Pevnost | wolf pen | `stronghold.ts` | 👀 2026-12-20 | palisáda s boudou a kostmi (38 + strážní posed) |
+| `interior.6.32` | Pevnost | orc tower | `stronghold.ts` | 👀 2026-12-20 | vysoká srubová věž s ochozem (39 vyšší, kly) |
+| `interior.6.33` | Pevnost | ogre fort | `stronghold.ts` | 👀 2026-12-20 | kamenná pevnůstka s palisádou (40 + palisáda a totem) |
+| `interior.6.34` | Pevnost | cliff nest | `stronghold.ts` | 👀 2026-12-20 | pískovcová skála s obřím hnízdem (41 + druhé hnízdo) |
+| `interior.6.35` | Pevnost | cyclops cave | `stronghold.ts` | 👀 2026-12-20 | skála s jeskyní a žhnoucím okem (42 + balvany) |
+| `interior.6.36` | Pevnost | behemoth lair | `stronghold.ts` | 👀 2026-12-20 | obří jeskyně s kostmi (43 + druhý vrchol, kly) |
 
 ## Materiály
 
