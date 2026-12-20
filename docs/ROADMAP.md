@@ -245,21 +245,24 @@ uživatel; tabulka v [M5_TASKS.md](M5_TASKS.md), T78.
 
 ---
 
-## M6 — HotA
+## M6 — HotA ✅ (2026-12-20)
 
-Rozpad na tasky T79–T90: [M6_TASKS.md](M6_TASKS.md) (2026-12-17). Stav 2026-12-20: kód hotový (T79–T89), referenční sada T82 hotová, čeká na schválení v galerii a FPS (T90).
+Rozpad na tasky T79–T90: [M6_TASKS.md](M6_TASKS.md) (2026-12-17). Stav 2026-12-20: hotovo (T79–T90).
 Rozhodnutí 2026-12-17 ([M6_TASKS.md](M6_TASKS.md#rozhodnutí-uživatele-2026-12-17)): Soutok (Conflux) do M6, reference
 = screeny uživatele v `local/` (`HotA.lod` se nedešifruje), pokrytí HotA map ≥ 99 %, interiér měst HotA až v M8.
 
-- [ ] Parser `.h3m` verze 0x20 (rozšířená hlavička, nové objekty a terény) — všech 69 HotA map je revize 10 — T79, T80, T81
+- [x] Parser `.h3m` verze 0x20 (rozšířená hlavička, nové objekty a terény) — všech 69 HotA map je revize 10 — T79, T80, T81
 - [x] Průzkum HotA savů — odlišnosti od Complete, zapsat do `SAVEGAME_FORMAT.md` (hlavička, hrdinové, dlaždice a objekty;
       savy ze SoD i HotA map, ověřeno na `hm1a`–`hm2b` 2026-12-20) — T82, T83
-- [ ] 3D modely a materiály pro nové HotA terény a objekty (pokrytí ≥ 99 % výskytů na HotA mapách) — T84–T87
-- [ ] **Hrady z HotA** (přidáno 2026-12-15) — nové frakce (Cove, Factory, …): rozpoznat v mapě i savu,
+- [x] 3D modely a materiály pro nové HotA terény a objekty (pokrytí ≥ 99 % výskytů na HotA mapách) — T84–T87
+- [x] **Hrady z HotA** (přidáno 2026-12-15) — nové frakce (Cove, Factory, …): rozpoznat v mapě i savu,
       3D modely měst zvenku (navazuje na „pohled na hrad zvenku“ z M4); i chybějící Soutok; interiér v M8 — T88
-- [ ] UI, hlášky, README a sdílený odkaz s HotA daty — T89; uzavření — T90
+- [x] UI, hlášky, README a sdílený odkaz s HotA daty — T89; uzavření — T90
 
 **Hotovo, když:** reálná HotA mapa a HotA save splní kritéria M1, M2 a M4.
+
+**Uzavřeno 2026-12-20 (T90)** — savy z HotA map ověřené (T83), galerii schválil uživatel, FPS ⌀ 139,7 na střední kvalitě
+(GTX 1660 Ti); tabulka v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6).
 
 ---
 

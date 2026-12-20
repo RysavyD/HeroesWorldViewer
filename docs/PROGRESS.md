@@ -195,17 +195,17 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **T83:** savy z HotA map se čtou celé — snímky terénu vysočiny a pustiny do 117, datum bez bajtu `7F`, obydlí mimo
   pořadí; terén 100 %, hrdinové, obsazené doly, sebrané suroviny a frakce Cove / Factory ověřeny (lokální test nad `hm*`).
 - 2026-12-20 — **Galerie M6 schválena:** terény vysočina a pustina, bytosti HotA, města 8–11, nové generátory T85/T86 a z kola úprav.
+- 2026-12-20 — **T90, M6 uzavřen:** FPS ⌀ 139,7 / 1% low 54,3 na střední kvalitě (GTX 1660 Ti, viditelné okno, vysočina Daggerwin Valley).
 
 ## Další kroky
 
-Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M5 jsou uzavřené** (M5: T67–T78, 2026-12-17,
-tabulka ověření v [M5_TASKS.md](M5_TASKS.md)). **M6 — HotA** je v kódu hotové včetně T82 a T83, galerie schválena 2026-12-20, čeká na FPS a potvrzení tabulky T90 ([ROADMAP.md](ROADMAP.md#m6--hota)), rozpad T79–T90 v [M6_TASKS.md](M6_TASKS.md) (2026-12-17).
+Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M6 jsou uzavřené** (M6: T79–T90, 2026-12-20,
+tabulka ověření v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)). Další milník je **M7 — HoMM2** ([ROADMAP.md](ROADMAP.md#m7--heroes-of-might-and-magic-ii)), zatím bez rozpadu na tasky.
 
 Pořadí pro příští session:
 
-1. **M6 — zbývá jen práce uživatele** (kód T79–T89 hotový, T82 a T83 hotové 2026-12-20; tabulka ověření T90 v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)):
-   - zkopírovat `local/reference/m6/` z `C:\Prace` na `C:\Dusan` (gitem ignorováno);
-   - FPS na střední kvalitě s viditelným oknem na referenčních pohledech M6 (odkazy v tabulce T90).
+1. **M7 — rozpad na tasky** (`M7_TASKS.md`, jako u M6) a průzkum, co z HoMM2 je k dispozici na PC s hrou;
+   zkopírovat `local/reference/m6/` z `C:\Prace` na `C:\Dusan` (gitem ignorováno).
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
 3. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek v savu, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).

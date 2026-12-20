@@ -79,7 +79,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T87 ✅ | Bytosti a hrdinové HotA: frakce bytostí, procedurální záloha, kůň/výbava pro třídy 18–23, jména tříd | 🧪 + 👤 | T81 | S–M |
 | T88 ✅ | Města frakcí 8–11: Soutok, Přístav (Cove), Továrna (Factory), třetí frakce HotA — zvenku, z mapy i savu | 🗺️ + 👤 | T81, T83 | L |
 | T89 ✅ | UI a texty: chybové hlášky (HotA mapy pryč, novější revize), README, názvy, snapshot `v1` s HotA daty | 🧪 + 🗺️ | T80, T84 | S–M |
-| T90 ⏳ | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
+| T90 ✅ | Uzavření M6: kritéria M1, M2, M4 na reálné HotA mapě a savu, referenční pohledy, ROADMAP/PROGRESS | 🗺️ + 👤 | vše | S |
 
 Doporučené pořadí: **T82 hned** (jen PC s hrou, nic neblokuje) souběžně s T79 → T80 → T81, pak paralelně
 T83 / T84 / T85 / T87, nakonec T86, T88, T89 a T90.
@@ -335,6 +335,8 @@ Původní zadání:
 - Odškrtat M6 v `ROADMAP.md`, `PROGRESS.md` přepnout na další milník.
 - **Hotovo, když:** uživatel potvrdí tabulku ověření.
 
+**Uzavřeno 2026-12-20:** galerii schválil uživatel, FPS změřil uživatel, všechny řádky tabulky ✅.
+
 ### Kolo úprav (2026-12-18)
 
 - **Praskliny a louže** (`feature.fissure`): obrys spáry a lemu se řeže po izočáře vzdálenosti (`splitIso` ve `features.ts`)
@@ -344,7 +346,7 @@ Původní zadání:
   (144/3, dřív fontána), `landmark.junkman` (144/7, dřív černý trh). Schváleno v galerii 2026-12-20.
 - Další sdílené modely HotA (minerální pramen, poustevník, lovec, altán…) zůstávají do screenů z T82.
 
-### Tabulka ověření (připraveno 2026-12-17, T82 a T83 doplněny 2026-12-20, čeká na potvrzení uživatele)
+### Tabulka ověření (připraveno 2026-12-17, dokončeno 2026-12-20)
 
 | Kritérium | Stav | Doklad |
 |---|---|---|
@@ -357,7 +359,7 @@ Původní zadání:
 | M4: referenční pohled pustina | ✅ snímek | `?open=/local/maps/gog/[HotA] Gold Rush.h3m&at=38,26,0&yaw=200` → `local/out/m6/pustina-goldrush-38-26.png`; zubatý okraj prasklin opraven 2026-12-18 (hladký obrys, snímek přegenerovat na PC s mapami) |
 | M4: referenční pohled město Přístavu | ✅ snímek | `?open=/local/maps/gog/[HotA] Bay of Broken Ships.h3m&at=39,60,0&yaw=0` → `local/out/m6/pristav-bay-39-60.png` |
 | M4: export 8 192 px | ✅ | `pristav-bay-39-60.png` (8 192 × 4 096, 16 MB) |
-| M4: ≥ 30 FPS na střední kvalitě | ⏳ uživatel | měřeno jen ve skrytém panelu (omezený na 30 / 1 FPS): GPU 7,6 ms ≈ 131 FPS, 288 k △, 73 volání (vysočina, Intel UHD). Změřit s viditelným oknem: `?look=3d&bench&open=…` |
+| M4: ≥ 30 FPS na střední kvalitě | ✅ | 2026-12-20 v Chrome s viditelným oknem, GTX 1660 Ti, 1 520 × 868 px: **FPS ⌀ 139,7**, 1% low 54,3, p95 8,7 ms, GPU 5,35 ms, 428 k △, 101 volání (vysočina, Daggerwin Valley 64,50) |
 | Schválení v galerii | ✅ 2026-12-20 | uživatel schválil v `ASSETS.md`: terény (T84), bytosti HotA (T87), města 8–11 (T88), 10 nových generátorů (T85/T86), koloseum, napajedlo a vetešník (kolo úprav 2026-12-18) |
 | Názvy terénů a frakcí, 12. typ města | ✅ | HotA 1.8.1 anglicky, oficiální čeština není → pracovní názvy zůstávají; Bulwark ve hře je |
 
