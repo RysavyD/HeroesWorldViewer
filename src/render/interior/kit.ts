@@ -242,3 +242,85 @@ export function crystals(k: Kit, rng: Rng, x: number, z: number, size: number, m
 export function barrel(k: Kit, x: number, z: number, r = 0.16): void {
   k.add('wood', new CylinderGeometry(r, r * 0.9, r * 2.4, 10).translate(x, r * 1.2, z));
 }
+
+/** Round stone tower with an optional conical roof (`roof` null: flat top with merlons). Returns the top height. */
+export function roundTower(k: Kit, x: number, z: number, r: number, h: number, o: { wall?: MaterialKey; roof?: MaterialKey | null; roofH?: number; windows?: number } = {}): number {
+  const wall = o.wall ?? 'ashlar-warm';
+  k.add(wall, new CylinderGeometry(r, r * 1.08, h, 14).translate(x, h / 2, z));
+  const win = o.windows ?? Math.max(1, Math.floor(h / 1.6));
+  for (let i = 0; i < win; i++) {
+    const y = h * ((i + 0.6) / (win + 0.4));
+    k.add('shadow', box(x - 0.09, x + 0.09, y, y + 0.38, z + r * 1.02 - 0.02, z + r * 1.02));
+  }
+  if (o.roof === null) {
+    k.add(wall, new CylinderGeometry(r * 1.15, r * 1.15, 0.2, 14).translate(x, h + 0.1, z));
+    crenelRing(k, x, z, r * 1.12, h + 0.2, wall);
+    return h + 0.5;
+  }
+  const rh = o.roofH ?? r * 2.2;
+  k.add(o.roof ?? 'roof-slate', new ConeGeometry(r * 1.3, rh, 14).translate(x, h + rh / 2, z));
+  return h + rh;
+}
+
+/** Merlons around a circle at height y. */
+export function crenelRing(k: Kit, x: number, z: number, r: number, y: number, mat: MaterialKey = 'ashlar-warm'): void {
+  const n = Math.max(6, Math.round((r * Math.PI * 2) / 0.45));
+  for (let i = 0; i < n; i += 2) {
+    const a = (i / n) * Math.PI * 2;
+    k.add(mat, box(-0.11, 0.11, 0, 0.28, -0.09, 0.09).rotateY(-a + Math.PI / 2).translate(x + Math.cos(a) * r, y, z + Math.sin(a) * r));
+  }
+}
+
+/** Merlons along the top edge of a box wall (x0..x1, z0..z1) at height y, all four sides. */
+export function crenelBox(k: Kit, x0: number, x1: number, z0: number, z1: number, y: number, mat: MaterialKey = 'ashlar-warm'): void {
+  const side = (ax: number, az: number, bx: number, bz: number) => {
+    const len = Math.hypot(bx - ax, bz - az);
+    const n = Math.max(2, Math.floor(len / 0.45));
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      const cx = ax + (bx - ax) * u, cz = az + (bz - az) * u;
+      k.add(mat, box(cx - 0.11, cx + 0.11, y, y + 0.28, cz - 0.11, cz + 0.11));
+    }
+  };
+  side(x0, z0, x1, z0); side(x0, z1, x1, z1); side(x0, z0, x0, z1); side(x1, z0, x1, z1);
+}
+
+/** A pole with a pennant at (x, z) from y, `h` tall. */
+export function banner(k: Kit, x: number, y: number, z: number, h: number, mat: MaterialKey = 'flag'): void {
+  k.add('wood', new CylinderGeometry(0.03, 0.04, h, 5).translate(x, y + h / 2, z));
+  k.add(mat, box(x + 0.03, x + 0.6, y + h - 0.38, y + h - 0.05, z - 0.01, z + 0.01));
+}
+
+/** Stone hall: ashlar walls, gable roof, an arched dark door and window row on the front (+Z). */
+export function stoneHall(k: Kit, o: { x: number; z: number; w: number; d: number; wallH: number; roofH: number; wall?: MaterialKey; roof?: MaterialKey; rot?: number }): void {
+  const hw = o.w / 2, hd = o.d / 2;
+  const g: [MaterialKey, BufferGeometry][] = [
+    [o.wall ?? 'ashlar-warm', box(-hw, hw, 0, o.wallH, -hd, hd)],
+    [o.roof ?? 'roof-slate', gableRoof({ x0: -hw, x1: hw, z0: -hd, z1: hd }, o.wallH, o.roofH, 0.15)],
+    ['shadow', new PlaneGeometry(0.6, o.wallH * 0.55).translate(0, o.wallH * 0.275, hd + 0.01)],
+    ['shadow', new CylinderGeometry(0.3, 0.3, 0.01, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(0, o.wallH * 0.55, hd + 0.01)],
+  ];
+  const nw = Math.max(0, Math.floor(o.w / 1.1) - 1);
+  for (let i = 0; i < nw; i++) {
+    const wx = -hw + ((i + 1) * o.w) / (nw + 1);
+    if (Math.abs(wx) < 0.5) continue;
+    g.push(['shadow', new PlaneGeometry(0.22, o.wallH * 0.35).translate(wx, o.wallH * 0.6, hd + 0.01)]);
+  }
+  for (const [m, geo] of g) k.add(m, rotY(geo, o.rot ?? 0).translate(o.x, 0, o.z));
+}
+
+/**
+ * A standing armoured figure on a plinth (statues, the Colossus): legs, body, head, a raised sword arm and a shield.
+ * `h` is the figure height without the plinth.
+ */
+export function statue(k: Kit, x: number, z: number, h: number, mat: MaterialKey = 'marble', sword: MaterialKey = 'metal', y0 = 0): void {
+  const s = h / 2;
+  const at = (g: BufferGeometry) => g.translate(x, y0, z);
+  k.add(mat, at(new CylinderGeometry(0.16 * s, 0.2 * s, 0.9 * s, 8).translate(-0.17 * s, 0.45 * s, 0)), at(new CylinderGeometry(0.16 * s, 0.2 * s, 0.9 * s, 8).translate(0.17 * s, 0.45 * s, 0)));
+  k.add(mat, at(new CylinderGeometry(0.34 * s, 0.3 * s, 0.75 * s, 10).translate(0, 1.27 * s, 0)));
+  k.add(mat, at(new SphereGeometry(0.17 * s, 10, 8).translate(0, 1.82 * s, 0)));
+  k.add(mat, at(tube([-0.34 * s, 1.55 * s, 0], [-0.55 * s, 1.05 * s, 0.15 * s], 0.08 * s, 0.07 * s, 6)));
+  k.add(mat, at(tube([0.34 * s, 1.55 * s, 0], [0.52 * s, 2.0 * s, 0.1 * s], 0.08 * s, 0.07 * s, 6)));
+  k.add(sword, at(box(0.49 * s, 0.55 * s, 2.0 * s, 3.0 * s, 0.07 * s, 0.13 * s)), at(box(0.38 * s, 0.66 * s, 1.97 * s, 2.03 * s, 0.07 * s, 0.13 * s)));
+  k.add(sword, at(new CylinderGeometry(0.3 * s, 0.3 * s, 0.06 * s, 10).rotateX(Math.PI / 2).translate(-0.6 * s, 1.1 * s, 0.25 * s)));
+}

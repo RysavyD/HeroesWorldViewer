@@ -121,26 +121,46 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 
 | Budova | Frakce | Název | Soubor | Stav | Poznámka |
 |---|---|---|---|---|---|
-| `interior.1.0` | Bašta | mage guild 1 | `rampart.ts` | 👀 2026-12-20 | pagoda s 1–5 patry podle stupně (0–4) |
-| `interior.1.5` | Bašta | tavern | `rampart.ts` | 👀 2026-12-20 | dům na kůlech s verandou, sudy, komín |
-| `interior.1.7` | Bašta | fort | `rampart.ts` | 👀 2026-12-20 | hradby a věže podle opevnění (7–9), brána na jihu |
-| `interior.1.10` | Bašta | village hall | `rampart.ts` | 👀 2026-12-20 | síň 1–4 podle stupně (10–13): víc křídel, vyšší střecha, zlaté hroty |
-| `interior.1.14` | Bašta | marketplace | `rampart.ts` | 👀 2026-12-20 | dvojice tržních stánků s plachtami, bedny |
-| `interior.1.15` | Bašta | resource silo | `rampart.ts` | 👀 2026-12-20 | sýpka na kůlech + krystaly |
-| `interior.1.16` | Bašta | blacksmith | `rampart.ts` | 👀 2026-12-20 | kovárna na kůlech, kovadlina |
-| `interior.1.17` | Bašta | mystic pond | `rampart.ts` | 👀 2026-12-20 | jezírko se skalkou, vodopádem a stromem |
-| `interior.1.18` | Bašta | miners guild | `rampart.ts` | 👀 2026-12-20 | vchod do štoly v kopci (19 = vylepšený) |
-| `interior.1.21` | Bašta | fountain of fortune | `rampart.ts` | 👀 2026-12-20 | kašna s kamenem a vodou |
-| `interior.1.22` | Bašta | treasury | `rampart.ts` | 👀 2026-12-20 | pokladnice se zlatou kupolí |
-| `interior.1.24` | Bašta | dendroid saplings | `rampart.ts` | 👀 2026-12-20 | sad mladých stromků s plotem (25 = vylepšený) |
-| `interior.1.26` | Bašta | grail | `rampart.ts` | 👀 2026-12-20 | Strážný duch: totem se zlatými křídly |
-| `interior.1.30` | Bašta | centaur stables | `rampart.ts` | 👀 2026-12-20 | stáj s ohradou (37 = vylepšená) |
-| `interior.1.31` | Bašta | dwarf cottage | `rampart.ts` | 👀 2026-12-20 | nízká chalupa v kopci (38) |
-| `interior.1.32` | Bašta | homestead | `rampart.ts` | 👀 2026-12-20 | dům na kůlech u stromů (39) |
-| `interior.1.33` | Bašta | enchanted spring | `rampart.ts` | 👀 2026-12-20 | skála s vodopádem a jezírkem (40) |
-| `interior.1.34` | Bašta | dendroid arches | `rampart.ts` | 👀 2026-12-20 | oblouk ze dvou stromů (41) |
-| `interior.1.35` | Bašta | unicorn glade | `rampart.ts` | 👀 2026-12-20 | altán na mýtině (42 zlatá střecha) |
-| `interior.1.36` | Bašta | dragon cliffs | `rampart.ts` | 👀 2026-12-20 | rudé skalní věže s plošinami (43) |
+| `interior.1.0` | Bašta | mage guild 1 | `rampart.ts` | ✅ 2026-12-20 | pagoda s 1–5 patry podle stupně (0–4) |
+| `interior.1.5` | Bašta | tavern | `rampart.ts` | ✅ 2026-12-20 | dům na kůlech s verandou, sudy, komín |
+| `interior.1.7` | Bašta | fort | `rampart.ts` | ✅ 2026-12-20 | hradby a věže podle opevnění (7–9), brána na jihu |
+| `interior.1.10` | Bašta | village hall | `rampart.ts` | ✅ 2026-12-20 | síň 1–4 podle stupně (10–13): víc křídel, vyšší střecha, zlaté hroty |
+| `interior.1.14` | Bašta | marketplace | `rampart.ts` | ✅ 2026-12-20 | dvojice tržních stánků s plachtami, bedny |
+| `interior.1.15` | Bašta | resource silo | `rampart.ts` | ✅ 2026-12-20 | sýpka na kůlech + krystaly |
+| `interior.1.16` | Bašta | blacksmith | `rampart.ts` | ✅ 2026-12-20 | kovárna na kůlech, kovadlina |
+| `interior.1.17` | Bašta | mystic pond | `rampart.ts` | ✅ 2026-12-20 | jezírko se skalkou, vodopádem a stromem |
+| `interior.1.18` | Bašta | miners guild | `rampart.ts` | ✅ 2026-12-20 | vchod do štoly v kopci (19 = vylepšený) |
+| `interior.1.21` | Bašta | fountain of fortune | `rampart.ts` | ✅ 2026-12-20 | kašna s kamenem a vodou |
+| `interior.1.22` | Bašta | treasury | `rampart.ts` | ✅ 2026-12-20 | pokladnice se zlatou kupolí |
+| `interior.1.24` | Bašta | dendroid saplings | `rampart.ts` | ✅ 2026-12-20 | sad mladých stromků s plotem (25 = vylepšený) |
+| `interior.1.26` | Bašta | grail | `rampart.ts` | ✅ 2026-12-20 | Strážný duch: totem se zlatými křídly |
+| `interior.1.30` | Bašta | centaur stables | `rampart.ts` | ✅ 2026-12-20 | stáj s ohradou (37 = vylepšená) |
+| `interior.1.31` | Bašta | dwarf cottage | `rampart.ts` | ✅ 2026-12-20 | nízká chalupa v kopci (38) |
+| `interior.1.32` | Bašta | homestead | `rampart.ts` | ✅ 2026-12-20 | dům na kůlech u stromů (39) |
+| `interior.1.33` | Bašta | enchanted spring | `rampart.ts` | ✅ 2026-12-20 | skála s vodopádem a jezírkem (40) |
+| `interior.1.34` | Bašta | dendroid arches | `rampart.ts` | ✅ 2026-12-20 | oblouk ze dvou stromů (41) |
+| `interior.1.35` | Bašta | unicorn glade | `rampart.ts` | ✅ 2026-12-20 | altán na mýtině (42 zlatá střecha) |
+| `interior.1.36` | Bašta | dragon cliffs | `rampart.ts` | ✅ 2026-12-20 | rudé skalní věže s plošinami (43) |
+| `interior.0.0` | Hrad | mage guild 1 | `castle.ts` | 👀 2026-12-20 | kulatá věž, patro na stupeň (0–3), modrá kuželová střecha |
+| `interior.0.5` | Hrad | tavern | `castle.ts` | 👀 2026-12-20 | hrázděný hostinec s červenými taškami, vývěsní štít, sudy |
+| `interior.0.6` | Hrad | shipyard | `castle.ts` | 👀 2026-12-20 | sdílený model `shared.ts`: loděnice z mapy u vodní nádrže (všechny frakce s loděnicí) |
+| `interior.0.10` | Hrad | village hall | `castle.ts` | 👀 2026-12-20 | rychta (hrázděný dům) → radnice s věží → magistrát se 2 věžemi → kapitol se zlatou kupolí (10–13) |
+| `interior.0.14` | Hrad | marketplace | `castle.ts` | 👀 2026-12-20 | stánky kolem studny |
+| `interior.0.15` | Hrad | resource silo | `castle.ts` | 👀 2026-12-20 | kulatá kamenná sýpka, dřevo a ruda |
+| `interior.0.16` | Hrad | blacksmith | `castle.ts` | 👀 2026-12-20 | kamenná kovárna s komínem, kovadlina, zbraně |
+| `interior.0.17` | Hrad | lighthouse | `castle.ts` | 👀 2026-12-20 | bílá věž na skále u vody s ohněm |
+| `interior.0.18` | Hrad | griffin bastion | `castle.ts` | 👀 2026-12-20 | bašta s cimbuřím a hnízdem (19 = věž s druhým hnízdem) |
+| `interior.0.20` | Hrad | ship | `castle.ts` | 👀 2026-12-20 | sdílený model `shared.ts`: loď z mapy na vodě |
+| `interior.0.21` | Hrad | stables | `castle.ts` | 👀 2026-12-20 | dlouhá stáj s ohradou a senem |
+| `interior.0.22` | Hrad | brotherhood of the sword | `castle.ts` | 👀 2026-12-20 | kamenná síň s cimbuřím, velký meč před vchodem, korouhve |
+| `interior.0.26` | Hrad | grail | `castle.ts` | 👀 2026-12-20 | Kolos: obří rytíř se zlatým mečem na podstavci |
+| `interior.0.30` | Hrad | guardhouse | `castle.ts` | 👀 2026-12-20 | strážnice s cimbuřím a halapartnami (37 + věž) |
+| `interior.0.31` | Hrad | archers tower | `castle.ts` | 👀 2026-12-20 | štíhlá věž s ochozem (38 = dvě věže s mostem) |
+| `interior.0.32` | Hrad | griffin tower | `castle.ts` | 👀 2026-12-20 | vysoká věž s hnízdem (39 vyšší, zlatý prstenec) |
+| `interior.0.33` | Hrad | barracks | `castle.ts` | 👀 2026-12-20 | dlouhá kasárna se štíty (40 + věž a figuríny) |
+| `interior.0.34` | Hrad | monastery | `castle.ts` | 👀 2026-12-20 | kostel se zvonicí (41 + zlatá kupole) |
+| `interior.0.35` | Hrad | training grounds | `castle.ts` | 👀 2026-12-20 | kolbiště s bariérou, stany, tribuna (42 krytá) |
+| `interior.0.36` | Hrad | portal of glory | `castle.ts` | 👀 2026-12-20 | zlatý oblouk se zářící branou (43 + křídla a svatozář) |
 
 ## Materiály
 

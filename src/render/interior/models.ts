@@ -28,6 +28,7 @@ export type BuildingModel = (rng: Rng, ctx: BuildingContext) => ModelParts;
 export type FactionModels = Partial<Record<number, BuildingModel>>;
 
 const CHUNKS: Partial<Record<number, () => Promise<{ models: FactionModels }>>> = {
+  0: () => import('./factions/castle.ts'),
   1: () => import('./factions/rampart.ts'),
 };
 

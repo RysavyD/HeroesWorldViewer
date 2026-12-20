@@ -94,3 +94,30 @@ describe('shared town link #t1= (T113)', async () => {
     expect(townLinkFromHash('#v1=abc')).toBeUndefined();
   });
 });
+
+describe('faction building models (T114+)', async () => {
+  const { FACTIONS_WITH_MODELS, loadFactionModels } = await import('../src/render/interior/models.ts');
+  const { factionBuildings } = await import('../src/model/townbuildings.ts');
+  const { environOf } = await import('../src/render/interior/environ.ts');
+  const { slotOf } = await import('../src/render/interior/layout.ts');
+  const { createRng } = await import('../src/render/models/rng.ts');
+
+  it('every building of a finished faction has a model that builds finite geometry', async () => {
+    expect(FACTIONS_WITH_MODELS).toEqual(expect.arrayContaining([0, 1]));
+    for (const f of FACTIONS_WITH_MODELS) {
+      const models = await loadFactionModels(f);
+      const built = new Set(factionBuildings(f).buildings.map((b) => b.id));
+      for (const def of factionBuildings(f).buildings) {
+        if (def.slot === 'walls') continue; // walls are drawn by the scene
+        const model = models[def.id];
+        expect(model, `faction ${f} building ${def.id}`).toBeDefined();
+        const out = model!(createRng(f * 100 + def.id), { def, slot: slotOf(def.slot)!, env: environOf(f), detail: 'low', built });
+        expect(out.parts.length).toBeGreaterThan(0);
+        for (const p of out.parts) {
+          const pos = p.geometry.getAttribute('position');
+          expect((pos.array as Float32Array).every(Number.isFinite), `faction ${f} building ${def.id}`).toBe(true);
+        }
+      }
+    }
+  }, 60_000);
+});
