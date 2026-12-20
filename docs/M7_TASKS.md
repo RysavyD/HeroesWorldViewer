@@ -78,7 +78,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T101 ✅ | Vzhled terénu HoMM2 (pláž, paleta), 2D vzhled ze spritů `ICN` / `TIL`, minimapa | 🧪 + 🗺️ + 👤 | T92, T94 | M |
 | T102 ✅ | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
 | T103 | Uzavření M7: kritéria M1, M2, M4 na mapě i savu HoMM2, ROADMAP / PROGRESS | 🗺️ + 👤 | vše | S |
-| T104 | (volitelné) Mapy `.fh2m` z editoru fheroes2 | 🗺️ | T93 | M |
+| T104 | (volitelné) Mapy `.fh2m` z editoru fheroes2 | 🗺️ | T93 | M — ➡️ přesunuto do M9 (nice-to-have, rozhodnutí uživatele 2026-12-20) |
 | T105 ✅ | Průzkum savů původní HoMM2 `.GM1` (rozdílové páry z DOSBoxu) → `H2SAVE_FORMAT.md` | 🗺️ | T96 | M–L |
 | T106 🟡 | Čtení savů původní HoMM2 (`h2save.ts`), spojení s mapou, loader rozliší `.GM1` HoMM2 od HoMM3 | 🧪 + 🗺️ | T93, T105 | L |
 
@@ -235,3 +235,5 @@ sprite HoMM2, když se do pole DEF napíše jméno `.ICN` (načtené `HEROES2.AG
 Zbývá mimo kritéria: barvy 3D terénu, `.fh2m` (T104). Modely HoMM2: T99 a T100 hotové 2026-12-20 (symbolické, finální z 3D programu přes klíče `h2.*` manifestu GLB).
 
 **Rozhodnutí uživatele 2026-12-20:** M7 se odškrtne až po dokončení všech tasků (včetně T99, T100), ne jen po této tabulce.
+
+**M7 uzavřen 2026-12-20:** T99 a T100 hotové, T104 přesunut do M9 (nice-to-have).

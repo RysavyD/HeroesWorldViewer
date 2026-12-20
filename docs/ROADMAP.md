@@ -266,17 +266,22 @@ Rozhodnutí 2026-12-17 ([M6_TASKS.md](M6_TASKS.md#rozhodnutí-uživatele-2026-12
 
 ---
 
-## M7 — Heroes of Might and Magic II
+## M7 — Heroes of Might and Magic II ✅ (2026-12-20)
 
-Rozpad na tasky T91–T104: [M7_TASKS.md](M7_TASKS.md) (2026-12-20). Data: fheroes2 1.1.14 s HEROES2.AGG a HEROES2X.AGG,
-97 map `.mp2`/`.mx2`, savy ve formátu fheroes2 (ne původní HoMM2).
+Rozpad na tasky T91–T106: [M7_TASKS.md](M7_TASKS.md) (2026-12-20). Data: fheroes2 1.1.14 s HEROES2.AGG a HEROES2X.AGG,
+97 map `.mp2`/`.mx2`, savy fheroes2 `.sav` i původní HoMM2 `.GM1`/`.GX1` z DOSBoxu.
 
-- [ ] Ověřit, že model `World` a katalog 3D modelů jsou herně nezávislé
-- [ ] Čtení `.AGG` archivů a ICN spritů (reference / záloha)
-- [ ] Parser map `.MP2` (podle fheroes2), průzkum savů `.SAV`
-- [ ] Mapování objektů HoMM2 na 3D katalog + nové modely
+- [x] Ověřit, že model `World` a katalog 3D modelů jsou herně nezávislé — T91, T95
+- [x] Čtení `.AGG` archivů a ICN spritů (reference / záloha, 2D vzhled HoMM2) — T92, T101
+- [x] Parser map `.MP2`/`.MX2` (podle fheroes2), savy fheroes2 i původní hry — T93, T97, T98, T105, T106
+- [x] Mapování objektů HoMM2 na 3D katalog + nové modely (symbolické, finální z 3D programu přes klíče `h2.*`
+      manifestu GLB) — T94, T99, T100; sdílený odkaz a galerie — T102
+- T104 (mapy `.fh2m` z editoru fheroes2) přesunuto do M9 jako nice-to-have (rozhodnutí uživatele 2026-12-20)
 
 **Hotovo, když:** mapa i save z HoMM2 splní kritéria M1, M2 a M4 a UI rozpozná hru automaticky.
+
+**Uzavřeno 2026-12-20 (T103)** — 97 map bez chyby, savy fheroes2 i původní HoMM2 (datum potvrdil uživatel), FPS ⌀ 141,7
+na střední kvalitě (GTX 1660 Ti), modely T99/T100 schválil uživatel; tabulka v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7).
 
 ---
 
@@ -293,6 +298,14 @@ Lze začít po M4 (materiály, osvětlení, modely budov), nezávisle na M6/M7.
 
 **Hotovo, když:** pro každou frakci SoD se ve městě s plně i minimálně postavenými budovami zobrazí
 interiér, který odpovídá postaveným budovám.
+
+---
+
+## M9 — Nice-to-have (přidáno 2026-12-20)
+
+Volitelné úkoly bez termínu; dělají se, až o ně uživatel požádá.
+
+- [ ] Mapy `.fh2m` z editoru fheroes2 (dřív T104 v M7; uživatel editor zatím nepoužívá)
 
 ---
 

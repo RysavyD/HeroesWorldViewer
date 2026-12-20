@@ -209,17 +209,17 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **T101:** 2D vzhled HoMM2 z `HEROES2.AGG` (krok 1 nebo `&lod=`), minimapa v barvách HoMM2. **T102:** odkaz `v1` s příznakem HoMM2, galerie se sprity ICN, 3 referenční pohledy.
 - 2026-12-20 — **T103 připraveno:** tabulka ověření M7 v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7) čeká na potvrzení uživatele (FPS ⌀ 141,7 / 1% low 68,2 a datum původních savů ověřil uživatel).
 - 2026-12-20 — **T99:** vlastní modely objektů jen HoMM2 (altán, hřbitov, chýše šamana, menhiry, sfinga, Xanadu, věštírna, ďáblova jeskyně, 7 objektů Price of Loyalty rozlišených podle spritu), schváleno jako symbolické. **T100:** města, bytosti a hrdinové převzaté z HoMM3 (varianta A); manifest GLB má klíče `h2.*` pro budoucí modely z 3D programu.
+- 2026-12-20 — **M7 uzavřen** (HoMM2); T104 `.fh2m` přesunut do nového M9 — Nice-to-have.
 
 ## Další kroky
 
-Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M6 jsou uzavřené** (M6: T79–T90, 2026-12-20,
-tabulka ověření v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)). **M7 — HoMM2** má hotové T91–T103, T105, T106;
-zbývá jen volitelné T104 (`.fh2m`) — M7 se odškrtne po všech taskech (rozhodnutí uživatele).
+Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M7 jsou uzavřené** (M7 — HoMM2: T91–T103, T105, T106, 2026-12-20,
+tabulka ověření v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7)); T104 (`.fh2m`) je v M9 jako nice-to-have.
 
 Pořadí pro příští session:
 
-1. **M7 — HoMM2:** T104 (`.fh2m`) nebo jeho vypuštění podle uživatele, pak odškrtnout M7 v ROADMAP. Finální modely HoMM2
-   z 3D programu napojit klíči `h2.*` v manifestu GLB (`ASSETS.md`).
+1. **M8 — pohled uvnitř hradu** (další otevřený milník). Finální modely HoMM2 z 3D programu, až budou, napojit klíči
+   `h2.*` v manifestu GLB (`ASSETS.md`).
    Grafika HoMM2 pro dev server: zkopírovat `HEROES2.AGG` a `HEROES2X.AGG` do `local/h2data/`.
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
 3. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
