@@ -229,7 +229,7 @@ sprite HoMM2, když se do pole DEF napíše jméno `.ICN` (načtené `HEROES2.AG
 | M2: datum | fheroes2 hlavička; původní hra hypotéza | ✅ / 🟡 o2a 1/1/1, o2b den 7, o2c den 2 — potvrdit screenem 👤 |
 | M4: 3 referenční pohledy | `RENDER_3D.md`, „Referenční pohledy HoMM2“ | ✅ mapa 3D, mapa 2D z AGG, save fheroes2 |
 | M4: export 8 192 px | `hwv.view.exportEquirect(8192)` na Alteris | ✅ 8 192 × 4 096, 16 MB |
-| M4: ≥ 30 FPS na střední kvalitě | `hwv.view.benchmark(10)` na Alteris [81, 53] | 🟡 GPU 8,2 ms/snímek (≈ 122 FPS), CPU 4,5 ms; skutečné FPS změřit ve viditelném okně 👤 (pane byl skrytý, prohlížeč omezil snímky na 1/s) |
+| M4: ≥ 30 FPS na střední kvalitě | `&bench` na Alteris [81, 53], viditelné okno, GTX 1660 Ti (uživatel 2026-12-20) | ✅ FPS ⌀ 141,7 · 1% low 68,2 · snímek p95 7,8 ms, 1 263 objektů |
 | Sdílený odkaz | `inspect snapshot --h2`, otevření odkazu | ✅ max 5 982 znaků, save h2b 1 406 znaků, otevře stejný záběr |
 
 Zbývá mimo kritéria: vlastní 3D modely HoMM2 (T99, T100 — teď náhradní modely H3), barvy 3D terénu, `.fh2m` (T104).
