@@ -16,7 +16,7 @@ prohlížeči lišit). Změna formátu = nová verze `v2`, dekodér `v1` zůstá
 |---|---|---|
 | magie | 2 × u8 | `48 57` („HW“) |
 | verze | u8 | `1` |
-| příznaky | u8 | rezerva, 0 |
+| příznaky | u8 | bit 0 = svět z HoMM2 (T102), ostatní 0 |
 | velikost mapy | u8 | 36–252 |
 | úrovně | u8 | 1 nebo 2 |
 | z | u8 | úroveň kamery |
@@ -33,7 +33,7 @@ prohlížeči lišit). Změna formátu = nová verze `v2`, dekodér `v1` zůstá
 | řeky | w·h × u8 | 0 žádná, 1–4 |
 | cesty | w·h × u8 | 0 žádná, 1–3 |
 | počet šablon | u16 | šablony objektů bez duplicit |
-| šablona | u8 třída, u16 podtřída, 6 B průchodnost, 6 B vstupy, u8 příznaky | příznak 1 = jezero (`avlflk*`, `heightmap.ts`) |
+| šablona | u8 třída, u16 podtřída, 6 B průchodnost, 6 B vstupy, u8 příznaky | příznak 1 = jezero (`avlflk*`, `heightmap.ts`); v HoMM2 třída 232–240 = třídy jen HoMM2 300–308 (− 68) |
 | počet objektů | u16 | objekty s kotvou ve výřezu nebo až 7 vpravo / 5 pod ním (zasahují do výřezu) |
 | objekt | u8 Δřádek, u8 sloupec, u16 šablona, u8 vlastník (255 = nikdo) | seřazeno po řádcích a sloupcích; Δřádek od předchozího objektu (první od y0), sloupec od předchozího v témže řádku, jinak od x0 |
 | … město (třída 98, 77) | u8 frakce (255 = náhodná), u8 `0x80 \| opevnění \| kapitol << 2 \| cech mágů << 3` | 0 = bez údajů |

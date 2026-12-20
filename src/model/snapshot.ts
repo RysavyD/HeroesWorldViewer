@@ -18,6 +18,15 @@ export const SNAPSHOT_LIMIT = 8 * 1024;
 export const CROP_MARGIN = 4;
 /** Block size of the coarse summary of the level. */
 export const SUMMARY_BLOCK = 4;
+/** Header flag (T102): the world is from HoMM2 (`World.game = 'h2'`). Old decoders ignore flags, so `v1` stays as it is. */
+export const FLAG_H2 = 1;
+/**
+ * Classes of HoMM2-only objects (300–308, `H2_CLASS`) do not fit the u8 class: in a HoMM2 snapshot they are stored
+ * as class − 68 (232–240, above the last HoMM3 class 231).
+ */
+const H2_CLASS_SHIFT = 68;
+/** HoMM2 race → HoMM3 hero class (`H2_RACE_TO_HERO_CLASS` in mp2.ts), to give heroes their race back. */
+const H2_RACE_OF_HERO_CLASS = new Map([0, 12, 3, 11, 5, 9].map((c, race) => [c, race]));
 const MAGIC = [0x48, 0x57]; // "HW"
 const MOUNTAIN_CLASS = 134;
 const TOWN_CLASSES = new Set([98, 77]);
@@ -132,7 +141,8 @@ export function snapshotBytes(world: World, cam: SnapshotCamera, name = world.na
   const R = Math.round(cam.radius);
   w.bytes(MAGIC);
   w.u8(SNAPSHOT_VERSION);
-  w.u8(0); // flags, reserved
+  const h2 = world.game === 'h2';
+  w.u8(h2 ? FLAG_H2 : 0);
   w.u8(size);
   w.u8(world.levels);
   w.u8(cam.z);
@@ -185,7 +195,7 @@ export function snapshotBytes(world: World, cam: SnapshotCamera, name = world.na
   });
   w.u16(templates.length);
   for (const t of templates) {
-    w.u8(t.objClass);
+    w.u8(h2 && t.objClass >= 256 ? t.objClass - H2_CLASS_SHIFT : t.objClass);
     w.u16(t.objSubclass);
     w.bytes(t.passable.subarray(0, 6));
     w.bytes(t.visitable.subarray(0, 6));
@@ -273,7 +283,8 @@ export function parseSnapshotBytes(bytes: Uint8Array): DecodedSnapshot {
   if (r.u8() !== MAGIC[0] || r.u8() !== MAGIC[1]) throw new SnapshotError('corrupt', 'Odkaz neobsahuje pohled z Heroes World Vieweru.');
   const version = r.u8();
   if (version !== SNAPSHOT_VERSION) throw new SnapshotError('version', `Odkaz je z novější verze aplikace (formát v${version}).`);
-  r.u8(); // flags
+  const flags = r.u8();
+  const h2 = (flags & FLAG_H2) !== 0;
   const size = r.u8();
   const levels = r.u8();
   const z = r.u8();
@@ -303,7 +314,8 @@ export function parseSnapshotBytes(bytes: Uint8Array): DecodedSnapshot {
   const templates: ObjectTemplate[] = [];
   const nt = r.u16();
   for (let i = 0; i < nt; i++) {
-    const objClass = r.u8();
+    const stored = r.u8();
+    const objClass = h2 && stored > 231 ? stored + H2_CLASS_SHIFT : stored;
     const objSubclass = r.u16();
     const passable = r.bytes(6);
     const visitable = r.bytes(6);
@@ -340,7 +352,8 @@ export function parseSnapshotBytes(bytes: Uint8Array): DecodedSnapshot {
   const nh = r.u8();
   for (let i = 0; i < nh; i++) {
     const x = r.u8(), y = r.u8(), owner = r.u8(), heroClass = r.u8(), heroType = r.u8();
-    heroes.push({ name: '', x, y, z, owner, ...(heroClass !== 255 ? { heroClass } : {}), ...(heroType !== 255 ? { heroType } : {}) });
+    const h2Race = h2 && heroClass !== 255 ? H2_RACE_OF_HERO_CLASS.get(heroClass) : undefined;
+    heroes.push({ name: '', x, y, z, owner, ...(heroClass !== 255 ? { heroClass } : {}), ...(heroType !== 255 ? { heroType } : {}), ...(h2Race !== undefined ? { h2Race } : {}) });
   }
 
   // the level: summary blocks everywhere, the exact crop on top; mountains of the summary outside the crop
@@ -373,7 +386,7 @@ export function parseSnapshotBytes(bytes: Uint8Array): DecodedSnapshot {
   const empty = () => Array.from({ length: size * size }, () => tile(Terrain.Rock));
   const tiles = z === 0 ? [level, ...(levels > 1 ? [empty()] : [])] : [empty(), level];
   return {
-    world: { source: 'snapshot', name, size, levels, tiles, objects, heroes, notes: [] },
+    world: { source: 'snapshot', ...(h2 ? { game: 'h2' as const } : {}), name, size, levels, tiles, objects, heroes, notes: [] },
     camera,
   };
 }

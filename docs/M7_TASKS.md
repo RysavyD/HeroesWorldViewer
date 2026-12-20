@@ -76,7 +76,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T99 | Modely HoMM2, 1. vlna podle četnosti (objekty bez ekvivalentu v H3) → pokrytí ≥ 95 % | 🗺️ + 👤 | T94 | L |
 | T100 | Modely HoMM2, 2. vlna + města 6 frakcí zvenku + bytosti a hrdinové → pokrytí ≥ 99 % | 🗺️ + 👤 | T99 | L |
 | T101 ✅ | Vzhled terénu HoMM2 (pláž, paleta), 2D vzhled ze spritů `ICN` / `TIL`, minimapa | 🧪 + 🗺️ + 👤 | T92, T94 | M |
-| T102 | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
+| T102 ✅ | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
 | T103 | Uzavření M7: kritéria M1, M2, M4 na mapě i savu HoMM2, ROADMAP / PROGRESS | 🗺️ + 👤 | vše | S |
 | T104 | (volitelné) Mapy `.fh2m` z editoru fheroes2 | 🗺️ | T93 | M |
 | T105 ✅ | Průzkum savů původní HoMM2 `.GM1` (rozdílové páry z DOSBoxu) → `H2SAVE_FORMAT.md` | 🗺️ | T96 | M–L |
@@ -203,6 +203,11 @@ H3 — pláž by potřebovala nový terén (formát odkazu `v1` je zmrazený), b
 ## T102 — Sdílení a galerie
 
 - Snapshot `v1` s mapou HoMM2 (zjištění 2: terény i třídy se vejdou), galerie se sprity HoMM2, 3 referenční pohledy.
+
+**Stav (2026-12-20):** hotovo. Třídy 300–308 se do u8 třídy `v1` nevejdou → hlavička má příznak HoMM2 (bit 0 dříve
+rezervovaného bajtu, starý dekodér ho přeskočí) a třídy jen HoMM2 se ukládají jako 232–240; hrdinové dostanou zpět rasu.
+Zlatý odkaz H3 se nezměnil. 546 stanovišť na 97 mapách: medián 2 932, max 5 982 znaků (limit 8 192). Galerie zobrazí
+sprite HoMM2, když se do pole DEF napíše jméno `.ICN` (načtené `HEROES2.AGG`). Tři referenční pohledy v `RENDER_3D.md`.
 
 ## T103 — Uzavření M7
 

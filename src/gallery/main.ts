@@ -35,6 +35,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import assetsMd from '../../docs/ASSETS.md?raw';
 import { LodArchive, LodLibrary } from '../formats/lod.ts';
+import { AggArchive, AggLibrary } from '../formats/agg.ts';
 import { AssetProvider, TERRAIN_COLORS } from '../render/assets.ts';
 import { AVAILABLE_GENERATORS } from '../render/models/catalog.ts';
 import { DEFAULT_VARIANTS } from '../render/models/cache.ts';
@@ -345,6 +346,8 @@ let current: AnyGenerator | undefined;
 let params: Record<string, number> = {};
 let assets = new AssetProvider();
 const lod = new LodLibrary();
+/** HoMM2 graphics (T102): an `.ICN` name in the DEF field shows that HoMM2 sprite. */
+const agg = new AggLibrary();
 
 function build(gen: AnyGenerator, p: Record<string, number>, seed: number, ctx: ModelContext): { model: ModelParts; ms: number } {
   const t0 = performance.now();
@@ -465,7 +468,8 @@ async function showDetail(reframe = false): Promise<void> {
 async function spritePlane(): Promise<Mesh | undefined> {
   const name = defName.value.trim();
   if (!name || !assets.hasGameAssets) return undefined;
-  const sprite = await assets.defSprite(name, Math.max(0, Math.trunc(+defFrame.value || 0)));
+  const frame = Math.max(0, Math.trunc(+defFrame.value || 0));
+  const sprite = /\.icn$/i.test(name) ? assets.icnSprite(name.toUpperCase(), frame)?.img : await assets.defSprite(name, frame);
   if (!sprite) return undefined;
   const tex = new CanvasTexture(sprite as HTMLCanvasElement);
   tex.colorSpace = SRGBColorSpace;
@@ -671,13 +675,14 @@ defFrame.onchange = () => void showDetail();
 
 async function addLod(name: string, data: Uint8Array): Promise<void> {
   try {
-    lod.add(new LodArchive(name, data));
+    if (/\.agg$/i.test(name)) agg.add(new AggArchive(data, name.toUpperCase()), /x\.agg$/i.test(name));
+    else lod.add(new LodArchive(name, data));
   } catch (err) {
     $('lodStatus').textContent = (err as Error).message;
     return;
   }
-  assets = new AssetProvider(lod);
-  $('lodStatus').textContent = `Načteno: ${lod.names.join(', ')}`;
+  assets = new AssetProvider(lod, agg);
+  $('lodStatus').textContent = `Načteno: ${[...lod.names, ...agg.archiveNames].join(', ')}`;
   if (mode === 'detail') void showDetail(true);
 }
 
@@ -708,8 +713,7 @@ async function start(): Promise<void> {
   const map = await loadGenerators(Object.values(AVAILABLE_GENERATORS));
   generators = [...map.values()].sort((a, b) => a.id.localeCompare(b.id)) as AnyGenerator[];
   const q = new URLSearchParams(location.search);
-  const lodPath = q.get('lod');
-  if (lodPath) await lodFromUrl(lodPath);
+  for (const lodPath of (q.get('lod') ?? '').split(',').filter(Boolean)) await lodFromUrl(lodPath);
   const initial = generators.find((g) => g.id === q.get('g'));
   renderList();
   if (initial) selectGenerator(initial, Math.trunc(+(q.get('seed') ?? 0)), q);

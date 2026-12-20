@@ -4,7 +4,8 @@ import {
   CROP_MARGIN, decodeSnapshot, encodeSnapshot, fromBase64Url, parseSnapshotBytes, snapshotBytes, snapshotFromHash, SnapshotError, toBase64Url,
   type SnapshotCamera,
 } from '../src/model/snapshot.ts';
-import { goldenWorld, grassWorld } from './builders.ts';
+import { buildMp2, goldenWorld, grassWorld } from './builders.ts';
+import { loadWorldFile } from '../src/formats/loader.ts';
 
 /** Deterministic pseudo-random world: varied terrain, rivers, roads, trees, mountains, a town, mines and heroes. */
 function busyWorld(size = 72): World {
@@ -55,6 +56,21 @@ describe('snapshot v1 (T72)', () => {
     const near = (o: MapObject) => Math.abs(o.x - c.x) <= R && Math.abs(o.y - c.y) <= R;
     expect(world.objects.filter(near).map(key).sort()).toEqual(w.objects.filter(near).map(key).sort());
     expect(world.heroes).toEqual([{ name: '', x: 36, y: 31, z: 0, owner: 0, heroClass: 4, heroType: 37 }]);
+  });
+
+  it('HoMM2 world (T102): game flag, HoMM2-only classes 300–308 and hero races survive a link', async () => {
+    const map = await loadWorldFile('x.mp2', buildMp2({
+      size: 36,
+      kingdoms: [0],
+      heroes: [{ x: 20, y: 20, color: 0, race: 2 }],
+      objects: [{ x: 22, y: 20, type: 207, icn: 61, frame: 0 }, { x: 24, y: 20, type: 155, icn: 46, frame: 13 }],
+    }));
+    const { world } = await decodeSnapshot((await encodeSnapshot(map, cam({ x: 20, y: 20, radius: 12 }))).text);
+    expect(world.game).toBe('h2');
+    expect(world.objects.map((o) => o.template.objClass).sort((a, b) => a - b)).toEqual([79, 300]);
+    expect(world.heroes).toMatchObject([{ x: 20, y: 20, heroClass: 3, h2Race: 2 }]);
+    // a HoMM3 world keeps flags 0 (the golden link test checks the bytes)
+    expect(snapshotBytes(busyWorld(), cam())[3]).toBe(0);
   });
 
   it('HotA data (T89): highlands and wasteland, classes 139–146, cove town, HotA hero — the v1 format takes them as is', async () => {

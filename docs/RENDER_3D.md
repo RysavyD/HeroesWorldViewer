@@ -241,6 +241,20 @@ Co je na snímcích „před“ nejvíc vidět (vstup pro T47–T56):
   osvětlení (nejvíc pomůže pokrytí T60–T62).
 - Zástupný artefakt („ART 1“) ve sněhu: T60.
 
+### Referenční pohledy HoMM2 (M7, T102)
+
+Na PC s HoMM2 (mapy v `local/maps/h2/`, savy v `local/reference/m7/`, `HEROES2.AGG` zkopírované do `local/h2data/`).
+Snímky 2026-12-20 v `local/out/m7/` (`await hwv.snapshot('m7/…png')`).
+
+| Pohled | Soubor | Stanoviště | Směr | Co je v záběru | Odkaz |
+|---|---|---|---|---|---|
+| **Mapa 3D** | `Alteris.mp2` | [81, 53, 0] u hrdinů modrého | 20° | čarodějka na koni, hory pouště, důl, pláž a moře | `/?open=/local/maps/h2/Alteris.mp2&at=81,53,0&yaw=20` |
+| **Mapa 2D z AGG** | `Alteris.mp2` | [81, 53, 0] | 20° | totéž ze spritů HoMM2 (terén `GROUND32.TIL`, hory, důl, černokněžník na koni) | `/?open=/local/maps/h2/Alteris.mp2&lod=/local/h2data/HEROES2.AGG,/local/h2data/HEROES2X.AGG&look=2d&at=81,53,0&yaw=20` |
+| **Save fheroes2** | `h2b.sav` + `SKIRMISH.MX2` | Sir Gallant [20, 12, 0] | 104° | obsazený zlatý důl (modrá vlajka), hrad rytířů [24, 13], sebraná ruda chybí | `/?open=/local/reference/m7/h2b.sav&map=/local/maps/h2/SKIRMISH.MX2&at=20,12,0&yaw=104` |
+
+Sdílený odkaz z pohledu na save má 1 406 znaků a otevře se se stejným záběrem (příznak HoMM2 v hlavičce `v1`).
+`npm run inspect -- snapshot local/maps/h2 --h2`: 546 stanovišť, medián 2 932, max 5 982 znaků, dohled se nezmenšil ani jednou.
+
 ## Snímky „po“ a ověření M4 (T66)
 
 **Snímky „po“** (2026-12-17, stav po T66, `H3SPRITE_HD.LOD`, střední kvalita) jsou v `local/out/m4/po/`:
