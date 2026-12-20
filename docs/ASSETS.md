@@ -88,19 +88,19 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `landmark.sand-pit` | landmark | 149 | `landmarks.ts` | ✅ 2026-12-17 | zapadlá písečná plocha s věncem kamenů (T66) |
 | `landmark.freelancers-guild` | landmark | 213 | `landmarks.ts` | ✅ 2026-12-17 | dřevěná síň s vývěsním štítem, stojan se zbraněmi, prapor (T66) |
 | `landmark.quest-guard` | landmark | 215 | `landmarks.ts` | ✅ 2026-12-17 | kamenná brána se zavřenou mříží a strážcem (T66) |
-| `vegetation.reeds` | vegetation | HotA 139/28 | `vegetation.ts` | 👀 | trsy tenkých nakloněných stébel s hnědými palicemi orobince, pár suchých (T85) |
-| `vegetation.carnivore` | vegetation | HotA 140/11, 139/20 | `vegetation.ts` | 👀 | zahnutý stonek z růžice listů, nahoře otevřená past ze dvou čelistí se zuby; na větší stopě 2–3 hlavy (T85) |
-| `feature.fissure` | terrain-feature | HotA 139/29, 139/24, 139/26, 140/8; SoD 117, 154, 14 | `features.ts` | 👀 | `kind`: 0 praskliny (tmavá zubatá spára s nalámaným okrajem; od T90 hladký obrys spáry i lemu bez pilovitých zubů mřížky), 1 louže s blátivým lemem, 2 kaňon, 3 vápencové terasy s vodou, 4 dehtová tůň (T85) |
-| `feature.ice` | terrain-feature | HotA 140/3, 140/14, 141/0 | `features.ts` | 👀 | `kind`: 0 opřené ledové kvádry, 1 ledovec (hřbet ledu se sněhem), 2 ledové kry; nový materiál `ice` (T85) |
-| `visitable.fence` | visitable | HotA 139/16 | `visitables.ts` | 👀 | sloupky a dvě břevna podél delší strany, občas nakloněný sloupek nebo chybějící břevno (T85) |
-| `visitable.cargo` | visitable | HotA 139/0–3, 139/5 | `visitables.ts` | 👀 | `kind`: 0 bedna, 1 hromádka beden, 2 pytle, 3 sudy s obručemi (jeden leží), 4 stočené lano (T85) |
-| `visitable.critter` | visitable | HotA 139/6–9, 139/13 | `visitables.ts` | 👀 | `kind`: 0 žába, 1 žáby, 2 slepice, 3 kohout, 4 prase (T85) |
-| `visitable.ruin` | visitable | HotA 139/11, 13–14, 17, 19, 21, 25, 27, 31, 140/13; SoD 63 | `visitables.ts` | 👀 | `kind`: 0 zlomené sloupy, 1 stéla, 2 stupňovitá pyramida, 3 kamenný most s dřevěnou mostovkou, 4 vodopád přes skály, 5 přírodní skalní oblouk, 6 hromada sutin (T85) |
-| `visitable.buoy` | visitable | 11 | `visitables.ts` | 👀 | červený plovák s bílým pásem a světlem na tyčce (`float`, T85) |
-| `landmark.warehouse` | landmark | HotA 142 (surovina = podtyp) | `landmarks.ts` | 👀 | roubený sklad na kamenné podezdívce s širokými vraty, bedny a hromada suroviny před ním (T85) |
-| `landmark.colosseum` | landmark | HotA 144/2 | `landmarks.ts` | 👀 | oválný amfiteátr z pískovce, dvě patra tmavých oblouků, jedna strana zřícená se sutinami, vstup na jihu, uvnitř písečná aréna a krystal na oltáři (T90) |
-| `landmark.junkman` | landmark | HotA 144/7 | `landmarks.ts` | 👀 | záplatovaná prkenná bouda s pultovou střechou, před ní hromada haraburdí (sudy, kolo, plech, hrnec, bedny) a lucerna na křivé tyči (T90) |
-| `visitable.watering-place` | visitable | HotA 144/3 | `visitables.ts` | 👀 | blátivé jezírko s rákosím, dlouhé dřevěné koryto s vodou na kozách a vědro (T90) |
+| `vegetation.reeds` | vegetation | HotA 139/28 | `vegetation.ts` | ✅ 2026-12-20 | trsy tenkých nakloněných stébel s hnědými palicemi orobince, pár suchých (T85) |
+| `vegetation.carnivore` | vegetation | HotA 140/11, 139/20 | `vegetation.ts` | ✅ 2026-12-20 | zahnutý stonek z růžice listů, nahoře otevřená past ze dvou čelistí se zuby; na větší stopě 2–3 hlavy (T85) |
+| `feature.fissure` | terrain-feature | HotA 139/29, 139/24, 139/26, 140/8; SoD 117, 154, 14 | `features.ts` | ✅ 2026-12-20 | `kind`: 0 praskliny (tmavá zubatá spára s nalámaným okrajem; od T90 hladký obrys spáry i lemu bez pilovitých zubů mřížky), 1 louže s blátivým lemem, 2 kaňon, 3 vápencové terasy s vodou, 4 dehtová tůň (T85) |
+| `feature.ice` | terrain-feature | HotA 140/3, 140/14, 141/0 | `features.ts` | ✅ 2026-12-20 | `kind`: 0 opřené ledové kvádry, 1 ledovec (hřbet ledu se sněhem), 2 ledové kry; nový materiál `ice` (T85) |
+| `visitable.fence` | visitable | HotA 139/16 | `visitables.ts` | ✅ 2026-12-20 | sloupky a dvě břevna podél delší strany, občas nakloněný sloupek nebo chybějící břevno (T85) |
+| `visitable.cargo` | visitable | HotA 139/0–3, 139/5 | `visitables.ts` | ✅ 2026-12-20 | `kind`: 0 bedna, 1 hromádka beden, 2 pytle, 3 sudy s obručemi (jeden leží), 4 stočené lano (T85) |
+| `visitable.critter` | visitable | HotA 139/6–9, 139/13 | `visitables.ts` | ✅ 2026-12-20 | `kind`: 0 žába, 1 žáby, 2 slepice, 3 kohout, 4 prase (T85) |
+| `visitable.ruin` | visitable | HotA 139/11, 13–14, 17, 19, 21, 25, 27, 31, 140/13; SoD 63 | `visitables.ts` | ✅ 2026-12-20 | `kind`: 0 zlomené sloupy, 1 stéla, 2 stupňovitá pyramida, 3 kamenný most s dřevěnou mostovkou, 4 vodopád přes skály, 5 přírodní skalní oblouk, 6 hromada sutin (T85) |
+| `visitable.buoy` | visitable | 11 | `visitables.ts` | ✅ 2026-12-20 | červený plovák s bílým pásem a světlem na tyčce (`float`, T85) |
+| `landmark.warehouse` | landmark | HotA 142 (surovina = podtyp) | `landmarks.ts` | ✅ 2026-12-20 | roubený sklad na kamenné podezdívce s širokými vraty, bedny a hromada suroviny před ním (T85) |
+| `landmark.colosseum` | landmark | HotA 144/2 | `landmarks.ts` | ✅ 2026-12-20 | oválný amfiteátr z pískovce, dvě patra tmavých oblouků, jedna strana zřícená se sutinami, vstup na jihu, uvnitř písečná aréna a krystal na oltáři (T90) |
+| `landmark.junkman` | landmark | HotA 144/7 | `landmarks.ts` | ✅ 2026-12-20 | záplatovaná prkenná bouda s pultovou střechou, před ní hromada haraburdí (sudy, kolo, plech, hrnec, bedny) a lucerna na křivé tyči (T90) |
+| `visitable.watering-place` | visitable | HotA 144/3 | `visitables.ts` | ✅ 2026-12-20 | blátivé jezírko s rákosím, dlouhé dřevěné koryto s vodou na kozách a vědro (T90) |
 
 ## Materiály
 

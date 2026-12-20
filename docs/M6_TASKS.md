@@ -217,9 +217,9 @@ a obydlí nejsou vždy v pořadí seznamu objektů. Syntetický test v `h3save.t
 - Čeká na `hm1a`, `hm1b`, `hm2` z T82: pozice hrdinů proti screenům, sebraný objekt, vlastník dolu, shoda terénu, posun
   příšer (T23) na HotA mapě a lokální test nad `hm*`.
 
-## T84 — Terény vysočina a pustina ✅ (čeká na schválení v galerii)
+## T84 — Terény vysočina a pustina ✅ (schváleno 2026-12-20)
 
-**Stav 2026-12-17:** hotovo v kódu, vzhled čeká na schválení v galerii (pohled Terény).
+**Stav 2026-12-17:** hotovo v kódu; vzhled schválil uživatel v galerii 2026-12-20.
 
 - Shader (`material.ts`): **vysočina** = olivové vřesoviště, skvrny fialového vřesu, mech, prosvítající šedý kámen.
   **Pustina** = vyprahlá okrová zem, jemné polygonové praskliny, světlý prach, drť. Barvy skal na svazích jsou šedá žula
@@ -254,7 +254,7 @@ Původní zadání:
   hradiště, stáje) tady přirozeně zapadnou — vyskytují se i na HotA mapách.
 - **Hotovo, když:** `coverage local/maps/gog` ≥ 99 % výskytů, Complete mapy neklesnou pod 99,1 %, modely schválené v galerii.
 
-**Stav T85 + T86 (2026-12-17):** hotovo naráz, čeká na schválení nových modelů v galerii a srovnání se screeny z T82.
+**Stav T85 + T86 (2026-12-17):** hotovo naráz, nové modely schválené v galerii 2026-12-20.
 - `coverage local/maps --hota`: 79,1 % → **100,0 %** (280 555 z 280 607 stojících objektů; zbývá třída 40, 2×).
   `--sod`: 99,1 % → **100,0 %** (zbývá třída 50, 2×).
 - Největší díra nebyla v HotA objektech, ale v třídách SoD, které jsou na mapách SoD vzácné a HotA editor je nabízí běžně:
@@ -282,7 +282,7 @@ Původní zadání:
 - Hrdina na koni pro třídy 18–23 (výbava a barvy podle frakce), české názvy tříd v `heroes.ts` a v UI.
 - **Hotovo, když:** příšery a hrdinové HotA mají model podle frakce (žádná náhodná frakce) a uživatel je schválí v galerii.
 
-**Stav (2026-12-17):** hotovo v kódu, čeká na schválení v galerii (výběr „creature“ má HotA bytosti 151–199).
+**Stav (2026-12-17):** hotovo v kódu, schváleno v galerii 2026-12-20 (výběr „creature“ má HotA bytosti 151–199).
 - `creatureFaction` (h3objects.ts) dává 151 a 153–166 → Přístav, 171–185 → Továrna, 186–199 → Bulwark; `creatures.ts`
   bere materiál podle frakce (Přístav plátno, mořské bytosti v šupinách a s mečem; Továrna kov, červi a pásovci písková kůže;
   Bulwark kožešiny, yeti a mamuti bílí, obři s kyjem), tvary (zvíře / létavec / elementál) a velikosti pro HotA id.
@@ -299,7 +299,7 @@ Původní zadání:
 - **Hotovo, když:** všechny 4 nové frakce mají vlastní město zvenku ve všech stupních opevnění, schválené v galerii,
   a pohled „na hrad zvenku“ funguje na HotA mapě i v `hm2`.
 
-**Stav (2026-12-17):** hotovo v kódu, čeká na schválení v galerii (záložka Města má 12 řádků) a na srovnání se screeny z T82.
+**Stav (2026-12-17):** hotovo v kódu, schváleno v galerii 2026-12-20 (záložka Města má 12 řádků).
 - `towns.ts`: styly a kapitoly pro Soutok (mramor, modré krystaly, vznášející se koule se čtyřmi drahokamy živlů),
   Přístav (pískovec, červené tašky, rybník, maják se stěžněm a plachtou), Továrnu (rezavé zdivo, kovové jehlany,
   hala s komíny a ozubeným kolem) a Bulwark (šedý kámen se sněhem na cimbuří, roubené domy s mechovou střechou,
@@ -341,7 +341,7 @@ Původní zadání:
   místo přiřazení celých trojúhelníků mřížky, takže zmizely pilovité zuby u kamery; mřížka 2 600 → 1 900 △ kvůli rozpočtu.
   Louže, vápencové terasy a dehet mají vodu jako rovnou hladinu pod stoupajícím lemem (dřív prorážely trojúhelníky dna).
 - **Vlastní modely místo sdílených:** `landmark.colosseum` (HotA 144/2, dřív chrám), `visitable.watering-place`
-  (144/3, dřív fontána), `landmark.junkman` (144/7, dřív černý trh). Čekají na schválení v galerii (👀 v `ASSETS.md`).
+  (144/3, dřív fontána), `landmark.junkman` (144/7, dřív černý trh). Schváleno v galerii 2026-12-20.
 - Další sdílené modely HotA (minerální pramen, poustevník, lovec, altán…) zůstávají do screenů z T82.
 
 ### Tabulka ověření (připraveno 2026-12-17, T82 a T83 doplněny 2026-12-20, čeká na potvrzení uživatele)
@@ -358,7 +358,7 @@ Původní zadání:
 | M4: referenční pohled město Přístavu | ✅ snímek | `?open=/local/maps/gog/[HotA] Bay of Broken Ships.h3m&at=39,60,0&yaw=0` → `local/out/m6/pristav-bay-39-60.png` |
 | M4: export 8 192 px | ✅ | `pristav-bay-39-60.png` (8 192 × 4 096, 16 MB) |
 | M4: ≥ 30 FPS na střední kvalitě | ⏳ uživatel | měřeno jen ve skrytém panelu (omezený na 30 / 1 FPS): GPU 7,6 ms ≈ 131 FPS, 288 k △, 73 volání (vysočina, Intel UHD). Změřit s viditelným oknem: `?look=3d&bench&open=…` |
-| Schválení v galerii | ⏳ uživatel | 👀 v `ASSETS.md`: terény (T84), bytosti HotA (T87), města 8–11 (T88), 10 nových generátorů (T85/T86), koloseum, napajedlo a vetešník (kolo úprav 2026-12-18) |
+| Schválení v galerii | ✅ 2026-12-20 | uživatel schválil v `ASSETS.md`: terény (T84), bytosti HotA (T87), města 8–11 (T88), 10 nových generátorů (T85/T86), koloseum, napajedlo a vetešník (kolo úprav 2026-12-18) |
 | Názvy terénů a frakcí, 12. typ města | ✅ | HotA 1.8.1 anglicky, oficiální čeština není → pracovní názvy zůstávají; Bulwark ve hře je |
 
 ---
