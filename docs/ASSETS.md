@@ -277,6 +277,25 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.7.34` | Tvrz | gorgon lair | `fortress.ts` | 👀 2026-12-20 | kamenná síň v blátě s rohy (41 bronzové rohy, křídlo) |
 | `interior.7.35` | Tvrz | wyvern nest | `fortress.ts` | 👀 2026-12-20 | mrtvý strom s obřím hnízdem (42 + skála s hnízdem) |
 | `interior.7.36` | Tvrz | hydra pond | `fortress.ts` | 👀 2026-12-20 | tůň s ostrůvkem a rákosím (43 + hlavy hydry) |
+| `interior.8.0` | Soutok | mage guild 1 | `conflux.ts` | 👀 2026-12-20 | bílá věž, patro s krystalovým oknem na stupeň (0–4), vznášející se krystal |
+| `interior.8.5` | Soutok | tavern | `conflux.ts` | 👀 2026-12-20 | mramorová krčma |
+| `interior.8.6` | Soutok | shipyard | `conflux.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.8.10` | Soutok | village hall | `conflux.ts` | 👀 2026-12-20 | mramorová síň s krystalovou střechou a věží, věže podle stupně, kapitol barevné krystaly (10–13) |
+| `interior.8.14` | Soutok | marketplace | `conflux.ts` | 👀 2026-12-20 | stánky, vznášející se krystal |
+| `interior.8.15` | Soutok | resource silo | `conflux.ts` | 👀 2026-12-20 | mramorová věž s krystalovou střechou, baňky rtuti |
+| `interior.8.16` | Soutok | blacksmith | `conflux.ts` | 👀 2026-12-20 | mramorová kovárna |
+| `interior.8.17` | Soutok | artifact merchants | `conflux.ts` | 👀 2026-12-20 | obchod s krystalovou kupolí |
+| `interior.8.18` | Soutok | garden of life | `conflux.ts` | 👀 2026-12-20 | zahrada kvetoucích stromů kolem zeleného krystalu (19 víc stromů, jezírko) |
+| `interior.8.20` | Soutok | ship | `conflux.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.8.21` | Soutok | magic university | `conflux.ts` | 👀 2026-12-20 | mramorová kolej se čtyřmi věžemi živlů |
+| `interior.8.26` | Soutok | grail | `conflux.ts` | 👀 2026-12-20 | Polární záře: krystalová věž pod obloukem barevných pásů |
+| `interior.8.30` | Soutok | magic lantern | `conflux.ts` | 👀 2026-12-20 | zářící lucerna na krystalovém stonku (37 dvě) |
+| `interior.8.31` | Soutok | altar of air | `conflux.ts` | 👀 2026-12-20 | oltář s vírem a mrakem (38 vyšší vír) |
+| `interior.8.32` | Soutok | altar of water | `conflux.ts` | 👀 2026-12-20 | oltář s vodním sloupem (39 + prstenec) |
+| `interior.8.33` | Soutok | altar of fire | `conflux.ts` | 👀 2026-12-20 | oltář s plamenem (40 + plameny na sloupech) |
+| `interior.8.34` | Soutok | altar of earth | `conflux.ts` | 👀 2026-12-20 | oltář s vznášejícími se kameny (41 + zelený krystal) |
+| `interior.8.35` | Soutok | altar of thought | `conflux.ts` | 👀 2026-12-20 | oltář s fialovou koulí a krystaly (42 + prstenec) |
+| `interior.8.36` | Soutok | pyre | `conflux.ts` | 👀 2026-12-20 | stupňovitý oltář s velkým plamenem (43 + ohnivá křídla) |
 
 ## Materiály
 
