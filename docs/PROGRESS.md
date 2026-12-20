@@ -199,6 +199,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **Rozpad M7** (T91–T104, [M7_TASKS.md](M7_TASKS.md)): HoMM2 přes fheroes2 1.1.14 — AGG nešifrované, 97 map `.mp2`/`.mx2`, savy ve formátu fheroes2 (verze `10032`, big-endian); terény HoMM2 se vejdou do `Terrain`; `.gitignore` chrání nové přípony.
 - 2026-12-20 — **T91:** `H2_NOTES.md` (terény, frakce, audit); uživatel chce savy fheroes2 i původní HoMM2 (T105, T106).
 - 2026-12-20 — **T93:** `mp2.ts` čte 97/97 map HoMM2 do posledního bajtu; v aplikaci terén, města, doly a hrdinové (zbytek objektů T94).
+- 2026-12-20 — **T96, T97, T98 (část):** referenční savy HoMM2 v `local/reference/m7`; `fh2save.ts` čte savy fheroes2 (terén, hrdinové, datum), objekty z mapy; `FH2SAVE_FORMAT.md`.
 
 ## Další kroky
 
@@ -207,7 +208,7 @@ tabulka ověření v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)). Další mil
 
 Pořadí pro příští session:
 
-1. **M7 — HoMM2** podle [M7_TASKS.md](M7_TASKS.md) (rozpad T91–T104, 2026-12-20): pokračovat **T94** (katalog objektů HoMM2)
+1. **M7 — HoMM2** podle [M7_TASKS.md](M7_TASKS.md) (rozpad T91–T104, 2026-12-20): pokračovat **T98** (vlastníci a sebrané objekty), **T105** (savy původní HoMM2), **T94** (katalog objektů HoMM2)
    a T92 (AGG/ICN), souběžně **T96** na PC s hrou (savy fheroes2 `h2a`, `h2b`, `h2c` → `local/reference/m7/`);
    zkopírovat `local/reference/m6/` z `C:\Prace` na `C:\Dusan` (gitem ignorováno).
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.

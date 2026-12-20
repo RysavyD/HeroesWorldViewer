@@ -83,5 +83,7 @@ HoMM2, specifické dekorace terénu.
 ## Savy
 
 - **fheroes2** (`.sav` / `.savc`): `ff 03`, verze formátu text `"10032"` (fheroes2 1.1.14), big-endian `u32` délky řetězců,
-  jméno mapy (`SKIRMISH.MX2`, `CAMPG03.H2C`), název hry; dál serializace fheroes2 → T97.
+  jméno mapy (`SKIRMISH.MX2`, `CAMPG03.H2C`), název hry; celý popis v [FH2SAVE_FORMAT.md](FH2SAVE_FORMAT.md) (T97).
+- Referenční sada (T96, `local/reference/m7`, `notes.txt`): fheroes2 `h2a`–`h2c.sav`, DOSBox `o2a.GX1`, `o2b.GX1`, `o2c.GM1`
+  (Skirmish za rytíře, River Crossing). Mapy Price of Loyalty ukládá původní hra jako `.GX1`.
 - **Původní HoMM2** (`GAMES\*.GM1`, jen `TUTORIAL.GM1`, 45 kB) — podpora podle rozhodnutí uživatele (M7_TASKS, T91).

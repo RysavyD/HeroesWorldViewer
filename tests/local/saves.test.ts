@@ -17,7 +17,7 @@ function findSaves(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
-    if (statSync(p).isDirectory()) return findSaves(p);
+    if (statSync(p).isDirectory()) return n === 'm7' ? [] : findSaves(p); // m7: HoMM2 saves (.GM1 too)
     return /\.(gm\d|cgm)$/i.test(n) ? [p] : [];
   });
 }
@@ -98,5 +98,36 @@ describe.skipIf(!existsSync(join(M6, 'hm1b.GM1')))('HotA saves from HotA maps (T
     expect(hero(b)).toMatchObject({ name: 'Agar', x: 3, y: 58, z: 0 });
     expect(b.date).toEqual({ month: 1, week: 1, day: 5 });
     expect(at(b, OBJ.TOWN, 19, 55)).toMatchObject({ owner: b.currentPlayer, town: { faction: 10 } });
+  });
+});
+
+/** T98: fheroes2 1.1.14 saves from local/reference/m7 (notes.txt there): Skirmish as the Knight, River Crossing. */
+const M7 = join(ROOT, 'm7');
+describe.skipIf(!existsSync(join(M7, 'h2b.sav')))('fheroes2 saves (T98)', () => {
+  const load = (n: string) => loadWorldFile(n, new Uint8Array(readFileSync(join(M7, n))));
+  const heroes = (w: Awaited<ReturnType<typeof load>>) => w.heroes.map((h) => `${h.name} ${h.x},${h.y} ${h.owner}`);
+
+  it('h2a and h2b: Sir Gallant (blue) moved, yellow got a second hero', async () => {
+    const a = await load('h2a.sav');
+    const b = await load('h2b.sav');
+    expect(a).toMatchObject({ source: 'fh2save', name: 'Skirmish', size: 36, date: { month: 1, week: 1, day: 1 } });
+    expect(heroes(a)).toEqual(['Sir Gallant 24,13 1', 'Luna 9,22 2']);
+    expect(b.date).toEqual({ month: 1, week: 1, day: 4 });
+    expect(heroes(b)).toEqual(['Sir Gallant 20,12 1', 'Luna 6,21 2', 'Gem 22,26 2']);
+    expect(b.tiles[0].map((t) => t.terrain)).toEqual(a.tiles[0].map((t) => t.terrain));
+  });
+
+  it('h2c: River Crossing as red, heroes in the castles', async () => {
+    const c = await load('h2c.sav');
+    expect(c).toMatchObject({ name: 'River Crossing', currentPlayer: 0 });
+    expect(heroes(c)).toContain('Sir Gallant 5,17 0');
+  });
+
+  it('terrain matches the original map', async () => {
+    const map = join(ROOT, '..', 'maps', 'h2', 'SKIRMISH.MX2');
+    if (!existsSync(map)) return;
+    const m = await loadWorldFile('SKIRMISH.MX2', new Uint8Array(readFileSync(map)));
+    const a = await load('h2a.sav');
+    expect(a.tiles[0].map((t) => t.terrain)).toEqual(m.tiles[0].map((t) => t.terrain));
   });
 });

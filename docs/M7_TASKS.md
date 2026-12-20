@@ -70,9 +70,9 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T93 ✅ | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
 | T94 | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
 | T95 | Model a UI pro dvě hry: `World.game`, loader rozpozná HoMM2, hlášky, názvy terénů a frakcí, README | 🧪 | T93 | S–M |
-| T96 | Referenční sada na PC s hrou: savy `h2a` / `h2b`, screeny, verze fheroes2, pozice z editoru fheroes2 | 🎮 + 👤 | — (souběžně s T91) | M |
-| T97 | Průzkum formátu savů fheroes2 (verze `10032`, komprese `.savc`, big-endian) → `FH2SAVE_FORMAT.md` | 🗺️ | T96 | M |
-| T98 | Čtení savů fheroes2 (`fh2save.ts`): mapa, objekty, hrdinové, hráči, datum, vlastníci, spojení s mapou | 🧪 + 🗺️ | T93, T97 | L |
+| T96 ✅ | Referenční sada na PC s hrou: savy `h2a` / `h2b`, screeny, verze fheroes2, pozice z editoru fheroes2 | 🎮 + 👤 | — (souběžně s T91) | M |
+| T97 ✅ | Průzkum formátu savů fheroes2 (verze `10032`, komprese `.savc`, big-endian) → `FH2SAVE_FORMAT.md` | 🗺️ | T96 | M |
+| T98 🟡 | Čtení savů fheroes2 (`fh2save.ts`): mapa, objekty, hrdinové, hráči, datum, vlastníci, spojení s mapou | 🧪 + 🗺️ | T93, T97 | L |
 | T99 | Modely HoMM2, 1. vlna podle četnosti (objekty bez ekvivalentu v H3) → pokrytí ≥ 95 % | 🗺️ + 👤 | T94 | L |
 | T100 | Modely HoMM2, 2. vlna + města 6 frakcí zvenku + bytosti a hrdinové → pokrytí ≥ 99 % | 🗺️ + 👤 | T99 | L |
 | T101 | Vzhled terénu HoMM2 (pláž, paleta), 2D vzhled ze spritů `ICN` / `TIL`, minimapa | 🧪 + 🗺️ + 👤 | T92, T94 | M |
@@ -161,6 +161,10 @@ Udělá uživatel na `C:\Prace` (fheroes2), výsledek do `local/reference/m7/` (
 - Syntetický save v `builders.ts`, lokální test nad `local/reference/m7`.
 - **Hotovo, když:** `h2a`, `h2b`, `h2c` se načtou, hrdinové stojí na pozicích ze screenů, sebraný objekt chybí,
   obsazený důl má vlastníka, terén sedí s mapou na 100 %.
+
+**Stav (2026-12-20):** hlavička, datum a dlaždice se čtou přesně (formát v `FH2SAVE_FORMAT.md`), hrdinové na mapě
+s pozicí, jménem, vlastníkem a třídou podle rasy, terén sedí s mapou na 100 %. Objekty se berou z původní mapy
+(`?open=…h2b.sav&map=…SKIRMISH.MX2`). **Zbývá:** vlastníci dolů a měst a sebrané objekty ze savu.
 
 ## T99, T100 — Modely HoMM2
 

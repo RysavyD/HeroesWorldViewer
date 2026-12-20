@@ -1,5 +1,6 @@
 /** Helpers that build synthetic Heroes III binaries for tests (no copyrighted data needed). */
-import { blockMasks, Terrain, type MapObject, type Tile, type World } from '../src/model/world.ts';
+import { deflateSync } from 'node:zlib';
+import { blockMasks, Terrain, type GameDate, type MapObject, type Tile, type World } from '../src/model/world.ts';
 import type { SnapshotCamera } from '../src/model/snapshot.ts';
 
 const CP1250 = new Map<string, number>();
@@ -874,4 +875,94 @@ export function buildMp2(m: TestMp2): Uint8Array {
   for (const b of blocks) w.u16(b.length).bytes(b);
   w.u32(1234);
   return w.build();
+}
+
+// ---------------------------------------------------------------- fheroes2 saves (T98)
+
+export interface TestFh2Save {
+  size: number;
+  mapFile?: string;
+  name?: string;
+  date?: GameDate;
+  /** fheroes2 color bits of the kingdoms and of the human players. */
+  kingdoms?: number;
+  humans?: number;
+  terrain?: (x: number, y: number) => number;
+  /** Heroes standing on the map: index into the hero array (1–54 = races by 9), name and owner color bit. */
+  heroes?: { x: number; y: number; id: number; name: string; color: number }[];
+  /** Length of the hero array (the game has 73). */
+  heroCount?: number;
+}
+
+/** Synthetic fheroes2 save in the layout of format 10032 (docs/H2_NOTES.md, „Savy fheroes2“). */
+export function buildFh2Save(s: TestFh2Save): Uint8Array {
+  const out: number[] = [];
+  const u8 = (v: number) => out.push(v & 0xff);
+  const u16 = (v: number) => out.push((v >> 8) & 0xff, v & 0xff);
+  const u32 = (v: number) => out.push((v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff);
+  const str = (t: string) => {
+    const b = new TextEncoder().encode(t);
+    u32(b.length);
+    out.push(...b);
+  };
+  // body
+  u32(s.size);
+  u32(s.size);
+  u32(s.size * s.size);
+  const on = new Map((s.heroes ?? []).map((h) => [h.y * s.size + h.x, h]));
+  for (let i = 0; i < s.size * s.size; i++) {
+    const h = on.get(i);
+    u32(i);
+    u16(s.terrain?.(i % s.size, Math.floor(i / s.size)) ?? 40);
+    u8(0);
+    u16(0xff);
+    u8(0); u32(0); u8(0); u8(0); // main object part
+    u16(h ? 183 : 0);
+    u8(0x3f);
+    u32(3); u32(0); u32(0); u32(0);
+    u8(h ? h.id : 0xff);
+    u8(0);
+    u32(0);
+    u32(0);
+    u8(0);
+  }
+  const count = s.heroCount ?? 73;
+  u32(count);
+  for (let id = 0; id < count; id++) {
+    const h = s.heroes?.find((x) => x.id === id);
+    for (let k = 0; k < 4; k++) u32(1); // primary skills
+    u16(h ? h.x : 0xffff); u16(h ? h.y : 0xffff);
+    for (let k = 0; k < 40; k++) u8(0);
+    str(h?.name ?? (id ? `Hero${String.fromCharCode(65 + (id % 26))}` : 'Unknown'));
+    u8(h?.color ?? 0);
+    for (let k = 0; k < 60; k++) u8(0);
+  }
+  u16(0xff03);
+  const body = new Uint8Array(out);
+  const zip = new Uint8Array(deflateSync(body));
+  out.length = 0;
+  // header
+  u16(0xff03);
+  str('10032');
+  u16(10032);
+  u16(0x4000);
+  str(s.mapFile ?? 'TEST.MP2');
+  str(s.name ?? 'Test');
+  str('Popis');
+  u16(s.size); u16(s.size);
+  u8(1);
+  u8(6);
+  for (let c = 0; c < 6; c++) { u8(0); u8(1 << c); }
+  u8(s.kingdoms ?? 1); u8(s.humans ?? 1); u8(s.kingdoms ?? 1); u8(0);
+  for (let k = 0; k < 12; k++) u8(0);
+  u32(0x6b27daf0);
+  u8(1);
+  u32(1);
+  const d = s.date ?? { month: 1, week: 1, day: 1 };
+  u32(d.day); u32(d.week); u32(d.month);
+  u8(0); u32(0); // language, creator notes
+  u32(body.length);
+  u32(zip.length);
+  u32(0);
+  return new Uint8Array([...out, ...zip]);
 }

@@ -48,6 +48,7 @@ npm run lod -- list|def|check <H3sprite.lod> …                     # LOD: výp
   - `h3save.ts` **heuristické** čtení savů SoD i HotA (`HERO_LAYOUTS`, viz `docs/SAVEGAME_FORMAT.md`)
   - `loader.ts` detekce typu souboru, spojení savu s původní mapou; `errors.ts` typované chyby načtení s českou radou (T75)
   - `mp2.ts` mapy HoMM2 `.mp2`/`.mx2` (T93, `docs/H2_NOTES.md`): terén, města, doly, hrdinové; ostatní objekty T94
+  - `fh2save.ts` savy fheroes2 (T98, `docs/FH2SAVE_FORMAT.md`): terén a hrdinové, objekty z mapy `.mp2`
   - `xmp.ts` metadata 360° fotky (XMP GPano) v PNG i JPEG (T71)
 - `src/model/world.ts` — herně nezávislý model (`World`, `Tile`, `MapObject`, `Hero`); `demo.ts` demo svět
 - `src/model/viewpoint.ts` — stanoviště (hrdina / město / vlastní), průchodnost, krok po gridu (T67, T68);
