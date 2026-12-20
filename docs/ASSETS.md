@@ -257,6 +257,26 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.6.34` | Pevnost | cliff nest | `stronghold.ts` | 👀 2026-12-20 | pískovcová skála s obřím hnízdem (41 + druhé hnízdo) |
 | `interior.6.35` | Pevnost | cyclops cave | `stronghold.ts` | 👀 2026-12-20 | skála s jeskyní a žhnoucím okem (42 + balvany) |
 | `interior.6.36` | Pevnost | behemoth lair | `stronghold.ts` | 👀 2026-12-20 | obří jeskyně s kostmi (43 + druhý vrchol, kly) |
+| `interior.7.0` | Tvrz | mage guild 1 | `fortress.ts` | 👀 2026-12-20 | věž z bláta a dřeva, patro na stupeň (0–2), zelená koule |
+| `interior.7.5` | Tvrz | tavern | `fortress.ts` | 👀 2026-12-20 | dřevěná krčma na kůlech s verandou |
+| `interior.7.6` | Tvrz | shipyard | `fortress.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.7.10` | Tvrz | village hall | `fortress.ts` | 👀 2026-12-20 | síň na kůlech nad tůní, další chýše podle stupně, kapitol patro a totemy (10–13) |
+| `interior.7.14` | Tvrz | marketplace | `fortress.ts` | 👀 2026-12-20 | stánky, rákos |
+| `interior.7.15` | Tvrz | resource silo | `fortress.ts` | 👀 2026-12-20 | sklad na kůlech, bláto |
+| `interior.7.16` | Tvrz | blacksmith | `fortress.ts` | 👀 2026-12-20 | otevřená výheň na dřevěné plošině |
+| `interior.7.17` | Tvrz | cage of warlords | `fortress.ts` | 👀 2026-12-20 | velká dřevěná klec na blátivém pahorku |
+| `interior.7.18` | Tvrz | captain's quarters | `fortress.ts` | 👀 2026-12-20 | dům na kůlech nad tůní (19 + druhá chýše s lávkou) |
+| `interior.7.20` | Tvrz | ship | `fortress.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.7.21` | Tvrz | blood obelisk | `fortress.ts` | 👀 2026-12-20 | rudý obelisk na stupních |
+| `interior.7.22` | Tvrz | glyphs of fear | `fortress.ts` | 👀 2026-12-20 | kruh kamenů se zelenými glyfy |
+| `interior.7.26` | Tvrz | grail | `fortress.ts` | 👀 2026-12-20 | Masožravá rostlina: obří stonek s ozubeným květem nad tůní |
+| `interior.7.30` | Tvrz | gnoll hut | `fortress.ts` | 👀 2026-12-20 | hliněná chýše s doškovou střechou (37 + druhá) |
+| `interior.7.31` | Tvrz | lizard den | `fortress.ts` | 👀 2026-12-20 | blátivý pahorek s norami u tůně (38 + posed na kůlech) |
+| `interior.7.32` | Tvrz | serpent fly hive | `fortress.ts` | 👀 2026-12-20 | úly na kůlech (39 tři úly) |
+| `interior.7.33` | Tvrz | basilisk pit | `fortress.ts` | 👀 2026-12-20 | jáma lemovaná kameny, zkamenělé postavy (40 + kámen s glyfy) |
+| `interior.7.34` | Tvrz | gorgon lair | `fortress.ts` | 👀 2026-12-20 | kamenná síň v blátě s rohy (41 bronzové rohy, křídlo) |
+| `interior.7.35` | Tvrz | wyvern nest | `fortress.ts` | 👀 2026-12-20 | mrtvý strom s obřím hnízdem (42 + skála s hnízdem) |
+| `interior.7.36` | Tvrz | hydra pond | `fortress.ts` | 👀 2026-12-20 | tůň s ostrůvkem a rákosím (43 + hlavy hydry) |
 
 ## Materiály
 
