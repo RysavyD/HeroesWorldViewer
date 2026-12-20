@@ -4,7 +4,7 @@ import { H3M_VERSION, isH3mVersion, MAX_HOTA_REVISION, parseH3m } from './h3m.ts
 import { looksLikeSave, parseH3Save } from './h3save.ts';
 import { looksLikeFh2Save, parseFh2Save } from './fh2save.ts';
 import { looksLikeMp2, parseMp2 } from './mp2.ts';
-import type { World } from '../model/world.ts';
+import { templateTiles, type MapObject, type World } from '../model/world.ts';
 
 /** Loads a .h3m map or a HoMM3 savegame (any extension) and returns the world; failures are `LoadError` (T75). */
 export async function loadWorldFile(fileName: string, raw: Uint8Array): Promise<World> {
@@ -67,7 +67,7 @@ export function mergeSaveWithMap(save: World, map: World): World {
   return {
     ...save,
     tiles: tilesFound || !sameSize ? save.tiles : map.tiles,
-    objects: save.objects.length ? save.objects : sameSize ? map.objects : [],
+    objects: save.objects.length ? save.objects : sameSize ? withOwners(map.objects, save.owners) : [],
     heroes: save.heroes.length ? save.heroes : map.heroes,
     notes: [
       ...notes,
@@ -76,6 +76,20 @@ export function mergeSaveWithMap(save: World, map: World): World {
         : `Objekty převzaty z mapy "${map.name}" (${map.objects.length}).`,
     ],
   };
+}
+
+/** Owners from a save (by entrance tile) onto the map's objects; objects not listed keep the map's owner. */
+function withOwners(objects: MapObject[], owners: World['owners']): MapObject[] {
+  if (!owners?.length) return objects;
+  const at = new Map(owners.map((o) => [`${o.x},${o.y},${o.z}`, o.owner]));
+  return objects.map((o) => {
+    for (const t of templateTiles(o.template)) {
+      if (!t.visitable) continue;
+      const owner = at.get(`${o.x + t.dx},${o.y + t.dy},${o.z}`);
+      if (owner !== undefined) return { ...o, owner };
+    }
+    return o;
+  });
 }
 
 /** A save where neither the terrain nor any hero was found is unusable even with its map: report it as corrupt. */

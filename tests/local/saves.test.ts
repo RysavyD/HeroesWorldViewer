@@ -123,6 +123,12 @@ describe.skipIf(!existsSync(join(M7, 'h2b.sav')))('fheroes2 saves (T98)', () => 
     expect(heroes(c)).toContain('Sir Gallant 5,17 0');
   });
 
+  it('h2b: the mine Sir Gallant stands on is blue, two mines are yellow (HoMM3 tan)', async () => {
+    const b = await load('h2b.sav');
+    const owned = (b.owners ?? []).filter((o) => o.owner !== 0xff).map((o) => `${o.x},${o.y} ${o.owner}`);
+    expect(owned).toEqual(['20,12 1', '24,13 1', '15,15 2', '9,22 2', '19,25 2']);
+  });
+
   it('terrain matches the original map', async () => {
     const map = join(ROOT, '..', 'maps', 'h2', 'SKIRMISH.MX2');
     if (!existsSync(map)) return;

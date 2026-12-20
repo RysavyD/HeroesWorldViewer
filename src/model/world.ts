@@ -143,6 +143,11 @@ export interface World {
   currentPlayer?: number;
   /** Savegame: current date. */
   date?: GameDate;
+  /**
+   * Savegame without its own objects (fheroes2, T98): owners of capturable objects by their entrance tile,
+   * applied to the original map's objects in `mergeSaveWithMap`.
+   */
+  owners?: { x: number; y: number; z: number; owner: number }[];
   /** Diagnostic messages from the parser (shown in the UI). */
   notes: string[];
 }

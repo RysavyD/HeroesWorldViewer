@@ -52,6 +52,12 @@ Za dlaždicemi pole hrdinů: `u32` počet (73) a záznamy proměnné délky. Ind
 Záznam obsahuje primární dovednosti, pozici (`i16` x, y), armádu, artefakty… a **jméno** následované **barvou vlastníka**
 (`u8` bit, 0 = nikdo). `fh2save.ts` zatím hledá jen jméno a barvu; pozice bere z dlaždic (spolehlivější).
 
-Dál následují města, království, zvěsti, události, obsazené objekty (`map_captureobj`), ultimátní artefakt, datum,
-objekty se zprávami a seed. Pak `Settings`, výsledek hry a značka `ff 03`. **Zatím nečteno** (vlastníci dolů a měst,
-sebrané objekty) — doplní další krok T98.
+Dál následují města, království, zvěsti a události (nečteno) a **obsazené objekty** (`map_captureobj`, seřazená mapa):
+`u32` počet a záznamy po 15 B — `u32` dlaždice vstupu, `u16` typ objektu (129 alchymistická laboratoř, 151 důl,
+157 pila, 163 hrad, 192 maják), `u8` barva vlastníka (0 = nikdo), 8 B stráž. `fh2save.ts` je najde jako první úsek
+s rostoucími dlaždicemi a ověří, že obsahuje hrady z dlaždic. Vlastníci se přenesou na objekty mapy podle vstupní
+dlaždice (`mergeSaveWithMap`). Pak ultimátní artefakt, datum, objekty se zprávami, seed, `Settings`, výsledek hry
+a značka `ff 03`.
+
+**Sebrané objekty:** dlaždice sebrané suroviny nebo truhly má v savu typ 0 a žádnou část objektu (ověřeno h2a → h2b,
+5 surovin a truhla). Použije se, až mapa HoMM2 bude mít tyto objekty (T94).

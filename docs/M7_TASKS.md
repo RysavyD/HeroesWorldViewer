@@ -164,7 +164,8 @@ Udělá uživatel na `C:\Prace` (fheroes2), výsledek do `local/reference/m7/` (
 
 **Stav (2026-12-20):** hlavička, datum a dlaždice se čtou přesně (formát v `FH2SAVE_FORMAT.md`), hrdinové na mapě
 s pozicí, jménem, vlastníkem a třídou podle rasy, terén sedí s mapou na 100 %. Objekty se berou z původní mapy
-(`?open=…h2b.sav&map=…SKIRMISH.MX2`). **Zbývá:** vlastníci dolů a měst a sebrané objekty ze savu.
+(`?open=…h2b.sav&map=…SKIRMISH.MX2`), vlastníci dolů a měst ze savu (obsazený důl v h2b je modrý).
+**Zbývá:** skrýt sebrané objekty — až mapa HoMM2 bude mít suroviny a truhly (T94).
 
 ## T99, T100 — Modely HoMM2
 

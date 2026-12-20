@@ -17,6 +17,11 @@ const SAVE = buildFh2Save({
     { x: 20, y: 12, id: 2, name: 'Sir Gallant', color: 0x01 },
     { x: 6, y: 21, id: 27, name: 'Luna', color: 0x08 },
   ],
+  captured: [
+    { x: 20, y: 12, type: 151, color: 0x01 },
+    { x: 15, y: 15, type: 151, color: 0x08 },
+    { x: 3, y: 20, type: 151, color: 0 },
+  ],
 });
 
 describe('fheroes2 save (T98)', () => {
@@ -40,9 +45,14 @@ describe('fheroes2 save (T98)', () => {
 
   it('takes objects from the original .mp2 map, keeping its own terrain and heroes', async () => {
     const save = await loadWorldFile('h2b.sav', SAVE);
-    const map = await loadWorldFile('SKIRMISH.MX2', buildMp2({ size: 36, kingdoms: [0, 3], towns: [{ x: 5, y: 6, race: 0, owner: 0 }] }));
+    const map = await loadWorldFile(
+      'SKIRMISH.MX2',
+      buildMp2({ size: 36, kingdoms: [0, 3], towns: [{ x: 5, y: 6, race: 0, owner: 0 }], captures: [{ x: 20, y: 12, type: 2 }, { x: 15, y: 15, type: 6 }, { x: 30, y: 30, type: 0 }] }),
+    );
     const w = mergeSaveWithMap(save, map);
     expect(w.objects).toHaveLength(map.objects.length);
+    // owners by the entrance tile: the mine on 20,12 is blue, 15,15 yellow (HoMM3 tan), the sawmill keeps the map's
+    expect(w.objects.map((o) => [o.x, o.y, o.owner])).toEqual([[7, 6, 1], [21, 12, 1], [16, 15, 2], [31, 30, undefined]]);
     expect(w.tiles).toBe(save.tiles);
     expect(w.heroes).toBe(save.heroes);
   });

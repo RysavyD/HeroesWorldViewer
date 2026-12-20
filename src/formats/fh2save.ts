@@ -151,6 +151,42 @@ export interface Fh2World {
   heroes: Fh2Hero[];
   /** Offset right after the tiles (start of the hero array). */
   heroesOffset: number;
+  /** Capturable objects (`map_captureobj`): entrance tile index, object type and owner color index. */
+  captured: Fh2Captured[];
+}
+
+export interface Fh2Captured {
+  index: number;
+  type: number;
+  color?: number;
+}
+
+/** Object types in `map_captureobj`: 129 alchemist lab, 151 mine, 157 sawmill, 163 castle, 164 town, 192 lighthouse… */
+const MAX_OBJECT_TYPE = 256;
+
+/**
+ * The captured-objects map lies after castles and kingdoms, whose records are not decoded: found as `u32` count and
+ * 15 B records (`u32` tile, `u16` type, `u8` color bit, 8 B guardians) with strictly increasing tiles (a sorted map).
+ */
+function findCaptured(body: Uint8Array, from: number, tiles: number): Fh2Captured[] {
+  const v = new DataView(body.buffer, body.byteOffset, body.byteLength);
+  for (let p = from; p + 4 <= body.length; p++) {
+    const n = v.getUint32(p);
+    if (n < 1 || n > tiles || p + 4 + 15 * n > body.length) continue;
+    const out: Fh2Captured[] = [];
+    let prev = -1;
+    for (let k = 0; k < n; k++) {
+      const q = p + 4 + 15 * k;
+      const index = v.getUint32(q);
+      const type = v.getUint16(q + 4);
+      const bit = body[q + 6];
+      if (index <= prev || index >= tiles || !type || type >= MAX_OBJECT_TYPE || (bit && fh2ColorIndex(bit) === undefined)) break;
+      out.push({ index, type, color: bit ? fh2ColorIndex(bit) : undefined });
+      prev = index;
+    }
+    if (out.length === n && n >= 2) return out;
+  }
+  return [];
 }
 
 /** Parses the decompressed world: tiles exactly, then the names and owners of the hero records. */
@@ -206,7 +242,11 @@ export function readFh2World(body: Uint8Array): Fh2World {
     p += 3 + len;
   }
   if (heroes.length !== n) throw new Error(`fheroes2 save: nalezeno ${heroes.length} z ${n} hrdinů`);
-  return { size, tiles, heroes, heroesOffset };
+  const captured = findCaptured(body, r.pos, count);
+  // the castles on the map must be among the captured objects, else the find went wrong
+  const castles = tiles.filter((t) => t.objectType === MP2_OBJ.CASTLE).length;
+  const valid = castles === 0 || captured.some((c) => c.type === MP2_OBJ.CASTLE);
+  return { size, tiles, heroes, heroesOffset, captured: valid ? captured : [] };
 }
 
 export async function inflate(data: Uint8Array): Promise<Uint8Array> {
@@ -246,6 +286,12 @@ export async function parseFh2Save(data: Uint8Array): Promise<World> {
       heroClass: race !== undefined ? H2_RACE_TO_HERO_CLASS[race] : undefined,
     });
   });
+  const owners = w.captured.map((c) => ({
+    x: c.index % w.size,
+    y: Math.floor(c.index / w.size),
+    z: 0,
+    owner: c.color !== undefined ? H2_COLOR_TO_H3[c.color] : 0xff,
+  }));
   const players: PlayerInfo[] = [];
   for (let c = 0; c < 6; c++) if (h.kingdoms & (1 << c)) players.push({ color: H2_COLOR_TO_H3[c], human: (h.humans & (1 << c)) !== 0 });
   const humans = players.filter((p) => p.human);
@@ -254,7 +300,8 @@ export async function parseFh2Save(data: Uint8Array): Promise<World> {
     'Dlaždice nalezeny v savu fheroes2.',
     `Save fheroes2 (formát ${h.version}${verified ? '' : ', neověřená verze'}) z mapy „${h.name}“ (${h.mapFile}), ${h.size}×${h.size}, ` +
       `${h.date.month}. měsíc, ${h.date.week}. týden, ${h.date.day}. den; ${heroes.length} hrdinů na mapě.`,
-    `Objekty se vezmou z původní mapy ${h.mapFile}, pokud ji načteš (vlastníci dolů a měst ze savu zatím ne).`,
+    `Objekty se vezmou z původní mapy ${h.mapFile}, pokud ji načteš; vlastníci ${owners.length} dolů a měst jsou ze savu ` +
+      '(sebrané objekty zatím zůstanou vidět).',
   ];
   return {
     source: 'fh2save',
@@ -268,6 +315,7 @@ export async function parseFh2Save(data: Uint8Array): Promise<World> {
     players,
     currentPlayer: humans.length === 1 ? humans[0].color : undefined,
     date: h.date,
+    owners,
     notes,
   };
 }

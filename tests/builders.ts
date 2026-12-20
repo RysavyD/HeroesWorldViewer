@@ -892,6 +892,8 @@ export interface TestFh2Save {
   heroes?: { x: number; y: number; id: number; name: string; color: number }[];
   /** Length of the hero array (the game has 73). */
   heroCount?: number;
+  /** Captured objects by entrance tile: object type (151 mine, 163 castle) and owner color bit. */
+  captured?: { x: number; y: number; type: number; color: number }[];
 }
 
 /** Synthetic fheroes2 save in the layout of format 10032 (docs/H2_NOTES.md, „Savy fheroes2“). */
@@ -936,6 +938,16 @@ export function buildFh2Save(s: TestFh2Save): Uint8Array {
     str(h?.name ?? (id ? `Hero${String.fromCharCode(65 + (id % 26))}` : 'Unknown'));
     u8(h?.color ?? 0);
     for (let k = 0; k < 60; k++) u8(0);
+  }
+  for (let k = 0; k < 37; k++) u8(0xee); // castles, kingdoms, rumors, events (not decoded)
+  const cap = [...(s.captured ?? [])].sort((a, b) => a.y * s.size + a.x - (b.y * s.size + b.x));
+  u32(cap.length);
+  for (const c of cap) {
+    u32(c.y * s.size + c.x);
+    u16(c.type);
+    u8(c.color);
+    u32(0);
+    u32(0);
   }
   u16(0xff03);
   const body = new Uint8Array(out);
