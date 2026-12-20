@@ -1036,6 +1036,10 @@ export interface TestH2Save {
   /** Heroes on the map by id (0 Lord Kilburn, 1 Sir Gallant, …); kingdom = owner index, human first. */
   heroes?: { id: number; x: number; y: number; kingdom: number; race: number }[];
   castles?: { x: number; y: number; race: number; kingdom: number }[];
+  /** Tile objects: type, bottom sprite (ICN type, frame) and top sprite (an ownership flag: ICN 14). */
+  tiles?: { x: number; y: number; type: number; icn?: number; frame?: number; icn2?: number; frame2?: number }[];
+  /** The save's file name record and the date after it. */
+  date?: { day: number; week: number; month: number };
 }
 
 /** Synthetic original HoMM2 save in the layout of docs/H2SAVE_FORMAT.md. */
@@ -1045,7 +1049,12 @@ export function buildH2Save(s: TestH2Save): Uint8Array {
   w.u32(s.size).u32(s.size);
   const header = buildMp2({ size: s.size, kingdoms: s.kingdoms, name: 'Ostrovy' }).slice(0, 428);
   for (let c = 0; c < 6; c++) header[14 + c] = s.humans.includes(c) ? 1 : 0;
-  w.bytes(header).zeros(1500);
+  const after = new Uint8Array(1500);
+  if (s.date) {
+    after.set(new TextEncoder().encode('O2B.GX1'), 663 - 428);
+    after.set([s.date.day, 0, s.date.week, 0, s.date.month, 0], 663 - 428 + 29);
+  }
+  w.bytes(header).bytes(after);
   const rec = s.pol ? 250 : 236;
   for (let id = 0; id < 60; id++) {
     const h = s.heroes?.find((x) => x.id === id);
@@ -1062,7 +1071,11 @@ export function buildH2Save(s: TestH2Save): Uint8Array {
   }
   w.zeros(300);
   for (let y = 0; y < s.size; y++) {
-    for (let x = 0; x < s.size; x++) w.u16(s.terrain?.(x, y) ?? 40).u8(0).u8(0xff).u8(0).u8(0).u8(0).u8(0xff).u8(0).u8(0).u16(0);
+    for (let x = 0; x < s.size; x++) {
+      const t = s.tiles?.find((o) => o.x === x && o.y === y);
+      w.u16(s.terrain?.(x, y) ?? 40).u8((t?.icn ?? 0) << 2).u8(t?.frame ?? 0xff).u8(0).u8(0).u8((t?.icn2 ?? 0) << 2).u8(t?.frame2 ?? 0xff);
+      w.u8(0).u8(t?.type ?? 0).u16(0);
+    }
   }
   w.zeros(500);
   return w.build();

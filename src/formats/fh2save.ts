@@ -134,6 +134,9 @@ export interface Fh2Tile {
   terrainImage: number;
   terrainFlags: number;
   objectType: number;
+  /** Main object part: ICN type and frame. */
+  icn: number;
+  frame: number;
   /** Index of the hero standing here in the hero array, 0xff = none. */
   occupant: number;
 }
@@ -208,7 +211,10 @@ export function readFh2World(body: Uint8Array): Fh2World {
     const terrainImage = r.u16();
     const terrainFlags = r.u8();
     r.u16(); // passability
-    part(); // main object part
+    r.u8(); // main object part: layer, UID, ICN type, frame
+    r.u32();
+    const icn = r.u8();
+    const frame = r.u8();
     const objectType = r.u16();
     r.u8(); // fog
     const meta = r.u32();
@@ -221,7 +227,7 @@ export function readFh2World(body: Uint8Array): Fh2World {
       for (let k = 0; k < n; k++) part();
     }
     r.u8(); // boat owner
-    tiles.push({ terrainImage, terrainFlags, objectType, occupant });
+    tiles.push({ terrainImage, terrainFlags, objectType, icn, frame, occupant });
   }
 
   // hero array: u32 count, records of variable length (skills, position, army, artifacts…). Index 0 is the
@@ -301,7 +307,7 @@ export async function parseFh2Save(data: Uint8Array): Promise<World> {
     `Save fheroes2 (formát ${h.version}${verified ? '' : ', neověřená verze'}) z mapy „${h.name}“ (${h.mapFile}), ${h.size}×${h.size}, ` +
       `${h.date.month}. měsíc, ${h.date.week}. týden, ${h.date.day}. den; ${heroes.length} hrdinů na mapě.`,
     `Objekty se vezmou z původní mapy ${h.mapFile}, pokud ji načteš; vlastníci ${owners.length} dolů a měst jsou ze savu ` +
-      '(sebrané objekty zatím zůstanou vidět).',
+      '(sebrané suroviny, poražené příšery a další zmizí).',
   ];
   return {
     source: 'fh2save',
@@ -316,6 +322,7 @@ export async function parseFh2Save(data: Uint8Array): Promise<World> {
     currentPlayer: humans.length === 1 ? humans[0].color : undefined,
     date: h.date,
     owners,
+    h2Tiles: w.tiles.map((t) => ({ type: t.objectType, icn: t.icn, frame: t.frame })),
     notes,
   };
 }

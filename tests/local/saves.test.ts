@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadWorldFile } from '../../src/formats/loader.ts';
+import { loadWorldFile, mergeSaveWithMap } from '../../src/formats/loader.ts';
 import { defaultHeroIndex } from '../../src/model/heroes.ts';
 import { OBJ } from '../../src/model/h3objects.ts';
 import { shiftedMonster } from '../../src/formats/h3save.ts';
@@ -142,12 +142,13 @@ describe.skipIf(!existsSync(join(M7, 'h2b.sav')))('fheroes2 saves (T98)', () => 
 describe.skipIf(!existsSync(join(M7, 'o2c.GM1')))('original HoMM2 saves (T106)', () => {
   const load = (n: string) => loadWorldFile(n, new Uint8Array(readFileSync(join(M7, n))));
   it.each([
-    ['o2a.GX1', 'Skirmish', ['Ambrose 24,13 1', 'Gem 9,22 2'], ['24,13 1', '9,22 2']],
-    ['o2b.GX1', 'Skirmish', ['Dimitri 29,9 1', 'Gem 22,23 2'], ['24,13 1', '9,22 2']],
-    ['o2c.GM1', 'River Crossing', ['Ruby 31,9 2', 'Dimitri 27,2 2', 'Dawn 7,34 1', 'Zom 1,21 0'], ['32,4 2', '5,17 0', '14,19 2', '13,32 1']],
-  ])('%s', async (file, name, heroes, towns) => {
+    // owners: towns first, then mines by their flags (o2b: the user's gem mine 29,9 is blue)
+    ['o2a.GX1', 'Skirmish', 1, ['Ambrose 24,13 1', 'Gem 9,22 2'], ['24,13 1', '9,22 2']],
+    ['o2b.GX1', 'Skirmish', 7, ['Dimitri 29,9 1', 'Gem 22,23 2'], ['24,13 1', '9,22 2', '29,9 1', '15,15 2', '15,20 2', '19,25 2']],
+    ['o2c.GM1', 'River Crossing', 2, ['Ruby 31,9 2', 'Dimitri 27,2 2', 'Dawn 7,34 1', 'Zom 1,21 0'], ['32,4 2', '5,17 0', '14,19 2', '13,32 1', '27,1 2']],
+  ])('%s', async (file, name, day, heroes, towns) => {
     const w = await load(file);
-    expect(w).toMatchObject({ source: 'h2save', name });
+    expect(w).toMatchObject({ source: 'h2save', name, date: { day, week: 1, month: 1 } });
     expect(w.heroes.map((h) => `${h.name} ${h.x},${h.y} ${h.owner}`)).toEqual(heroes);
     expect(w.owners?.map((o) => `${o.x},${o.y} ${o.owner}`)).toEqual(towns);
     const map = join(ROOT, '..', 'maps', 'h2', file.startsWith('o2c') ? 'RIVER.MP2' : 'SKIRMISH.MX2');
@@ -155,5 +156,21 @@ describe.skipIf(!existsSync(join(M7, 'o2c.GM1')))('original HoMM2 saves (T106)',
       const m = await loadWorldFile(map, new Uint8Array(readFileSync(map)));
       expect(w.tiles[0].map((t) => t.terrain)).toEqual(m.tiles[0].map((t) => t.terrain));
     }
+  });
+});
+
+/** T94 + saves: objects picked up since the map disappear (notes.txt: h2b took ore, o2b took wood). */
+describe.skipIf(!existsSync(join(M7, 'o2b.GX1')) || !existsSync(join(ROOT, '..', 'maps', 'h2', 'SKIRMISH.MX2')))('HoMM2 saves with their map (T94)', () => {
+  const load = (p: string) => loadWorldFile(p, new Uint8Array(readFileSync(p)));
+  const at = (w: Awaited<ReturnType<typeof load>>, x: number, y: number) => w.objects.filter((o) => o.x === x && o.y === y).map((o) => o.template.objClass);
+  it.each([
+    ['h2b.sav', 19, 13],
+    ['o2b.GX1', 27, 9],
+  ])('%s: the resource at %i,%i is gone', async (file, x, y) => {
+    const map = await load(join(ROOT, '..', 'maps', 'h2', 'SKIRMISH.MX2'));
+    expect(at(map, x, y)).toEqual([OBJ.RESOURCE]);
+    const w = mergeSaveWithMap(await load(join(M7, file)), map);
+    expect(at(w, x, y)).toEqual([]);
+    expect(w.objects.some((o) => o.template.objClass === OBJ.RANDOM_RESOURCE)).toBe(false);
   });
 });

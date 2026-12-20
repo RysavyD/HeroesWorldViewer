@@ -59,6 +59,8 @@ export interface MapObject {
   owner?: number;
   /** Towns (T63): faction and what is built, from the map or the save. */
   town?: TownInfo;
+  /** HoMM2 maps (T94): the object's type (action variant) and its action tile, for merging with a save. */
+  h2?: { type: number; x: number; y: number };
 }
 
 /** Fortification level: 0 village (no fort), 1 fort, 2 citadel, 3 castle. */
@@ -148,6 +150,11 @@ export interface World {
    * applied to the original map's objects in `mergeSaveWithMap`.
    */
   owners?: { x: number; y: number; z: number; owner: number }[];
+  /**
+   * HoMM2 save (T94/T98/T106): object type and main sprite (ICN type, frame) of every tile, so the merge can drop
+   * objects picked up or defeated since the map and resolve random ones.
+   */
+  h2Tiles?: { type: number; icn: number; frame: number }[];
   /** Diagnostic messages from the parser (shown in the UI). */
   notes: string[];
 }

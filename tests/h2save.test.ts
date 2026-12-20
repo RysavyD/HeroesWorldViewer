@@ -46,4 +46,68 @@ describe('original HoMM2 save (T106)', () => {
     const merged = mergeSaveWithMap(w, map);
     expect(merged.objects.filter((o) => o.template.objClass === OBJ.TOWN).map((o) => o.owner)).toEqual([2, 0]);
   });
+
+  it('reads the date and the owners of mines, labs, sawmills and lighthouses from their flags', async () => {
+    const save = buildH2Save({
+      size: 36,
+      pol: true,
+      kingdoms: [0, 3],
+      humans: [0, 3],
+      date: { day: 7, week: 2, month: 3 },
+      tiles: [
+        { x: 29, y: 9, type: 170, icn: 31, frame: 112, icn2: 14, frame2: 14 }, // gem mine with the blue hero on it
+        { x: 15, y: 15, type: 151, icn: 31, frame: 112, icn2: 14, frame2: 17 }, // yellow mine
+        { x: 14, y: 9, type: 0, icn2: 14, frame2: 24 }, // flag above the yellow alchemist lab at 14, 10
+        { x: 27, y: 6, type: 0, icn2: 14, frame2: 28 }, // flag up-right of the blue sawmill at 26, 7
+        { x: 23, y: 32, type: 149, icn2: 14, frame2: 56 }, // blue lighthouse
+      ],
+    });
+    const w = await loadWorldFile('o2b.GX1', save);
+    expect(w.date).toEqual({ day: 7, week: 2, month: 3 });
+    expect(w.owners?.slice(-5)).toEqual([
+      { x: 26, y: 7, z: 0, owner: 1 },
+      { x: 14, y: 10, z: 0, owner: 2 },
+      { x: 29, y: 9, z: 0, owner: 1 },
+      { x: 15, y: 15, z: 0, owner: 2 },
+      { x: 23, y: 32, z: 0, owner: 1 },
+    ]);
+  });
+
+  it('drops picked-up objects and resolves random ones against the map (T94)', async () => {
+    const map = await loadWorldFile(
+      'SKIRMISH.MX2',
+      buildMp2({
+        size: 36,
+        kingdoms: [0, 3],
+        objects: [
+          { x: 27, y: 9, type: 155, icn: 46, frame: 1 }, // wood, picked up
+          { x: 10, y: 10, type: 174, icn: 46, frame: 17 }, // random resource, now gems
+          { x: 12, y: 12, type: 152, icn: 12, frame: 0 }, // peasants, a hero stands there now
+          { x: 14, y: 14, type: 134, icn: 46, frame: 19 }, // treasure chest, still there
+          { x: 20, y: 20, w: 3, type: 151, icn: 31, frame: 112, action: [19, 20] }, // mine with a hero at its entrance
+        ],
+      }),
+    );
+    const save = await loadWorldFile(
+      'o2b.GX1',
+      buildH2Save({
+        size: 36,
+        kingdoms: [0, 3],
+        humans: [0],
+        tiles: [
+          { x: 10, y: 10, type: 155, icn: 46, frame: 11 },
+          { x: 12, y: 12, type: 170 },
+          { x: 14, y: 14, type: 134, icn: 46, frame: 19 },
+          { x: 19, y: 20, type: 170 },
+        ],
+      }),
+    );
+    const w = mergeSaveWithMap(save, map);
+    expect(w.objects.map((o) => [o.x, o.y, o.template.objClass, o.template.objSubclass])).toEqual([
+      [10, 10, OBJ.RESOURCE, 5],
+      [14, 14, OBJ.TREASURE_CHEST, 0],
+      [20, 20, OBJ.MINE, 2],
+    ]);
+    expect(w.notes).toContain('Ze savu: 2 objektů sebráno nebo poraženo.');
+  });
 });

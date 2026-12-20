@@ -5,7 +5,8 @@
  */
 import { decodeText } from './binreader.ts';
 import { h2Terrain, H2_COLOR_TO_H3, H2_RACE_TO_HERO_CLASS, MP2_HEADER_SIZE, MP2_MAGIC } from './mp2.ts';
-import type { Hero, PlayerInfo, Tile, World } from '../model/world.ts';
+import { ICN } from './mp2objects.ts';
+import type { GameDate, Hero, PlayerInfo, Tile, World } from '../model/world.ts';
 
 const TILE_SIZE = 12;
 const CASTLE_SIZE = 100;
@@ -66,6 +67,12 @@ export interface H2Save {
   castles: H2SaveCastle[];
   tilesOffset: number;
   terrain: number[];
+  /** Object type and bottom sprite (ICN type, frame) of every tile. */
+  objects: { type: number; icn: number; frame: number; icn2: number; frame2: number }[];
+  /** In-game date (from the save's own file name record), when found. */
+  date?: GameDate;
+  /** Owners of mines, sawmills, alchemist labs and lighthouses from their flags: entrance tile and HoMM2 color. */
+  flags: { x: number; y: number; color: number }[];
   /** HoMM2 color of each kingdom index: the human first, then the others in color order. */
   kingdomColors: number[];
 }
@@ -133,12 +140,54 @@ export function readH2Save(data: Uint8Array): H2Save {
   for (let s = cs + CASTLES * CASTLE_SIZE; s + TILE_SIZE * count <= data.length && tilesOffset < 0; s++) if (tileOk(s)) tilesOffset = s;
   if (tilesOffset < 0) throw new Error('HoMM2 save: dlaždice nenalezeny');
   const terrain = Array.from({ length: count }, (_, i) => v.getUint16(tilesOffset + TILE_SIZE * i, true));
+  const objects = Array.from({ length: count }, (_, i) => {
+    const t = tilesOffset + TILE_SIZE * i;
+    return { type: data[t + 9], icn: data[t + 2] >> 2, frame: data[t + 3], icn2: data[t + 6] >> 2, frame2: data[t + 7] };
+  });
 
   // owners are kingdom indexes, not colors: verified on Skirmish (blue human, yellow) and River Crossing
   // (red human, blue, yellow) — the human's kingdom comes first, the rest follow in color order
   const human = header.humans.findIndex((h, c) => h && header.kingdoms[c]);
   const kingdomColors = [human, ...header.kingdoms.flatMap((k, c) => (k && c !== human ? [c] : []))].filter((c) => c >= 0);
-  return { header, heroes, castles, tilesOffset, terrain, kingdomColors };
+  return { header, heroes, castles, tilesOffset, terrain, objects, date: findDate(data, header), flags: findFlags(objects, header.size), kingdomColors };
+}
+
+/**
+ * The date follows the save's own file name (`O2B.GX1`, 8.3) stored ~660 B after the map header: `u16` day, week,
+ * month 29 bytes after the name's start (o2a 1/1/1, o2b day 7, o2c day 2 — the names were changed after saving).
+ */
+function findDate(data: Uint8Array, header: H2SaveHeader): GameDate | undefined {
+  const from = header.mapHeader + 600;
+  for (let p = from; p < from + 120 && p + 36 < data.length; p++) {
+    const end = data.indexOf(0, p);
+    if (end < 0 || end - p < 5 || end - p > 12) continue;
+    if (!/^[A-Za-z0-9_~-]{1,8}\.G[MX]\d$/.test(decodeText(data.subarray(p, end)))) continue;
+    const u16 = (o: number) => data[p + o] | (data[p + o + 1] << 8);
+    const [day, week, month] = [u16(29), u16(31), u16(33)];
+    if (day >= 1 && day <= 7 && week >= 1 && week <= 4 && month >= 1 && month <= 99) return { day, week, month };
+    return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Ownership flags are sprites of FLAG32 in the tile's top slot, frame = base + color (fheroes2 `setOwnershipFlag`):
+ * mine 14 on its entrance, lighthouse 56 on its entrance, alchemist lab 21 one tile above it, sawmill 28 one tile up
+ * and right. Verified on o2b: the gem mine of the blue human 14, the yellow computer's mines 17.
+ */
+function findFlags(objects: H2Save['objects'], size: number): H2Save['flags'] {
+  const out: H2Save['flags'] = [];
+  objects.forEach((t, i) => {
+    if (t.icn2 !== ICN.FLAG32) return;
+    const x = i % size;
+    const y = Math.floor(i / size);
+    const f = t.frame2;
+    if (f >= 14 && f < 20) out.push({ x, y, color: f - 14 });
+    else if (f >= 56 && f < 62) out.push({ x, y, color: f - 56 });
+    else if (f >= 21 && f < 27 && y + 1 < size) out.push({ x, y: y + 1, color: f - 21 });
+    else if (f >= 28 && f < 34 && y + 1 < size && x > 0) out.push({ x: x - 1, y: y + 1, color: f - 28 });
+  });
+  return out;
 }
 
 /** World from an original HoMM2 save: terrain, heroes and town owners; objects come from the map (`mergeSaveWithMap`). */
@@ -158,7 +207,10 @@ export function parseH2Save(data: Uint8Array): World {
       heroType: h.id,
       heroClass: h.race < 6 ? H2_RACE_TO_HERO_CLASS[h.race] : undefined,
     }));
-  const owners = s.castles.map((c) => ({ x: c.x, y: c.y, z: 0, owner: c.kingdom === 0xff ? 0xff : color(c.kingdom) }));
+  const owners = [
+    ...s.castles.map((c) => ({ x: c.x, y: c.y, z: 0, owner: c.kingdom === 0xff ? 0xff : color(c.kingdom) })),
+    ...s.flags.map((f) => ({ x: f.x, y: f.y, z: 0, owner: H2_COLOR_TO_H3[f.color] })),
+  ];
   const players: PlayerInfo[] = s.kingdomColors.map((c, i) => ({ color: H2_COLOR_TO_H3[c], human: i === 0 }));
   return {
     source: 'h2save',
@@ -171,12 +223,14 @@ export function parseH2Save(data: Uint8Array): World {
     heroes,
     players,
     currentPlayer: players[0]?.color,
+    date: s.date,
     owners,
+    h2Tiles: s.objects.map((t) => ({ type: t.type, icn: t.icn, frame: t.frame })),
     notes: [
       'Dlaždice nalezeny v savu HoMM2.',
       `Save původní HoMM2 (${s.header.pol ? 'The Price of Loyalty' : 'The Succession Wars'}) z mapy „${s.header.name}“, ` +
         `${size}×${size}; ${heroes.length} hrdinů na mapě, ${owners.filter((o) => o.owner !== 0xff).length} měst s vlastníkem.`,
-      'Objekty se vezmou z původní mapy (.mp2 / .mx2), pokud ji načteš; vlastníci dolů a sebrané objekty zatím ne.',
+      'Objekty se vezmou z původní mapy (.mp2 / .mx2), pokud ji načteš; sebrané a poražené ze savu zmizí.',
     ],
   };
 }

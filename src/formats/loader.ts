@@ -4,7 +4,8 @@ import { H3M_VERSION, isH3mVersion, MAX_HOTA_REVISION, parseH3m } from './h3m.ts
 import { looksLikeSave, parseH3Save } from './h3save.ts';
 import { looksLikeFh2Save, parseFh2Save } from './fh2save.ts';
 import { looksLikeH2Save, parseH2Save } from './h2save.ts';
-import { looksLikeMp2, parseMp2 } from './mp2.ts';
+import { looksLikeMp2, MP2_OBJ, parseMp2 } from './mp2.ts';
+import { ACTION, h2ObjectClass, isRemovableType } from './mp2objects.ts';
 import { templateTiles, type MapObject, type World } from '../model/world.ts';
 
 /** Loads a .h3m map or a HoMM3 savegame (any extension) and returns the world; failures are `LoadError` (T75). */
@@ -58,19 +59,27 @@ export async function loadWorldFile(fileName: string, raw: Uint8Array): Promise<
 }
 
 /**
- * Combines a savegame (terrain + current hero positions) with the original map (objects).
- * Objects that were picked up during the game will still be shown — the savegame object list is not
- * decoded yet.
+ * Combines a savegame (terrain + current hero positions) with the original map (objects). HoMM3 saves bring their own
+ * objects; HoMM2 saves (fheroes2, original) take the map's objects, drop those whose tile lost them (picked up,
+ * defeated) and resolve random ones by the save's sprite, and take roads and streams from the map.
  */
 export function mergeSaveWithMap(save: World, map: World): World {
   const sameSize = save.size === map.size && save.levels === map.levels;
   const notes = [...save.notes];
   if (!sameSize) notes.push(`Pozor: mapa ${map.size}×${map.size} neodpovídá savu ${save.size}×${save.size}, objekty nepoužity.`);
   const tilesFound = save.notes.some((n) => n.startsWith('Dlaždice nalezeny'));
+  let tiles = tilesFound || !sameSize ? save.tiles : map.tiles;
+  let mapObjects = map.objects;
+  if (sameSize && save.h2Tiles) {
+    tiles = [tiles[0].map((t, i) => ({ ...t, road: map.tiles[0][i].road, river: map.tiles[0][i].river })), ...tiles.slice(1)];
+    const before = mapObjects.length;
+    mapObjects = h2ObjectsInSave(mapObjects, save.h2Tiles, save.size);
+    if (before > mapObjects.length) notes.push(`Ze savu: ${before - mapObjects.length} objektů sebráno nebo poraženo.`);
+  }
   return {
     ...save,
-    tiles: tilesFound || !sameSize ? save.tiles : map.tiles,
-    objects: save.objects.length ? save.objects : sameSize ? withOwners(map.objects, save.owners) : [],
+    tiles,
+    objects: save.objects.length ? save.objects : sameSize ? withOwners(mapObjects, save.owners) : [],
     heroes: save.heroes.length ? save.heroes : map.heroes,
     notes: [
       ...notes,
@@ -79,6 +88,33 @@ export function mergeSaveWithMap(save: World, map: World): World {
         : `Objekty převzaty z mapy "${map.name}" (${map.objects.length}).`,
     ],
   };
+}
+
+/**
+ * HoMM2 map objects against a save's tiles: a pick-up or guard whose action tile no longer holds an action object (or
+ * holds a hero, who stands there only after taking it) is gone; one still there takes the class from the save's sprite
+ * (a random resource or monster is a concrete one by now).
+ */
+/** A hero on a tile in saves of the original HoMM2 (fheroes2 uses 183; 170 is its never-used mermaid type). */
+const H2_ORIGINAL_HERO = 170;
+
+export function h2ObjectsInSave(objects: MapObject[], h2Tiles: NonNullable<World['h2Tiles']>, size: number): MapObject[] {
+  const out: MapObject[] = [];
+  for (const o of objects) {
+    if (!o.h2 || !isRemovableType(o.h2.type)) {
+      out.push(o);
+      continue;
+    }
+    const t = h2Tiles[o.h2.y * size + o.h2.x];
+    if (!t || t.type < ACTION || t.type === MP2_OBJ.HERO || t.type === H2_ORIGINAL_HERO) continue;
+    if (t.type === o.h2.type) {
+      out.push(o);
+      continue;
+    }
+    const cls = h2ObjectClass(t.type, t.icn, t.frame);
+    out.push(cls ? { ...o, template: { ...o.template, objClass: cls.cls, objSubclass: cls.sub }, h2: { ...o.h2, type: t.type } } : o);
+  }
+  return out;
 }
 
 /** Owners from a save (by entrance tile) onto the map's objects; objects not listed keep the map's owner. */

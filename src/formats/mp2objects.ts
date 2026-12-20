@@ -694,10 +694,7 @@ function h2Template(cls: number, sub: number, tiles: { x: number; y: number; blo
   return { defName, objClass: cls, objSubclass: sub, printPriority: 0, passable, visitable };
 }
 
-export interface H2MapObject extends MapObject {
-  /** HoMM2 object type (action variant when it has an entrance) and its action tile — for the save merge. */
-  h2?: { type: number; x: number; y: number };
-}
+export type H2MapObject = MapObject;
 
 /**
  * Map objects (HoMM3 classes) from a HoMM2 map, except towns and heroes (own tables in `parseMp2`). Mines take their
