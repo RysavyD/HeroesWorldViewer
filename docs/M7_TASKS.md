@@ -215,3 +215,21 @@ sprite HoMM2, když se do pole DEF napíše jméno `.ICN` (načtené `HEROES2.AG
   objekty, vlastníci ze savů fheroes2 i původní HoMM2; **M4** 3 referenční pohledy, export 8 192 px, ≥ 30 FPS na střední kvalitě.
 - Odškrtat M7 v `ROADMAP.md`, `PROGRESS.md` přepnout na M8.
 - **Hotovo, když:** uživatel potvrdí tabulku ověření.
+
+**Tabulka ověření (2026-12-20, čeká na potvrzení uživatele 👤):**
+
+| Kritérium | Jak ověřeno | Výsledek |
+|---|---|---|
+| M1: 3+ mapy HoMM2 bez chyby | `tests/local/maps.test.ts` nad `local/maps/h2` | ✅ 97/97 map do posledního bajtu |
+| M1: objekty na dlaždicích | katalog T94, `inspect coverage --h2`, pohled shora s AGG proti hře | ✅ 160 285 objektů, 100 % s modelem; 2D z AGG odpovídá rozložení mapy · srovnání s editorem fheroes2 (T93) zbývá 👤 |
+| M2: hrdinové ze savu fheroes2 | `h2a`–`h2c.sav` (`tests/local/saves.test.ts`) | ✅ pozice ze screenů, jména, barvy, rasa |
+| M2: hrdinové ze savu původní hry | `o2a`–`o2c` | ✅ pozice, jména, vlastníci |
+| M2: sebrané objekty | h2b, o2b, o2c spojené s mapou | ✅ h2b −6 (ruda 19,13), o2b −7 (dřevo 27,9), o2c −9; náhodné objekty určené ze savu |
+| M2: vlastníci | fheroes2 tabulka obsazených objektů, původní hra vlajky | ✅ důl 20,12 v h2b modrý, drahokamový důl 30,9 v o2b modrý |
+| M2: datum | fheroes2 hlavička; původní hra hypotéza | ✅ / 🟡 o2a 1/1/1, o2b den 7, o2c den 2 — potvrdit screenem 👤 |
+| M4: 3 referenční pohledy | `RENDER_3D.md`, „Referenční pohledy HoMM2“ | ✅ mapa 3D, mapa 2D z AGG, save fheroes2 |
+| M4: export 8 192 px | `hwv.view.exportEquirect(8192)` na Alteris | ✅ 8 192 × 4 096, 16 MB |
+| M4: ≥ 30 FPS na střední kvalitě | `hwv.view.benchmark(10)` na Alteris [81, 53] | 🟡 GPU 8,2 ms/snímek (≈ 122 FPS), CPU 4,5 ms; skutečné FPS změřit ve viditelném okně 👤 (pane byl skrytý, prohlížeč omezil snímky na 1/s) |
+| Sdílený odkaz | `inspect snapshot --h2`, otevření odkazu | ✅ max 5 982 znaků, save h2b 1 406 znaků, otevře stejný záběr |
+
+Zbývá mimo kritéria: vlastní 3D modely HoMM2 (T99, T100 — teď náhradní modely H3), barvy 3D terénu, `.fh2m` (T104).

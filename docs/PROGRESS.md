@@ -202,17 +202,24 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **T96, T97, T98 (část):** referenční savy HoMM2 v `local/reference/m7`; `fh2save.ts` čte savy fheroes2 (terén, hrdinové, datum), objekty z mapy; `FH2SAVE_FORMAT.md`.
 - 2026-12-20 — **T98:** vlastníci dolů a měst ze savu fheroes2. **T105 (průzkum):** rozložení savů původní HoMM2 v `H2SAVE_FORMAT.md` (hrdinové, hrady, dlaždice); otevřené barvy vlastníků.
 - 2026-12-20 — **T106 (část):** `h2save.ts` čte savy původní HoMM2 (.GM1/.GX1): terén, hrdinové, vlastníci měst; barvy = pořadí království, člověk první (potvrdil uživatel).
+- 2026-12-20 — **T94:** katalog objektů HoMM2 (`mp2objects.ts`): díly spritů podle UID, typ i pod střechou budovy, třídy H3 + 9 tříd jen HoMM2 (300–308); pokrytí 3D 100 % na 97 mapách.
+- 2026-12-20 — **T98 / T106:** savy HoMM2 se spojí s mapou — sebrané a poražené objekty zmizí, náhodné se určí ze savu; původní hra: datum a vlastníci dolů, pil, laboratoří a majáků z vlajek.
+- 2026-12-20 — **T92:** `agg.ts` + `npm run agg` — AGG, ICN, TIL, paleta; 885 ICN z obou AGG bez chyby.
+- 2026-12-20 — **T95:** UI pro HoMM2 (třídy hrdinů a města podle rasy, chyba verze savu fheroes2, README).
+- 2026-12-20 — **T101:** 2D vzhled HoMM2 z `HEROES2.AGG` (krok 1 nebo `&lod=`), minimapa v barvách HoMM2. **T102:** odkaz `v1` s příznakem HoMM2, galerie se sprity ICN, 3 referenční pohledy.
+- 2026-12-20 — **T103 připraveno:** tabulka ověření M7 v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7) čeká na potvrzení uživatele (FPS ve viditelném okně, datum původních savů).
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M6 jsou uzavřené** (M6: T79–T90, 2026-12-20,
-tabulka ověření v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)). Další milník je **M7 — HoMM2** ([ROADMAP.md](ROADMAP.md#m7--heroes-of-might-and-magic-ii)), zatím bez rozpadu na tasky.
+tabulka ověření v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)). **M7 — HoMM2** má hotové T91–T98, T101, T102, T105, T106;
+čeká na potvrzení tabulky T103 a na rozhodnutí o vlastních modelech HoMM2 (T99, T100).
 
 Pořadí pro příští session:
 
-1. **M7 — HoMM2** podle [M7_TASKS.md](M7_TASKS.md) (rozpad T91–T104, 2026-12-20): pokračovat **T98** (vlastníci a sebrané objekty), **T105** (savy původní HoMM2), **T94** (katalog objektů HoMM2)
-   a T92 (AGG/ICN), souběžně **T96** na PC s hrou (savy fheroes2 `h2a`, `h2b`, `h2c` → `local/reference/m7/`);
-   zkopírovat `local/reference/m6/` z `C:\Prace` na `C:\Dusan` (gitem ignorováno).
+1. **M7 — HoMM2:** uživatel potvrdí tabulku T103 (změřit FPS ve viditelném okně na Alteris [81, 53], screen data
+   původního savu); pak T99/T100 (vlastní modely objektů bez ekvivalentu v H3, galerie), případně T104 (`.fh2m`).
+   Grafika HoMM2 pro dev server: zkopírovat `HEROES2.AGG` a `HEROES2X.AGG` do `local/h2data/`.
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
 3. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
 4. Drobnosti z M2, kdykoli: vlastníci loděnic a posádek v savu, bajt +0x0E hráče ověřit na hotseatu (save ze hry → PC `C:\Prace`).
