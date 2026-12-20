@@ -64,7 +64,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T91 | Inventura a rozhodnutí: `.gitignore`, audit nezávislosti `World` a katalogu, mapování terénů a objektů → `H2_NOTES.md` | 🧪 + 👤 | — | S–M |
+| T91 ◐ | Inventura a rozhodnutí: `.gitignore`, audit nezávislosti `World` a katalogu, mapování terénů a objektů → `H2_NOTES.md` | 🧪 + 👤 | — | S–M |
 | T92 | Čtení `AGG` (`agg.ts`), spritů `ICN` a dlaždic `TIL` s paletou (`icn.ts`), CLI `npm run agg -- list\|icn` | 🗺️ | T91 | M |
 | T93 | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
 | T94 | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
@@ -93,6 +93,10 @@ modely T99 → T100 s T101, nakonec T102 a T103.
   → styly měst, hlavní objekty HoMM2 → třídy H3. Do `docs/H2_NOTES.md`.
 - Zkopírovat mapy z `C:\Program Files\fheroes2\maps` do `local/maps/h2/` (gitem ignorováno).
 - **Hotovo, když:** `H2_NOTES.md` má mapování a uživatel potvrdil rozhodnutí výše.
+
+**Stav (2026-12-20):** hotovo až na rozhodnutí uživatele o savech (fheroes2 / původní `.GM1`). `H2_NOTES.md`: rozložení
+`.mp2` ověřené na 97 mapách (hlavička 428 B, dlaždice 20 B, addony 15 B), terény podle indexu TIL → `Terrain`, frakce →
+styly měst, audit herní nezávislosti; mapy zkopírované do `local/maps/h2/`.
 
 ## T92 — AGG, ICN a TIL
 
