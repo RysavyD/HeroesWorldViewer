@@ -1045,10 +1045,143 @@ export const junkman = gen('landmark.junkman', { w: 2, h: 2, height: 1.2 }, (p, 
   return out;
 });
 
+// ---------- HoMM2-only objects (T99) ----------
+
+/** Gazebo (HoMM2, class 305): octagonal white pavilion with a lattice rail, red pointed roof, flower beds around. */
+export const gazebo = gen('landmark.gazebo', { w: 1, h: 1, height: 1.3 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const s = seg(ctx, 8, 8);
+  const r = 0.38;
+  out.push([new CylinderGeometry(r + 0.05, r + 0.08, 0.08, s).translate(0, 0.04, 0), 'stone']);
+  const posts: BufferGeometry[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    posts.push(tube([Math.cos(a) * r, 0.08, Math.sin(a) * r], [Math.cos(a) * r, H * 0.55, Math.sin(a) * r], 0.022, 0.02, 4));
+  }
+  // lattice rail and the ring under the roof
+  posts.push(new TorusGeometry(r, 0.018, 3, s).rotateX(Math.PI / 2).translate(0, 0.28, 0));
+  posts.push(new TorusGeometry(r, 0.025, 3, s).rotateX(Math.PI / 2).translate(0, H * 0.55, 0));
+  out.push([merge(posts), 'plaster']);
+  out.push([new ConeGeometry(r + 0.12, H * 0.42, s).translate(0, H * 0.55 + H * 0.21, 0), 'roof-tiles']);
+  out.push([new SphereGeometry(0.035, 6, 4).translate(0, H * 0.98, 0), 'gold']);
+  const blooms: BufferGeometry[] = [], leaves: BufferGeometry[] = [];
+  const n = seg(ctx, 10, 5);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rng.range(-0.2, 0.2);
+    const x = Math.cos(a) * (r + 0.1), z = Math.sin(a) * (r + 0.1);
+    leaves.push(new SphereGeometry(0.06, 5, 3).scale(1, 0.6, 1).translate(x, 0.05, z));
+    blooms.push(new SphereGeometry(0.025, 4, 3).translate(x + rng.range(-0.03, 0.03), 0.09, z + rng.range(-0.03, 0.03)));
+  }
+  out.push([merge(leaves), 'leaves'], [merge(blooms), 'petals']);
+  return out;
+});
+
+/** Graveyard (HoMM2, class 304): stone wall with an iron fence and a gate south, tombstones, crosses, two dead trees. */
+export const graveyard = gen('landmark.graveyard', { w: 3, h: 2, height: 1.1 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const x0 = -p.w / 2 + 0.12, x1 = p.w / 2 - 0.12, z0 = -p.h / 2 + 0.12, z1 = p.h / 2 - 0.1;
+  const t = 0.07, wh = 0.16, gate = 0.22;
+  out.push([merge([
+    box(x0, x1, 0, wh, z0, z0 + t), box(x0, x0 + t, 0, wh, z0, z1), box(x1 - t, x1, 0, wh, z0, z1),
+    box(x0, -gate, 0, wh, z1 - t, z1), box(gate, x1, 0, wh, z1 - t, z1),
+    box(-gate - 0.06, -gate, 0, wh * 1.8, z1 - t, z1), box(gate, gate + 0.06, 0, wh * 1.8, z1 - t, z1),
+  ]), 'stone-dark']);
+  // iron fence along the wall top
+  const bars: BufferGeometry[] = [];
+  const step = 0.11;
+  const bar = (x: number, z: number) => bars.push(tube([x, wh, z], [x, wh + 0.12, z], 0.006, 0.006, 3));
+  for (let x = x0 + 0.05; x < x1; x += step) { bar(x, z0 + t / 2); if (Math.abs(x) > gate + 0.05) bar(x, z1 - t / 2); }
+  for (let z = z0 + 0.05; z < z1; z += step) { bar(x0 + t / 2, z); bar(x1 - t / 2, z); }
+  out.push([merge(bars), 'metal']);
+  out.push([box(x0 + t, x1 - t, 0, 0.015, z0 + t, z1 - t), 'soil']);
+  // tombstones and crosses in rows
+  const stones: BufferGeometry[] = [], crosses: BufferGeometry[] = [];
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < seg(ctx, 5, 3); i++) {
+      const x = x0 + 0.35 + i * ((x1 - x0 - 0.7) / Math.max(1, seg(ctx, 5, 3) - 1)) + rng.range(-0.05, 0.05);
+      const z = z0 + 0.35 + row * 0.45 + rng.range(-0.04, 0.04);
+      if (Math.abs(x) < gate && row === 1) continue;
+      if (rng.next() < 0.6) {
+        stones.push(new BoxGeometry(0.1, 0.14, 0.03).translate(x, 0.07, z));
+        stones.push(new CylinderGeometry(0.05, 0.05, 0.03, 6, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(x, 0.14, z));
+      } else {
+        crosses.push(box(x - 0.01, x + 0.01, 0, 0.18, z - 0.01, z + 0.01), box(x - 0.05, x + 0.05, 0.11, 0.13, z - 0.01, z + 0.01));
+      }
+    }
+  }
+  out.push([merge(stones), 'stone'], [merge(crosses.length ? crosses : [box(0, 0.01, 0, 0.01, 0, 0.01)]), 'wood']);
+  // two dead trees at the back
+  for (const [tx, tz] of [[x0 + 0.3, z0 + 0.2], [x1 - 0.45, z0 + 0.25]] as [number, number][]) {
+    const tr = rng.fork(`t${tx}`);
+    const top: V3 = [tx + tr.range(-0.05, 0.05), p.height * 0.95, tz];
+    const g = [tube([tx, 0, tz], top, 0.05, 0.025, 5)];
+    for (let b = 0; b < 4; b++) {
+      const y = p.height * tr.range(0.45, 0.85), a = tr.range(0, Math.PI * 2), l = tr.range(0.15, 0.28);
+      g.push(tube([tx, y, tz], [tx + Math.cos(a) * l, y + l * 0.6, tz + Math.sin(a) * l * 0.5], 0.018, 0.006, 3));
+    }
+    out.push([merge(g), 'bark']);
+  }
+  return out;
+});
+
+/** Witch doctor's hut (HoMM2, class 306): round hut on stilts with a tall thatched roof, a ladder up to the door. */
+export const witchDoctor = gen('landmark.witch-doctor', { w: 1, h: 1, height: 1.6 }, (p, _rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const s = seg(ctx, 10, 6);
+  const floor = H * 0.3, r = 0.3;
+  const stilts: BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    stilts.push(tube([Math.cos(a) * r * 0.8, 0, Math.sin(a) * r * 0.8], [Math.cos(a) * r * 0.8, floor, Math.sin(a) * r * 0.8], 0.025, 0.022, 4));
+  }
+  stilts.push(new CylinderGeometry(r + 0.04, r + 0.04, 0.04, s).translate(0, floor, 0));
+  // ladder to the door (south)
+  const lz0 = r + 0.25, lz1 = r - 0.02;
+  stilts.push(tube([-0.07, 0, lz0], [-0.07, floor, lz1], 0.012, 0.012, 3), tube([0.07, 0, lz0], [0.07, floor, lz1], 0.012, 0.012, 3));
+  for (let k = 1; k < 5; k++) {
+    const f = k / 5;
+    stilts.push(tube([-0.07, floor * f, lz0 + (lz1 - lz0) * f], [0.07, floor * f, lz0 + (lz1 - lz0) * f], 0.008, 0.008, 3));
+  }
+  out.push([merge(stilts), 'wood']);
+  out.push([new CylinderGeometry(r, r * 1.05, H * 0.28, s).translate(0, floor + H * 0.14, 0), 'mud']);
+  out.push([opening(-0.07, 0.07, floor + 0.02, floor + H * 0.2, r + 0.005), 'shadow']);
+  out.push([new ConeGeometry(r + 0.12, H * 0.42, s).translate(0, floor + H * 0.28 + H * 0.21, 0), 'roof-thatch']);
+  out.push([new ConeGeometry(0.04, 0.1, 5).translate(0, H * 0.98, 0), 'gold']);
+  return out;
+});
+
+/** Standing stones (HoMM2, class 307): a ring of upright stones capped with lintels. */
+export const standingStones = gen('landmark.standing-stones', { w: 2, h: 1, height: 0.8 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const n = seg(ctx, 10, 8);
+  const rx = p.w / 2 - 0.2, rz = p.h / 2 - 0.12;
+  const up: BufferGeometry[] = [], caps: BufferGeometry[] = [];
+  const pos: V3[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const x = Math.cos(a) * rx, z = Math.sin(a) * rz;
+    const h = H * rng.range(0.7, 0.8);
+    pos.push([x, h, z]);
+    up.push(new BoxGeometry(0.14, h, 0.09).rotateY(-a + Math.PI / 2).translate(x, h / 2, z));
+  }
+  for (let i = 0; i < n; i++) {
+    if (i % 2) continue;
+    const a = pos[i], b = pos[(i + 1) % n];
+    const len = Math.hypot(b[0] - a[0], b[2] - a[2]) + 0.14;
+    const y = Math.min(a[1], b[1]);
+    caps.push(new BoxGeometry(len, 0.07, 0.1).rotateY(-Math.atan2(b[2] - a[2], b[0] - a[0])).translate((a[0] + b[0]) / 2, y + 0.035, (a[2] + b[2]) / 2));
+  }
+  out.push([merge(up), 'stone'], [merge(caps), 'stone']);
+  return out;
+});
+
 /** All generators of this chunk (registry.ts). */
 export const generators: ModelGenerator<any>[] = [
   bank, windmill, waterWheel, witchHut, scholar, survivor, mercCamp, keyTent, faerieRing, tomb,
   subGate, monolith, garrison, towerLandmark, observatory, school, temple, shipwreck, shipyard,
   boat, whirlpool, altar, coverDarkness, denThieves, blackMarket, pillarFire, prison, tradingPost, sandPit, freelancersGuild, questGuard, wagon,
-  warehouse, colosseum, junkman,
+  warehouse, colosseum, junkman, gazebo, graveyard, witchDoctor, standingStones,
 ];

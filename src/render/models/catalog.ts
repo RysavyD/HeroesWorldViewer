@@ -115,6 +115,10 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'landmark.key-tent': 'landmark',
   'landmark.faerie-ring': 'landmark',
   'landmark.tomb': 'landmark',
+  'landmark.gazebo': 'landmark',
+  'landmark.graveyard': 'landmark',
+  'landmark.witch-doctor': 'landmark',
+  'landmark.standing-stones': 'landmark',
   'landmark.sub-gate': 'landmark',
   'landmark.monolith': 'landmark',
   'landmark.garrison': 'landmark',
@@ -337,10 +341,10 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   301: e('landmark.school', 'single', 1.8, { rotation: 'fixed', scale: [1, 1], params: { kind: 1 } }), // xanadu
   302: e('landmark.tower', 'single', 2.0, { rotation: 'fixed', scale: [1, 1], params: { kind: 2 } }), // oracle
   303: e('landmark.bank', 'single', 1.5, { rotation: 'fixed', scale: [1, 1], params: { kind: 7 } }), // daemon cave
-  304: e('landmark.tomb', 'single', 0.8, { rotation: 'fixed', scale: [1, 1] }), // graveyard
-  305: e('visitable.shrine', 'single', 1.3, { params: { level: 1 } }), // gazebo
-  306: e('landmark.witch-hut', 'single', 1.3, { rotation: 'fixed', scale: [1, 1] }), // witch doctor's hut
-  307: e('visitable.learning-stone', 'single', 1.2), // standing stones
+  304: e('landmark.graveyard', 'single', 1.1, { rotation: 'fixed', scale: [1, 1] }), // graveyard (T99)
+  305: e('landmark.gazebo', 'single', 1.3, { rotation: 'fixed', scale: [1, 1] }), // gazebo (T99)
+  306: e('landmark.witch-doctor', 'single', 1.6, { rotation: 'fixed', scale: [1, 1] }), // witch doctor's hut (T99)
+  307: e('landmark.standing-stones', 'single', 0.8, { rotation: 'fixed', scale: [1, 1] }), // standing stones (T99)
   308: e('visitable.idol', 'single', 1.3), // other Price of Loyalty objects
   // heroes on the map are drawn from `World.heroes` (layers3d); the entry only marks them as modelled
   34: e('creature.hero', 'single', 1.5, { rotation: 'viewer' }),

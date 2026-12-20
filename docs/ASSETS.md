@@ -100,6 +100,10 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `landmark.warehouse` | landmark | HotA 142 (surovina = podtyp) | `landmarks.ts` | ✅ 2026-12-20 | roubený sklad na kamenné podezdívce s širokými vraty, bedny a hromada suroviny před ním (T85) |
 | `landmark.colosseum` | landmark | HotA 144/2 | `landmarks.ts` | ✅ 2026-12-20 | oválný amfiteátr z pískovce, dvě patra tmavých oblouků, jedna strana zřícená se sutinami, vstup na jihu, uvnitř písečná aréna a krystal na oltáři (T90) |
 | `landmark.junkman` | landmark | HotA 144/7 | `landmarks.ts` | ✅ 2026-12-20 | záplatovaná prkenná bouda s pultovou střechou, před ní hromada haraburdí (sudy, kolo, plech, hrnec, bedny) a lucerna na křivé tyči (T90) |
+| `landmark.gazebo` | landmark | HoMM2 305 | `landmarks.ts` | 👀 | osmiboký bílý altán se zábradlím, červená špičatá střecha se zlatou makovicí, záhony květin kolem (T99, sprite `OBJNMULT.ICN` 62) |
+| `landmark.graveyard` | landmark | HoMM2 304 | `landmarks.ts` | 👀 | kamenná zeď s železným plotem a branou na jihu, náhrobky a kříže v řadách, dva suché stromy vzadu (T99, `OBJNMUL2.ICN` 208) |
+| `landmark.witch-doctor` | landmark | HoMM2 306 | `landmarks.ts` | 👀 | kulatá hliněná chýše na kůlech s vysokou doškovou střechou a žebříkem ke dveřím (T99, `OBJNMULT.ICN` 69) |
+| `landmark.standing-stones` | landmark | HoMM2 307 | `landmarks.ts` | 👀 | kruh vztyčených kamenů s překlady (T99, `OBJNMULT.ICN` 84) |
 | `visitable.watering-place` | visitable | HotA 144/3 | `visitables.ts` | ✅ 2026-12-20 | blátivé jezírko s rákosím, dlouhé dřevěné koryto s vodou na kozách a vědro (T90) |
 
 ## Materiály
