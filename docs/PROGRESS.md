@@ -207,7 +207,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **T92:** `agg.ts` + `npm run agg` — AGG, ICN, TIL, paleta; 885 ICN z obou AGG bez chyby.
 - 2026-12-20 — **T95:** UI pro HoMM2 (třídy hrdinů a města podle rasy, chyba verze savu fheroes2, README).
 - 2026-12-20 — **T101:** 2D vzhled HoMM2 z `HEROES2.AGG` (krok 1 nebo `&lod=`), minimapa v barvách HoMM2. **T102:** odkaz `v1` s příznakem HoMM2, galerie se sprity ICN, 3 referenční pohledy.
-- 2026-12-20 — **T103 připraveno:** tabulka ověření M7 v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7) čeká na potvrzení uživatele (FPS ověřeno: ⌀ 141,7 / 1% low 68,2; zbývá datum původních savů).
+- 2026-12-20 — **T103 připraveno:** tabulka ověření M7 v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7) čeká na potvrzení uživatele (FPS ⌀ 141,7 / 1% low 68,2 a datum původních savů ověřil uživatel).
 
 ## Další kroky
 

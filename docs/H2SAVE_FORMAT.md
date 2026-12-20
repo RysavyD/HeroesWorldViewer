@@ -64,7 +64,7 @@ sebrané objekty (typ objektu v dlaždici je k dispozici pro T94).
   příšera, loď nebo vězení mapy zmizí, když akční dlaždice v savu nemá akční typ (< 128) nebo na ní stojí hrdina
   (typ 170 v původní hře, 183 ve fheroes2); náhodný objekt se určí podle spritu v savu (`h2ObjectsInSave`).
 - **Datum:** `u16` den, týden, měsíc 29 B za záznamem jména souboru savu (8.3, kolem hlavička mapy + 662/663).
-  o2a 1/1/1, o2b den 7, o2c den 2 — hypotéza bez screenu.
+  o2a 1/1/1, o2b den 7, o2c den 2 — potvrdil uživatel 2026-12-20.
 - **Vlastníci dolů, pil, laboratoří a majáků** podle vlajek `FLAG32` v horním dílu dlaždice, snímek = základ + barva HoMM2:
   důl 14 + c na vstupu, maják 56 + c na vstupu (49 + c vlevo), laboratoř 21 + c na dlaždici nad ní, pila 28 + c vpravo nahoře
   (pila je na x − 1, y + 1).
