@@ -296,6 +296,26 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.8.34` | Soutok | altar of earth | `conflux.ts` | 👀 2026-12-20 | oltář s vznášejícími se kameny (41 + zelený krystal) |
 | `interior.8.35` | Soutok | altar of thought | `conflux.ts` | 👀 2026-12-20 | oltář s fialovou koulí a krystaly (42 + prstenec) |
 | `interior.8.36` | Soutok | pyre | `conflux.ts` | 👀 2026-12-20 | stupňovitý oltář s velkým plamenem (43 + ohnivá křídla) |
+| `interior.9.0` | Přístav | mage guild 1 | `cove.ts` | 👀 2026-12-20 | pískovcová věž jako maják, patro na stupeň (0–3), modré světlo |
+| `interior.9.5` | Přístav | tavern | `cove.ts` | 👀 2026-12-20 | hrázděná krčma s kormidlem a sudy |
+| `interior.9.6` | Přístav | shipyard | `cove.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.9.10` | Přístav | village hall | `cove.ts` | 👀 2026-12-20 | přístavní úřad s červenými taškami, věž a křídlo podle stupně, kapitol strážní věž se stěžněm (10–13) |
+| `interior.9.14` | Přístav | marketplace | `cove.ts` | 👀 2026-12-20 | stánky s plachtami, sudy |
+| `interior.9.15` | Přístav | resource silo | `cove.ts` | 👀 2026-12-20 | skladiště s bednami |
+| `interior.9.16` | Přístav | blacksmith | `cove.ts` | 👀 2026-12-20 | pískovcová kovárna, kotva |
+| `interior.9.17` | Přístav | thieves' guild | `cove.ts` | 👀 2026-12-20 | úzký dům s tmavou střechou a lucernou |
+| `interior.9.18` | Přístav | pub | `cove.ts` | 👀 2026-12-20 | hospoda se stoly pod plachtou (19 druhá plachta) |
+| `interior.9.20` | Přístav | ship | `cove.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.9.21` | Přístav | grotto | `cove.ts` | 👀 2026-12-20 | mořská jeskyně ve skále s vodopádem |
+| `interior.9.24` | Přístav | roost | `cove.ts` | 👀 2026-12-20 | stěžeň s košem (25 dva stěžně s lanem) |
+| `interior.9.26` | Přístav | grail | `cove.ts` | 👀 2026-12-20 | Polárka: maják s modrou hvězdou |
+| `interior.9.30` | Přístav | nymph waterfall | `cove.ts` | 👀 2026-12-20 | skála s vodopádem do jezírka s lekníny (37 + druhý) |
+| `interior.9.31` | Přístav | shack | `cove.ts` | 👀 2026-12-20 | chatrč z prken (38 + přístřešek) |
+| `interior.9.32` | Přístav | frigate | `cove.ts` | 👀 2026-12-20 | loď u mola (39 větší) |
+| `interior.9.33` | Přístav | nest | `cove.ts` | 👀 2026-12-20 | hnízdo na skalní jehle u moře (40 + druhá jehla) |
+| `interior.9.34` | Přístav | tower of the seas | `cove.ts` | 👀 2026-12-20 | štíhlá věž s modrou lucernou (41 + druhá věž) |
+| `interior.9.35` | Přístav | nix fort | `cove.ts` | 👀 2026-12-20 | pevnůstka ve vodě s kupolemi jako mušle (42 + druhá kupole) |
+| `interior.9.36` | Přístav | maelstrom | `cove.ts` | 👀 2026-12-20 | vír v kruhu skal (43 + skalní oblouk) |
 
 ## Materiály
 
