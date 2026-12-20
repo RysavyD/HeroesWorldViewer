@@ -161,6 +161,25 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.0.34` | Hrad | monastery | `castle.ts` | 👀 2026-12-20 | kostel se zvonicí (41 + zlatá kupole) |
 | `interior.0.35` | Hrad | training grounds | `castle.ts` | 👀 2026-12-20 | kolbiště s bariérou, stany, tribuna (42 krytá) |
 | `interior.0.36` | Hrad | portal of glory | `castle.ts` | 👀 2026-12-20 | zlatý oblouk se zářící branou (43 + křídla a svatozář) |
+| `interior.2.0` | Věž | mage guild 1 | `tower.ts` | 👀 2026-12-20 | bílá věž, patro se zlatým prstencem na stupeň (0–4), cibulová kopule, modrý drahokam |
+| `interior.2.5` | Věž | tavern | `tower.ts` | 👀 2026-12-20 | mramorový dům, zlatý štít |
+| `interior.2.10` | Věž | village hall | `tower.ts` | 👀 2026-12-20 | mramorová síň se zlatou kupolí, s každým stupněm věže s cibulemi (10–13) |
+| `interior.2.14` | Věž | marketplace | `tower.ts` | 👀 2026-12-20 | mramorové podloubí s kupolí, stánky |
+| `interior.2.15` | Věž | resource silo | `tower.ts` | 👀 2026-12-20 | kulatá mramorová věž s drahokamy |
+| `interior.2.16` | Věž | blacksmith | `tower.ts` | 👀 2026-12-20 | mramorová kovárna, komín se zlatou kupolkou |
+| `interior.2.17` | Věž | artifact merchants | `tower.ts` | 👀 2026-12-20 | kupolový obchod, artefakty na podstavcích |
+| `interior.2.18` | Věž | sculptor's wings | `tower.ts` | 👀 2026-12-20 | sochařská dílna s chrliči na podstavcích (19 víc chrličů) |
+| `interior.2.21` | Věž | lookout tower | `tower.ts` | 👀 2026-12-20 | velmi vysoká štíhlá věž s vyhlídkou a dalekohledem |
+| `interior.2.22` | Věž | library | `tower.ts` | 👀 2026-12-20 | sloupová síň se zlatou kupolí |
+| `interior.2.23` | Věž | wall of knowledge | `tower.ts` | 👀 2026-12-20 | zeď s cimbuřím a modrými deskami s glyfy |
+| `interior.2.26` | Věž | grail | `tower.ts` | 👀 2026-12-20 | Nebeská loď: loď z mapy nad věží, mraky |
+| `interior.2.30` | Věž | workshop | `tower.ts` | 👀 2026-12-20 | kamenná dílna s ozubeným kolem a komínem (37 + zlaté kolo) |
+| `interior.2.31` | Věž | parapet | `tower.ts` | 👀 2026-12-20 | hradba s chrliči (38 + věž) |
+| `interior.2.32` | Věž | golem factory | `tower.ts` | 👀 2026-12-20 | dílna s komíny, kolem a železným golemem (39 zlatý golem) |
+| `interior.2.33` | Věž | mage tower | `tower.ts` | 👀 2026-12-20 | vysoká věž se zlatou cibulí a koulí (40 + menší věž) |
+| `interior.2.34` | Věž | altar of wishes | `tower.ts` | 👀 2026-12-20 | mramorový oltář se zlatou lampou a modrým plamenem (41 + kupole na sloupech) |
+| `interior.2.35` | Věž | golden pavilion | `tower.ts` | 👀 2026-12-20 | otevřený pavilon se zlatou střechou nad bazénem (42 druhé patro) |
+| `interior.2.36` | Věž | cloud temple | `tower.ts` | 👀 2026-12-20 | kupolový chrám na mracích na štíhlém sloupu (43 vyšší) |
 
 ## Materiály
 

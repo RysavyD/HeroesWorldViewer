@@ -3,7 +3,7 @@
  * ponds, waterfalls, fences, stalls and trees. Pure geometry (no DOM); every faction wave reuses and extends it.
  * Local space as in `models.ts`: footprint centre at the origin, front (+Z) towards the square.
  */
-import { BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, PlaneGeometry, SphereGeometry, Vector3 } from 'three';
+import { BufferGeometry, ConeGeometry, CylinderGeometry, LatheGeometry, Matrix4, PlaneGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
 import { box, gableRoof } from '../models/buildings.ts';
 import { lump, merge, tube, waveNoise } from '../models/geom.ts';
 import type { Rng } from '../models/rng.ts';
@@ -323,4 +323,34 @@ export function statue(k: Kit, x: number, z: number, h: number, mat: MaterialKey
   k.add(mat, at(tube([0.34 * s, 1.55 * s, 0], [0.52 * s, 2.0 * s, 0.1 * s], 0.08 * s, 0.07 * s, 6)));
   k.add(sword, at(box(0.49 * s, 0.55 * s, 2.0 * s, 3.0 * s, 0.07 * s, 0.13 * s)), at(box(0.38 * s, 0.66 * s, 1.97 * s, 2.03 * s, 0.07 * s, 0.13 * s)));
   k.add(sword, at(new CylinderGeometry(0.3 * s, 0.3 * s, 0.06 * s, 10).rotateX(Math.PI / 2).translate(-0.6 * s, 1.1 * s, 0.25 * s)));
+}
+
+/** Hemispherical dome of radius r on a base at (x, y, z). */
+export function dome(k: Kit, x: number, y: number, z: number, r: number, mat: MaterialKey = 'gold'): void {
+  k.add(mat, new SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z));
+}
+
+/** Onion dome of radius r on a base at (x, y, z), with a spike; returns the top height. */
+export function onionDome(k: Kit, x: number, y: number, z: number, r: number, mat: MaterialKey = 'gold'): number {
+  const pts: Vector2[] = [];
+  const prof: [number, number][] = [[0.75, 0], [1.0, 0.35], [0.95, 0.75], [0.6, 1.15], [0.25, 1.5], [0.06, 1.8], [0, 1.9]];
+  for (const [px, py] of prof) pts.push(new Vector2(px * r, py * r));
+  k.add(mat, new LatheGeometry(pts, 14).translate(x, y, z));
+  k.add(mat, new CylinderGeometry(0.015 * r + 0.01, 0.04 * r + 0.01, r * 0.7, 5).translate(x, y + 1.9 * r + 0.35 * r, z));
+  return y + 2.6 * r;
+}
+
+/** A gear wheel (gremlin workshops, golem factories) standing upright at (x, y, z), facing +Z. */
+export function gear(k: Kit, x: number, y: number, z: number, r: number, mat: MaterialKey = 'metal'): void {
+  k.add(mat, new CylinderGeometry(r * 0.82, r * 0.82, r * 0.25, 16).rotateX(Math.PI / 2).translate(x, y, z));
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    k.add(mat, box(-r * 0.1, r * 0.1, 0, r * 0.22, -r * 0.12, r * 0.12).translate(0, r * 0.8, 0).rotateZ(a).translate(x, y, z));
+  }
+}
+
+/** Soft cloud: a cluster of flattened white lumps around (x, y, z). */
+export function cloud(k: Kit, rng: Rng, x: number, y: number, z: number, r: number, mat: MaterialKey = 'snow'): void {
+  for (let i = 0; i < 6; i++) k.add(mat, lump(rng.fork(`c${i}`), 0, [x + rng.range(-r, r) * 0.7, y + rng.range(-0.15, 0.15) * r, z + rng.range(-r, r) * 0.5], r * rng.range(0.4, 0.6), 0.55));
 }
