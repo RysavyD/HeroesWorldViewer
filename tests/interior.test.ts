@@ -121,3 +121,14 @@ describe('faction building models (T114+)', async () => {
     }
   }, 60_000);
 });
+
+describe('interior GLB keys (M8)', () => {
+  it('tries the exact building, then the family one level lower', async () => {
+    const { interiorGlbCandidates } = await import('../src/render/models/glb.ts');
+    expect(interiorGlbCandidates(1, 30)).toEqual(['interior.1.30']);
+    expect(interiorGlbCandidates(1, 37)).toEqual(['interior.1.37', 'interior.1.30']);
+    expect(interiorGlbCandidates(3, 19)).toEqual(['interior.3.19', 'interior.3.18']);
+    expect(interiorGlbCandidates(0, 13)).toEqual(['interior.0.13', 'interior.0.12', 'interior.0.11', 'interior.0.10']);
+    expect(interiorGlbCandidates(2, 4)).toEqual(['interior.2.4', 'interior.2.3', 'interior.2.2', 'interior.2.1', 'interior.2.0']);
+  });
+});

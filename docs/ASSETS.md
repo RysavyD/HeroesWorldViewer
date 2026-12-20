@@ -414,6 +414,14 @@ Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kresl�
   Náhodné příšery (71–75, 162–164) zatím zůstávají procedurální.
 - Libovolný objekt: `object.<třída>:<podtyp>` nebo `object.<třída>` (např. `object.57` monolit); model se vejde do
   půdorysu objektu a výchozí výška je výška z katalogu.
+- **Budovy v interiéru města (M8)**: `interior.<frakce>.<id>`, frakce 0–11 a id budovy podle VCMI (je v galerii
+  u budovy, `/gallery.html?mode=interior&faction=N`). Když klíč chybí, zkusí se stejná rodina o stupeň níž (vylepšené
+  obydlí 37–43 → základ 30–36, 19 → 18, 25 → 24, kapitol → … → rychta, cech 5 → … → 1), jinak procedurální model.
+  Model se vejde do slotu budovy (šířka, hloubka, výška slotu = výchozí výška), natočí se čelem k náměstí (`yaw` jako
+  u bytostí, čelo modelu ke +Z) a vrhá stíny. Galerie ukáže GLB vlevo od procedurálního modelu, náměstí 360° ho postaví
+  na místo (`&models=/local/models/`). Postup pro Meshy: jedna budova na jeden model, prompt „single building, isolated,
+  no ground plane, stylized fantasy, <popis>“, po generování **otexturovat** (Texture), stáhnout GLB, zmenšit
+  (`gltfpack -cc -si 0.1`, cíl ≤ 15 k △ a textura 1024 px) a zapsat do manifestu.
 - **HoMM2 (T100)** — v mapě nebo savu HoMM2 se nejdřív zkouší klíče HoMM2, pak teprve sdílené z HoMM3 (`glbCandidates`
   v `glb.ts`): `h2.hero.<rasa>` (0 rytíř, 1 barbar, 2 čarodějka, 3 černokněžník, 4 kouzelník, 5 nekromant),
   `h2.creature.<id>` (id bytosti HoMM2 1–66 podle fheroes2, pořadí jmen v `H2_MONSTER_NAMES` v `mp2objects.ts`),

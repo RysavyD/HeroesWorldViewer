@@ -62,6 +62,7 @@ import { INTERIOR_EYE, INTERIOR_RADIUS, slotOf } from '../render/interior/layout
 import { environOf } from '../render/interior/environ.ts';
 import { loadFactionModels } from '../render/interior/models.ts';
 import { fitToSlot, placeholderModel } from '../render/interior/common.ts';
+import { interiorGlb } from '../render/interior/scene.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
 type Mode = 'grid' | 'detail' | 'materials' | 'terrains' | 'towns' | 'interior';
@@ -838,6 +839,16 @@ async function showInterior(): Promise<void> {
   content.add(groundPlate(Math.ceil(slot.w) + 2, Math.ceil(slot.d) + 2, environOf(iv.faction).terrain));
   addLabel(`${model ? '' : '(zástupný) '}${def.name}`, new Vector3(0, -0.05, slot.d / 2 + 0.8));
   $('modelStats').replaceChildren();
+  // GLB from the manifest (`interior.<faction>.<id>`, `&models=/local/models/`) to the left of the procedural model
+  const glb = await interiorGlb(iv.faction, def.id, slot);
+  if (token !== ivToken) return;
+  if (glb) {
+    const gg = glbGroup(glb);
+    gg.position.x = -slot.w - 1;
+    content.add(gg);
+    content.add(groundPlate(Math.ceil(slot.w) + 2, Math.ceil(slot.d) + 2, environOf(iv.faction).terrain).translateX(gg.position.x));
+    addLabel(`GLB ${glb.key}: ${Math.round(glb.triangles).toLocaleString('cs')} △`, new Vector3(gg.position.x, -0.05, slot.d / 2 + 0.8));
+  }
   const sprite = await spritePlane();
   if (token !== ivToken) return;
   if (sprite) {

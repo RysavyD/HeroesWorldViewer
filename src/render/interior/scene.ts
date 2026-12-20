@@ -7,7 +7,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { InteriorSpec } from '../../model/interior.ts';
 import { buildingDef, slotBuildings } from '../../model/townbuildings.ts';
+import { PLAYER_COLORS } from '../../model/world.ts';
 import { bakeModelOcclusion } from '../models/ao.ts';
+import { GlbLibrary, interiorGlbCandidates, modelsBase, ownerTint, type GlbModel } from '../models/glb.ts';
 import { MaterialLibrary } from '../models/materials.ts';
 import { loadGenerators } from '../models/registry.ts';
 import { createRng, mixSeed, type Rng } from '../models/rng.ts';
@@ -124,6 +126,17 @@ async function scenery(env: Environ, rng: Rng, lib: MaterialLibrary, d: Disposer
   return total;
 }
 
+/** GLB building models from the manifest (`interior.<faction>.<id>`), shared by every visit; geometry stays cached. */
+let glbs: GlbLibrary | undefined;
+
+/** The GLB model for a building in a slot, or undefined (procedural model then). */
+export async function interiorGlb(faction: number, id: number, slot: { w: number; d: number; h: number }): Promise<GlbModel | undefined> {
+  glbs ??= new GlbLibrary(modelsBase());
+  const key = await glbs.first(interiorGlbCandidates(faction, id));
+  const m = key ? await glbs.get(key, { w: slot.w, h: slot.d }, slot.h) : undefined;
+  return m?.parts.length ? m : undefined;
+}
+
 /** Builds the interior around the camera at (ctx.cx, ctx.cz). */
 export async function buildInterior(ctx: LayerContext, spec: InteriorSpec): Promise<BuiltLayer> {
   const d = new Disposer();
@@ -148,9 +161,26 @@ export async function buildInterior(ctx: LayerContext, spec: InteriorSpec): Prom
   const slots = slotBuildings(spec.faction, spec.buildings);
   let placeholders = 0;
   let buildings = 0;
+  let glbCount = 0;
+  const owner = spec.owner !== undefined ? PLAYER_COLORS[spec.owner] : undefined;
   for (const slot of SLOTS) {
     const def = slots.get(slot.key);
     if (!def || slot.key === 'walls') continue;
+    const glb = await interiorGlb(spec.faction, def.id, slot);
+    if (glb) {
+      const p = polar(slot.angle, slot.dist);
+      const matrix = new THREE.Matrix4().makeRotationY(facingCentre(slot.angle)).setPosition(p.x, 0, p.z);
+      for (const part of glb.parts) {
+        const mesh = new THREE.Mesh(part.geometry, part.owner && owner ? ownerTint(part.material, owner, glb.entry) : part.material);
+        mesh.applyMatrix4(matrix);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+      buildings++;
+      glbCount++;
+      continue;
+    }
     const bctx: BuildingContext = { def, slot, env, detail: 'high', built };
     const model = models[def.id];
     const parts = (model ?? placeholderModel)(createRng(mixSeed(spec.faction, def.id)), bctx);
@@ -192,6 +222,6 @@ export async function buildInterior(ctx: LayerContext, spec: InteriorSpec): Prom
       d.dispose();
       lib.dispose();
     },
-    stats: { buildings, placeholders, scenery: trees },
+    stats: { buildings, placeholders, glb: glbCount, scenery: trees },
   };
 }

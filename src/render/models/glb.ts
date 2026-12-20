@@ -314,6 +314,20 @@ export class GlbLibrary {
   }
 }
 
+/**
+ * Manifest keys for a building of the town interior (M8): `interior.<faction>.<id>` (VCMI building id), then the same
+ * building family one level lower (upgraded dwelling → base, upgraded horde → base, capitol → city hall …, guild 5 → 4 …),
+ * so one model can stand for a whole family until the upgrade gets its own.
+ */
+export function interiorGlbCandidates(faction: number, id: number): string[] {
+  const ids = [id];
+  if (id >= 37 && id <= 43) ids.push(id - 7);
+  else if (id === 19 || id === 25) ids.push(id - 1);
+  else if (id >= 11 && id <= 13) for (let i = id - 1; i >= 10; i--) ids.push(i);
+  else if (id >= 1 && id <= 4) for (let i = id - 1; i >= 0; i--) ids.push(i);
+  return ids.map((i) => `interior.${faction}.${i}`);
+}
+
 /** Where the GLB models live: `?models=/local/models/` (dev, untracked files) or `/models/` (deployed, public/). */
 export function modelsBase(search: string = typeof location === 'undefined' ? '' : location.search): string {
   return new URLSearchParams(search).get('models') || '/models/';
