@@ -218,7 +218,8 @@ tabulka ověření v [M7_TASKS.md](M7_TASKS.md#t103--uzavření-m7)); T104 (`.fh
 
 Pořadí pro příští session:
 
-1. **M8 — pohled uvnitř hradu** (další otevřený milník). Finální modely HoMM2 z 3D programu, až budou, napojit klíči
+1. **M8 — pohled uvnitř hradu**: analýza a rozpad na tasky T107–T126 v [M8_TASKS.md](M8_TASKS.md) (2026-12-20, rozhodnutí
+   uživatele tamtéž). Začít T107 (model budov) → T108 a T110; uživatel dodá savy s městy (T109); modely od Bašty (T114). Finální modely HoMM2 z 3D programu, až budou, napojit klíči
    `h2.*` v manifestu GLB (`ASSETS.md`).
    Grafika HoMM2 pro dev server: zkopírovat `HEROES2.AGG` a `HEROES2X.AGG` do `local/h2data/`.
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.

@@ -288,16 +288,19 @@ na střední kvalitě (GTX 1660 Ti), modely T99/T100 schválil uživatel; tabulk
 ## M8 — Pohled uvnitř hradu (přidáno 2026-12-15)
 
 Cíl: z hrdiny stojícího ve městě (nebo kliknutím na město) se lze přepnout do 360° pohledu uvnitř hradeb.
-Lze začít po M4 (materiály, osvětlení, modely budov), nezávisle na M6/M7.
+Rozpad na tasky T107–T126: [M8_TASKS.md](M8_TASKS.md) (2026-12-20). Rozhodnutí 2026-12-20
+([M8_TASKS.md](M8_TASKS.md#rozhodnutí-uživatele-2026-12-20)): kruhové náměstí, všech 12 frakcí HoMM3, vlastní model každé
+budovy každé frakce (začíná Bašta), okolí stylizované podle frakce, sdílení odkazem `#t1=`; interiér HoMM2 v M9.
 
-- [ ] Rozhodnout pojetí: 3D náměstí uvnitř hradeb s budovami kolem (vlastní kompozice), ne kopie
-      herní obrazovky města
-- [ ] Číst seznam postavených budov a frakci města (mapa `.h3m` i save)
-- [ ] Generátory budov pro 8 frakcí SoD (radnice, cech mágů, obydlí jednotek, tržiště…) a jejich rozmístění
-- [ ] Přepínač „venku / uvnitř“ v UI, export PNG funguje i uvnitř
+- [x] Rozhodnout pojetí: 3D náměstí uvnitř hradeb s budovami kolem (vlastní kompozice), ne kopie
+      herní obrazovky města — kruhové náměstí, rozhodnutí 2026-12-20
+- [ ] Číst seznam postavených budov a frakci města (mapa `.h3m` i save) — T107, T108, T109
+- [ ] Scéna interiéru: kruhové náměstí, hradby podle opevnění, okolí podle frakce; galerie s přepínáním budov — T110, T111
+- [ ] Generátory budov pro 12 frakcí HoMM3 (SoD 8, Soutok, HotA 3) — vlastní modely po vlnách — T114–T125
+- [ ] Přepínač „venku / uvnitř“ v UI, export PNG funguje i uvnitř, sdílený odkaz `#t1=` — T112, T113
 
-**Hotovo, když:** pro každou frakci SoD se ve městě s plně i minimálně postavenými budovami zobrazí
-interiér, který odpovídá postaveným budovám.
+**Hotovo, když:** pro každou frakci HoMM3 (SoD, Soutok, HotA) se ve městě s plně i minimálně postavenými budovami
+zobrazí interiér, který odpovídá postaveným budovám — T126.
 
 ---
 
@@ -306,6 +309,8 @@ interiér, který odpovídá postaveným budovám.
 Volitelné úkoly bez termínu; dělají se, až o ně uživatel požádá.
 
 - [ ] Mapy `.fh2m` z editoru fheroes2 (dřív T104 v M7; uživatel editor zatím nepoužívá)
+- [ ] Interiér měst HoMM2 (6 frakcí; přesunuto z M8 rozhodnutím uživatele 2026-12-20): budovy z `.mp2` a savů,
+      reference `TWN*.ICN` v AGG
 
 ---
 
