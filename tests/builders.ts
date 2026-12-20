@@ -547,9 +547,12 @@ export function savePlayerRecords(game: 'SoD' | 'HotA', players: Partial<Record<
   return w.build();
 }
 
-/** Block with the current date as found right after the hero array: `00 08`, 5 B, `7F`, 3 B, u16 day, week, month. */
-export function saveDateBlock(month: number, week: number, day: number): Uint8Array {
-  return new BinWriter().u8(0).u8(8).bytes([0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 0, 2, 0]).u16(day).u16(week).u16(month).zeros(8).build();
+/**
+ * Block with the current date as found right after the hero array: `00 08`, 5 B, a byte that is usually `7F`
+ * (hm1a: `0A` after what looks like a position), 3 B, u16 day, week, month.
+ */
+export function saveDateBlock(month: number, week: number, day: number, marker: number[] = [0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]): Uint8Array {
+  return new BinWriter().u8(0).u8(8).bytes(marker).bytes([0, 2, 0]).u16(day).u16(week).u16(month).zeros(8).build();
 }
 
 /** Mine array record: owner, type, then (HotA) guards, position x, y, z at the end. SoD 8 B, HotA 0x3E B. */
@@ -669,6 +672,10 @@ export interface TestSave {
   heroes?: TestSaveHero[];
   players?: Partial<Record<number, TestSavePlayer>>;
   date?: { month: number; week: number; day: number };
+  /** The 6 bytes after `00 08` in the date block (default ends in `7F`). */
+  dateMarker?: number[];
+  /** Order of the dwelling records, as indexes into the save's dwellings (default: object-list order; hm1a differs). */
+  dwellingOrder?: number[];
 }
 
 const MINE_CLASSES = [53, 220, 42];
@@ -747,7 +754,8 @@ export function buildSave(s: TestSave): Uint8Array {
       }),
     ),
   );
-  const dwellings = of(DWELLING_CLASSES);
+  const listed = of(DWELLING_CLASSES);
+  const dwellings = s.dwellingOrder?.map((i) => listed[i]) ?? listed;
   w.u16(dwellings.length);
   for (const o of dwellings) {
     const t = templates[o.template];
@@ -769,7 +777,7 @@ export function buildSave(s: TestSave): Uint8Array {
   filler(77, 9);
   (s.heroes ?? []).forEach((h, id) => w.bytes(saveHeroRecord(s.game, id, h)));
   filler(23, 1);
-  if (s.date) w.bytes(saveDateBlock(s.date.month, s.date.week, s.date.day));
+  if (s.date) w.bytes(saveDateBlock(s.date.month, s.date.week, s.date.day, s.dateMarker));
   w.zeros(64);
   return w.build();
 }

@@ -71,8 +71,8 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T79 ✅ | Průzkum formátu HotA map rev. 10: hlavička, hráči, podmínky, hrdinové, šablony, objekty → `H3M_NOTES.md` | 🗺️ | — | M |
 | T80 ✅ | Parser `.h3m` 0x20 v `h3m.ts`, syntetická HotA mapa v `tests/builders.ts`, 69/69 map OK (čtení hotové v T79) | 🧪 + 🗺️ | T79 | M |
 | T81 ✅ | Katalog HotA: terény 10/11, třídy 144–146 a podtypy, frakce 9–11, bytosti, statistika četnosti HotA map | 🗺️ | T80 | M |
-| T82 | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
-| T83 ◐ | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
+| T82 ✅ | Referenční sada HotA na PC s hrou: savy z HotA map, screeny objektů, verze HotA, pozice proti editoru | 🎮 + 👤 | — (souběžně s T79) | M |
+| T83 ✅ | HotA savy z HotA map: terén 10/11, objekty 144–146, města HotA, vlastníci, spojení s mapou | 🗺️ | T80, T82 | L |
 | T84 ✅ | Terény vysočina a pustina: reliéf, materiál, přechody, rozptýlené drobnosti, minimapa, 2D, galerie | 🧪 + 👤 | T81 | M |
 | T85 ✅ | Modely objektů HotA, 1. vlna podle četnosti (doly, obydlí, navštěvovatelné) → pokrytí ≥ 95 % | 🗺️ + 👤 | T81, T82 | L |
 | T86 ✅ | Modely objektů HotA, 2. vlna (vzácné třídy, příšery na mapě) → pokrytí ≥ 99 % | 🗺️ + 👤 | T85 | L |
@@ -186,6 +186,17 @@ Udělá uživatel na `C:\Prace` (HotA z GOG), výsledek zkopírovat i na `C:\Dus
 - Ověřit české názvy terénů a frakcí ve hře (zjištění 5) a zda existuje 12. typ města.
 - **Hotovo, když:** v `local/reference/m6/` jsou aspoň `hm1a`, `hm1b`, `hm2`, screeny a `notes.txt` s verzí a pozicemi, na obou PC.
 
+**Stav (2026-12-20):** hotovo na `C:\Prace` (na `C:\Dusan` zkopírovat ručně, gitem ignorováno). V `local/reference/m6/`:
+`hm1a`, `hm1b` (The Great Wasteland, Cove, Miriam; obsazena pila 17,67 a rudný důl 14,65, sebráno zlato a rtuť),
+`hm2a`, `hm2b` (Paradise Lost, Factory, Agar; postaveno obydlí 1. a 3. úrovně), screeny `hm*.png`, `editor-wasteland.png`
+a `notes.txt`.
+- **Verze HotA 1.8.1**, 12. město **Bulwark** ve hře je (na Great Wasteland jako neutrální město).
+- **Názvy:** hra je nainstalovaná anglicky a oficiální česká HotA neexistuje (jen fanouškovský překlad bez veřejného slovníku),
+  takže pracovní názvy „vysočina“, „pustina“, „Přístav“, „Továrna“, „Bulwark“ zůstávají.
+- **Pozice z editoru** (mřížka s pravítkem, The Great Wasteland): Cove zabírá x 2–6, y 63–67, kotva 6,67; pila 17,67;
+  Redwood Observatory 12,62 — vše shodné s `h3m.ts` (kotva = pravá dolní dlaždice).
+- Screeny jednotlivých nových objektů HotA z editoru zatím nejsou; další sdílené modely HotA počkají na ně.
+
 ## T83 — HotA savy z HotA map
 
 - `h3save.ts`: dlaždice s terénem 10/11 (kontrola `saveTileOk` na skutečných datech), šablony a objekty tříd 144–146, města
@@ -196,7 +207,10 @@ Udělá uživatel na `C:\Prace` (HotA z GOG), výsledek zkopírovat i na `C:\Dus
 - **Hotovo, když:** `hm1a`, `hm1b`, `hm2` se načtou, hrdinové stojí na pozicích ze screenů, sebraný objekt v `hm1b` chybí,
   obsazený důl má vlastníka, terén ze savu sedí s mapou na 100 % dlaždic.
 
-**Stav (2026-12-17):** částečně, zbytek čeká na savy z T82.
+**Stav (2026-12-20):** hotovo. Na skutečných savech chyběly tři věci (podrobně `SAVEGAME_FORMAT.md`, „savy z HotA map“):
+snímky terénu vysočiny a pustiny jdou do 117 (dlaždice savu se kvůli tomu vůbec nenašly), bajt `7F` před datem není vždy,
+a obydlí nejsou vždy v pořadí seznamu objektů. Syntetický test v `h3save.test.ts`, lokální test „HotA saves from HotA maps“
+(pozice hrdinů, obsazené doly, sebrané suroviny, terén, frakce Cove a Factory). Dřívější stav (2026-12-17):
 - Hotovo bez savů: `readSaveTown` bere frakci 0–11 (dřív jen < 8, takže Přístav, Továrna a Bulwark ze savu neměly frakci);
   `saveTileOk` bere terén ≤ 11; `loader.ts` HotA mapy čte (T89), takže se HotA save spojí s HotA mapou. Testy jsou syntetické
   (`h3save.test.ts`: záznam města HotA s frakcí 9–11, save s vysočinou a pustinou spojený s mapou rev. 10).
@@ -330,14 +344,14 @@ Původní zadání:
   (144/3, dřív fontána), `landmark.junkman` (144/7, dřív černý trh). Čekají na schválení v galerii (👀 v `ASSETS.md`).
 - Další sdílené modely HotA (minerální pramen, poustevník, lovec, altán…) zůstávají do screenů z T82.
 
-### Tabulka ověření (připraveno 2026-12-17, čeká na T82 a potvrzení uživatele)
+### Tabulka ověření (připraveno 2026-12-17, T82 a T83 doplněny 2026-12-20, čeká na potvrzení uživatele)
 
 | Kritérium | Stav | Doklad |
 |---|---|---|
 | M1: 3+ HotA mapy (s podzemím) bez chyby | ✅ | `inspect -- local/maps --strict`: 276/276, z toho 69 HotA rev. 10; lokální test `tests/local/maps.test.ts` |
-| M1: objekty na dlaždicích z editoru | ⏳ T82 | souřadnice 3–5 objektů z `h3hota_maped.exe` |
+| M1: objekty na dlaždicích z editoru | ✅ | `editor-wasteland.png`: Cove 6,67 (x 2–6, y 63–67), pila 17,67, Redwood Observatory 12,62 = `h3m.ts` |
 | M1: statistika četnosti | ✅ | `docs/OBJECT_STATS_HOTA.md` (T81) |
-| M2: hrdinové na pozicích, sebrané objekty, vlastníci | ⏳ T82 | savy `hm1a`, `hm1b`, `hm2`; bez nich jen syntetické testy (T83) |
+| M2: hrdinové na pozicích, sebrané objekty, vlastníci | ✅ | `hm1a`→`hm1b`, `hm2a`→`hm2b`, terén 100 %; `npm run test:local` (T83) |
 | M4: pokrytí ≥ 99 % | ✅ | `coverage --hota` 100,0 %, `--sod` 100,0 % (T85/T86) |
 | M4: referenční pohled vysočina | ✅ snímek | `?open=/local/maps/gog/[HotA] Daggerwin Valley.h3m&at=64,50,0&yaw=0` → `local/out/m6/vysocina-daggerwin-64-50.png` |
 | M4: referenční pohled pustina | ✅ snímek | `?open=/local/maps/gog/[HotA] Gold Rush.h3m&at=38,26,0&yaw=200` → `local/out/m6/pustina-goldrush-38-26.png`; zubatý okraj prasklin opraven 2026-12-18 (hladký obrys, snímek přegenerovat na PC s mapami) |
@@ -345,7 +359,7 @@ Původní zadání:
 | M4: export 8 192 px | ✅ | `pristav-bay-39-60.png` (8 192 × 4 096, 16 MB) |
 | M4: ≥ 30 FPS na střední kvalitě | ⏳ uživatel | měřeno jen ve skrytém panelu (omezený na 30 / 1 FPS): GPU 7,6 ms ≈ 131 FPS, 288 k △, 73 volání (vysočina, Intel UHD). Změřit s viditelným oknem: `?look=3d&bench&open=…` |
 | Schválení v galerii | ⏳ uživatel | 👀 v `ASSETS.md`: terény (T84), bytosti HotA (T87), města 8–11 (T88), 10 nových generátorů (T85/T86), koloseum, napajedlo a vetešník (kolo úprav 2026-12-18) |
-| Názvy terénů a frakcí, 12. typ města | ⏳ T82 | pracovní názvy „vysočina“, „pustina“, „Přístav“, „Továrna“, „Bulwark“ |
+| Názvy terénů a frakcí, 12. typ města | ✅ | HotA 1.8.1 anglicky, oficiální čeština není → pracovní názvy zůstávají; Bulwark ve hře je |
 
 ---
 

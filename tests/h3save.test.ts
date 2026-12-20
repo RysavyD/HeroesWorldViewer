@@ -217,6 +217,21 @@ describe('save variants', () => {
     expect(merged.heroes).toHaveLength(4);
     expect(merged.tiles[0][3].terrain).toBe(10);
   });
+
+  it('reads a HotA save from a HotA map as in hm1a (T83): terrain frames past 80, dwellings out of order, date marker', () => {
+    // highlands and wasteland have up to 118 sprite frames; a second dwelling whose record comes first
+    const tile = (x: number, y: number) => [x % 2 ? 10 : 11, (x * 13 + y) % 118, 0, 0, 0, 0, 0];
+    const base = save('HotA');
+    const objects = [...base.objects!, { x: 30, y: 2, z: 0, template: 4, owner: 0 }];
+    const date = { month: 1, week: 1, day: 7 };
+    const dateMarker = [0x1d, 0x00, 0x1e, 0x00, 0x01, 0x0a];
+    const { world, scan } = parseH3Save(buildSave({ ...base, tile, objects, date, dateMarker, dwellingOrder: [1, 0] }));
+    expect(scan.tileOffset).toBeDefined();
+    expect(world.tiles[0][3]).toMatchObject({ terrain: 10, terrainFrame: 39 });
+    const dwellings = world.objects.filter((o) => o.template.objClass === 17);
+    expect(dwellings.map((o) => [o.x, o.owner])).toEqual([[20, 3], [30, 0]]);
+    expect(world.date).toEqual(date);
+  });
 });
 
 describe('player on turn', () => {

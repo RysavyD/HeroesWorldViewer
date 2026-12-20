@@ -166,8 +166,9 @@ export const SAVE_TEMPLATE_BODY = 33;
 
 function saveTileOk(data: Uint8Array, o: number): number {
   if (o + SAVE_TILE_FIXED > data.length) return -1;
-  // HotA adds terrains (highlands, wasteland) after rock
-  if (data[o] > 11 || data[o + 1] >= 80 || data[o + 2] > 4 || data[o + 4] > 3) return -1;
+  // HotA adds terrains (highlands, wasteland) after rock; their sprites have up to 118 frames (hm1a, HotA 1.8.1)
+  const maxFrame = data[o] >= 10 ? 128 : 80;
+  if (data[o] > 11 || data[o + 1] >= maxFrame || data[o + 2] > 4 || data[o + 4] > 3) return -1;
   const n = data[o + 18] | (data[o + 19] << 8) | (data[o + 20] << 16) | (data[o + 21] << 24);
   return n >= 0 && n <= 64 ? n : -1;
 }
@@ -410,17 +411,30 @@ export function findOwnedArray(data: Uint8Array, objects: MapObject[], spec: Own
     return undefined;
   }
 
+  // Fixed-size records. Usually in the order of the object list, but not always: in hm1a (HotA map) two dwellings
+  // come first, the rest follows in list order. So each record may match any object not matched yet.
+  const byTile = new Map<string, number[]>();
+  tiles.forEach((set, k) => set.forEach((t) => byTile.set(t, [...(byTile.get(t) ?? []), k])));
+  const keyAt = (p: number) => (p >= from && p + 3 <= to ? `${data[p]},${data[p + 1]},${data[p + 2]}` : '');
   for (let p = from; p + 3 <= to; p++) {
-    if (!posOk(p, 0)) continue;
+    if (!byTile.has(keyAt(p))) continue;
     for (let size = 8; size <= MAX_RECORD; size++) {
       const posAt = spec.posAt === 'end' ? size - 3 : spec.posAt;
       if (posAt + 3 > size) continue;
       const start = p - posAt;
       if (start + size * idx.length > to) break;
-      if (!ownerOk(start + spec.ownerAt)) continue;
-      let ok = true;
-      for (let k = 1; k < idx.length && ok; k++) ok = posOk(p + k * size, k) && ownerOk(start + k * size + spec.ownerAt);
-      if (ok) return result(start, size, idx.map((_, k) => start + k * size));
+      const order: number[] = [];
+      const used = new Set<number>();
+      for (let k = 0; k < idx.length; k++) {
+        if (!ownerOk(start + k * size + spec.ownerAt)) break;
+        const hit = byTile.get(keyAt(p + k * size))?.find((c) => !used.has(c));
+        if (hit === undefined) break;
+        used.add(hit);
+        order.push(hit);
+      }
+      if (order.length === idx.length) {
+        return { ...result(start, size, order.map((_, k) => start + k * size)), objects: order.map((k) => idx[k]) };
+      }
     }
   }
   return undefined;
@@ -563,12 +577,14 @@ export function currentPlayerOf(players: PlayerInfo[]): number | undefined {
 
 /**
  * The current date: u16 day, week, month (1-based) right after the hero array, behind a block that
- * starts `00 08` and has `7F` 4 B before the date (meaning unknown). Unique in all 21 reference saves.
+ * starts `00 08`. The byte 4 B before the date is `7F` in most saves but not always (hm1a on a HotA map
+ * has `0A`, the bytes before it look like a position), so it is not checked; the first match after
+ * the hero array is the date in all 25 reference saves (T83).
  */
 export function findSaveDate(data: Uint8Array, from = 0): { offset: number; date: GameDate } | undefined {
   const u16 = (o: number) => data[o] | (data[o + 1] << 8);
   for (let p = Math.max(from, 11); p + 6 <= data.length; p++) {
-    if (data[p - 4] !== 0x7f || data[p - 11] !== 0 || data[p - 10] !== 8) continue;
+    if (data[p - 11] !== 0 || data[p - 10] !== 8) continue;
     const day = u16(p);
     const week = u16(p + 2);
     const month = u16(p + 4);

@@ -155,7 +155,8 @@ se datum hledá (`findSaveDate`). save-1 m1 t1 d3, save-2 m1 t4 d7, `p5`/`h5` m1
 
 ## Ověřeno 2026-12-16 — vlastníci dolů, obydlí a měst (T19), příšery v HotA (T23)
 
-Tři pole objektů s vlajkou, záznamy **v pořadí seznamu objektů** (index k = k-tý objekt dané třídy). Hledají se podle
+Tři pole objektů s vlajkou, záznamy **obvykle v pořadí seznamu objektů** (index k = k-tý objekt dané třídy; výjimka
+u obydlí v `hm1a`/`hm1b`, viz níže T83). Hledají se podle
 pozic objektů ze savu (`findOwnedArray`), protože velikosti záznamů se mezi SoD a HotA liší.
 
 | Pole | Třídy | Kde | Záznam SoD | Záznam HotA | Obsah |
@@ -167,6 +168,26 @@ pozic objektů ze savu (`findOwnedArray`), protože velikosti záznamů se mezi 
 Ověření: `p4a → p4b` (obsazen Rudný důl 70,58) změní jen bajt vlastníka 0xFF → 0; `h4a → h4b` totéž v HotA.
 Počty měst podle vlastníka sedí s +0x18 záznamů hráčů ve všech 20 savech. Majáky jsou v poli dolů (mapa Viking: 57 dolů + 1 maják).
 Ostatní objekty s vlajkou (loděnice, posádky) zatím nehledáno.
+
+## Ověřeno 2026-12-20 — savy z HotA map (T83)
+
+Savy `local/reference/m6/` (HotA 1.8.1, `notes.txt`): `hm1a` → `hm1b` na mapě The Great Wasteland (72×72×2, Cove, Miriam,
+1. a 7. den), `hm2a` → `hm2b` na Paradise Lost (72×72×2, Factory, Agar, 1. a 5. den). Uspořádání savu je stejné jako
+u savů ze SoD map, liší se tři drobnosti:
+
+- **Snímky terénu:** vysočina (10) a pustina (11) mají v dlaždici snímek až 117 (ostatní terény < 80). Kontrola dlaždice
+  (`saveTileOk`) proto u terénů 10/11 bere snímek < 128 — dřív kvůli tomu dlaždice savu nebyly nalezeny vůbec.
+- **Datum:** bajt 4 B před datem není vždy `7F` — v `hm1a` je blok `00 08 1d 00 1e 00 01 0a 01 02 00` (vypadá jako pozice).
+  `findSaveDate` už `7F` nevyžaduje; první shoda za polem hrdinů je datum ve všech 25 savech (ofsety ostatních se nezměnily).
+- **Pořadí obydlí:** pole obydlí má pořád záznamy 0x4B B, ale v `hm1a`/`hm1b` jsou dvě obydlí (26,68 a 7,62) na začátku
+  a zbytek v pořadí seznamu objektů. `findOwnedArray` u polí s pevnou délkou záznamu proto přiřazuje záznam k libovolnému
+  dosud nepřiřazenému objektu se stejnou dlaždicí.
+
+Ověření (lokální test `tests/local/saves.test.ts`, „HotA saves from HotA maps“): terén ze savu sedí s `.h3m` na 100 %
+dlaždic všech čtyř savů; Miriam 4,67 → 10,65; pila 17,67 a rudný důl 14,65 mají v `hm1b` vlastníka 0 (v `hm1a` nikoho);
+sebrané zlato 6,68 a rtuť 5,70 v `hm1b` chybí; Cove 6,67 má frakci 9, Factory 19,55 frakci 10 a vlastníka hráče na tahu;
+na Great Wasteland je i neutrální Bulwark (frakce 11). Pozice objektů se shodují s mřížkou editoru `h3hota_maped.exe`
+(Cove x 2–6, y 63–67, kotva 6,67; pila 17,67; Redwood Observatory 12,62).
 
 **Příšery v HotA savu (T23):** určená náhodná příšera má kotvu x + 1 proti `.h3m` a šablonu s jedinou dlaždicí na dx = −1,
 takže stojí na stejném místě (`h3a`: gnoll na 82,30, na screenu 1 vpravo a 2 nahoru od Tyraxora na 81,32). `h3save.ts`
@@ -196,16 +217,16 @@ neprojde kontrolou, `readSaveTown` hledá první vyhovující dvojici v záznamu
 
 ## Ověřeno vs. hypotéza (uzavření M2, 2026-12-16)
 
-Vše, co `src/formats/h3save.ts` čte, je ověřené na skutečných savech (21 savů: HD Edition, HotA, 2× kampaň; lokální test
+Vše, co `src/formats/h3save.ts` čte, je ověřené na skutečných savech (25 savů: HD Edition, HotA včetně 4 savů z HotA map, 2× kampaň; lokální test
 `npm run test:local`) a syntetický save z `buildSave` (`tests/builders.ts`) ho kopíruje pro testy v gitu (`tests/h3save.test.ts`).
 
 | Co | Stav | Kde ověřeno |
 |---|---|---|
 | gzip, magie `H3SVG` / `H3SVC`, hlavička mapy (SoD 0x2C, HotA 0x5A) | ověřeno | všechny savy |
-| dlaždice, šablony, objekty, sebrané/poražené | ověřeno | 100 % terénu, p2a→p2b, p3a→p3b |
+| dlaždice, šablony, objekty, sebrané/poražené | ověřeno | 100 % terénu, p2a→p2b, p3a→p3b; HotA mapy hm1a→hm1b (T83) |
 | hrdinové (SoD 0x429 B, HotA 0x488 B) | ověřeno | screeny save-1, save-2; kampaň od opravy jména s tečkou |
 | hráči, hráč na tahu, datum, suroviny | ověřeno | screeny p5, h5, save-1, save-2 |
-| vlastníci dolů, majáků, obydlí, měst | ověřeno | p4a→p4b, h4a→h4b, počty měst |
+| vlastníci dolů, majáků, obydlí, měst | ověřeno | p4a→p4b, h4a→h4b, počty měst; hm1a→hm1b (T83) |
 | budovy měst (opevnění, kapitol, cech mágů) | ověřeno | 464 měst ve 21 savech, shoda neutrálních měst s `.h3m` |
 | bajt +0x0E hráče = 3 → člověk | **hypotéza** | v každém savu jeden člověk; hotseat neověřen |
 | Complete = HD Edition (SoD) | **předpoklad** | rozhodnuto 2026-12-15, save z Complete nemáme |
@@ -236,9 +257,8 @@ Zbylé otevřené otázky nebrání zobrazení světa (M2 uzavřen 2026-12-16), 
 - [x] Kampaň `kampan1.cgm`: pole hrdinů nenalezeno — kvůli jménu „Gen. Kendal“ s tečkou, opraveno (2026-12-16)
 - [x] HotA: hlavička a pole hrdinů — zmapované výše a `h3save.ts` je čte (2026-12-15)
 - [x] HotA: pole dlaždic a objekty (T17, T18, T23)
-- [ ] HotA: nové terény a objekty jen rozpoznat a nakreslit (grafika v šifrovaném `HotA.lod`), HotA mapy `.h3m` 0x20 → M6.
-  Částečně (2026-12-17, T83): dlaždice savu berou terén ≤ 11, záznam města frakci ≤ 11, HotA save se spojí s HotA mapou
-  (syntetické testy). Ověření na skutečných savech z HotA map (`hm1a`, `hm1b`, `hm2`) čeká na T82.
+- [x] HotA: nové terény a objekty (2026-12-20, T83): dlaždice savu berou terén ≤ 11 se snímky do 127, záznam města
+  frakci ≤ 11, obydlí mimo pořadí, datum bez `7F`; ověřeno na `hm1a`, `hm1b`, `hm2a`, `hm2b`.
 - [x] Hráči, hráč na tahu, datum (2026-12-16, T16)
 - [ ] Bajt +0x0E záznamu hráče (3 = člověk?) ověřit na hotseatu nebo savu se dvěma lidmi
 - [ ] Vlastníci dalších objektů s vlajkou (loděnice, posádky) a barvy vlajek v rendereru (odložený nápad)

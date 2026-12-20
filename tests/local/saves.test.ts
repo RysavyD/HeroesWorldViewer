@@ -63,3 +63,40 @@ describe.skipIf(!saves.length)('captured mine in T15 pairs', () => {
     expect(mines(after).length).toBe(mines(before).length + 1);
   });
 });
+
+/**
+ * T82/T83: reference saves from HotA maps (HotA 1.8.1, `local/reference/m6/notes.txt`). hm1a → hm1b on The Great
+ * Wasteland (Cove, Miriam): took the sawmill and the ore pit, picked up gold and mercury. hm2a/hm2b on Paradise Lost
+ * (Factory, Agar).
+ */
+const M6 = join(ROOT, 'm6');
+describe.skipIf(!existsSync(join(M6, 'hm1b.GM1')))('HotA saves from HotA maps (T83)', () => {
+  const load = async (n: string) => loadWorldFile(n, new Uint8Array(readFileSync(join(M6, n))));
+  const at = (w: Awaited<ReturnType<typeof load>>, cls: number, x: number, y: number) => w.objects.find((o) => o.template.objClass === cls && o.x === x && o.y === y && o.z === 0);
+  const hero = (w: Awaited<ReturnType<typeof load>>) => w.heroes.find((h) => h.owner === w.currentPlayer)!;
+
+  it('hm1a → hm1b: hero moved, mines taken, resources picked up, terrain unchanged', async () => {
+    const [a, b] = [await load('hm1a.GM1'), await load('hm1b.GM1')];
+    expect(hero(a)).toMatchObject({ name: 'Miriam', x: 4, y: 67, z: 0 });
+    expect(hero(b)).toMatchObject({ name: 'Miriam', x: 10, y: 65, z: 0 });
+    expect(at(a, OBJ.TOWN, 6, 67)).toMatchObject({ owner: 0, town: { faction: 9 } });
+    for (const [x, y] of [[17, 67], [14, 65]]) {
+      expect(at(a, OBJ.MINE, x, y)?.owner).toBe(0xff);
+      expect(at(b, OBJ.MINE, x, y)?.owner).toBe(0);
+    }
+    for (const [x, y] of [[6, 68], [5, 70]]) {
+      expect(at(a, OBJ.RESOURCE, x, y)).toBeDefined();
+      expect(at(b, OBJ.RESOURCE, x, y)).toBeUndefined();
+    }
+    expect(b.tiles).toEqual(a.tiles.map((l) => l.map((t) => expect.objectContaining({ terrain: t.terrain }))));
+    expect(a.tiles[0].some((t) => t.terrain === 10) && a.tiles[0].some((t) => t.terrain === 11)).toBe(true);
+  });
+
+  it('hm2a → hm2b: Factory town of the player on turn', async () => {
+    const [a, b] = [await load('hm2a.GM1'), await load('hm2b.GM1')];
+    expect(hero(a)).toMatchObject({ name: 'Agar', x: 17, y: 56, z: 0 });
+    expect(hero(b)).toMatchObject({ name: 'Agar', x: 3, y: 58, z: 0 });
+    expect(b.date).toEqual({ month: 1, week: 1, day: 5 });
+    expect(at(b, OBJ.TOWN, 19, 55)).toMatchObject({ owner: b.currentPlayer, town: { faction: 10 } });
+  });
+});

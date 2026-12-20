@@ -190,21 +190,23 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-17 — **T83 (část):** frakce měst 9–11 ze savu, HotA save + HotA mapa se spojí (syntetické testy); ověření na `hm*` čeká na T82.
 - 2026-12-17 — **T90 (příprava):** tabulka ověření M6, referenční snímky vysočina / pustina / Přístav v `local/out/m6/`, export 8 192 px ověřen; zbytek čeká na uživatele.
 - 2026-12-18 — **Kolo úprav M6:** praskliny bez zubatého okraje (řez po izočáře), louže s rovnou hladinou; vlastní modely koloseum mágů, napajedlo a vetešník (HotA 144/2, 144/3, 144/7); čeká na schválení v galerii.
+- 2026-12-20 — **T82:** referenční sada HotA 1.8.1 v `local/reference/m6/` (savy `hm1a`, `hm1b`, `hm2a`, `hm2b`, screeny, editor,
+  `notes.txt`); Bulwark ve hře je, oficiální čeština HotA není → pracovní názvy zůstávají; pozice z editoru sedí s `h3m.ts`.
+- 2026-12-20 — **T83:** savy z HotA map se čtou celé — snímky terénu vysočiny a pustiny do 117, datum bez bajtu `7F`, obydlí mimo
+  pořadí; terén 100 %, hrdinové, obsazené doly, sebrané suroviny a frakce Cove / Factory ověřeny (lokální test nad `hm*`).
 
 ## Další kroky
 
 Úplný plán po milnících: [ROADMAP.md](ROADMAP.md). **M0–M5 jsou uzavřené** (M5: T67–T78, 2026-12-17,
-tabulka ověření v [M5_TASKS.md](M5_TASKS.md)). **M6 — HotA** je v kódu hotové, čeká na T82 a schválení ([ROADMAP.md](ROADMAP.md#m6--hota)), rozpad T79–T90 v [M6_TASKS.md](M6_TASKS.md) (2026-12-17).
+tabulka ověření v [M5_TASKS.md](M5_TASKS.md)). **M6 — HotA** je v kódu hotové včetně T82 a T83, čeká na schválení ([ROADMAP.md](ROADMAP.md#m6--hota)), rozpad T79–T90 v [M6_TASKS.md](M6_TASKS.md) (2026-12-17).
 
 Pořadí pro příští session:
 
-1. **M6 — zbývá jen práce uživatele** (kód T79–T81, T83 část, T84–T89 hotový; tabulka ověření T90 v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)):
-   - na PC s hrou (`C:\Prace`) **T82**: savy `hm1a`, `hm1b`, `hm2`, screeny objektů a měst, verze HotA, souřadnice 3–5 objektů
-     z editoru, české názvy terénů a frakcí → `local/reference/m6/`;
-   - pak dokončit **T83** na skutečných savech (pozice hrdinů, sebraný objekt, vlastník dolu, terén) a lokální test nad `hm*`;
+1. **M6 — zbývá jen práce uživatele** (kód T79–T89 hotový, T82 a T83 hotové 2026-12-20; tabulka ověření T90 v [M6_TASKS.md](M6_TASKS.md#t90--uzavření-m6)):
+   - zkopírovat `local/reference/m6/` z `C:\Prace` na `C:\Dusan` (gitem ignorováno);
    - **schválit v galerii** (👀 v `ASSETS.md`): Terény (vysočina, pustina), bytosti HotA (výběr `creature`), Města (12 frakcí),
      nové generátory T85/T86 a z kola úprav 2026-12-18 (`landmark.colosseum`, `landmark.junkman`, `visitable.watering-place`,
-     praskliny); další sdílené modely HotA (minerální pramen, poustevník, lovec…) až podle screenů z T82;
+     praskliny); další sdílené modely HotA (minerální pramen, poustevník, lovec…) až podle screenů objektů z editoru (zatím nejsou);
    - FPS na střední kvalitě s viditelným oknem na referenčních pohledech M6 (odkazy v tabulce T90).
 2. Na notebooku z T43: `?bench&quality=low|medium|high` na třech referenčních pohledech a export 8 192 px z UI.
 3. Příšery z GLB podle potřeby (procedurální `creature.monster` je schválená záloha) (`creature.<id>`, postup v `ASSETS.md`).
