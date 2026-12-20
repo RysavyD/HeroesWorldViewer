@@ -3,10 +3,14 @@
  * the user exports GLB and lists it in `manifest.json` next to the files. Where no GLB exists, the procedural
  * generator (`creatures.ts`) stays in place.
  *
- * Manifest keys: `hero.might`, `hero.magic`, `creature.<id>` (VCMI creature id). The model is normalised on load:
+ * Manifest keys: `hero.might`, `hero.magic`, `creature.<id>` (VCMI creature id), any object `object.<class>[:<sub>]`,
+ * and for HoMM2 (T100) `h2.hero.<race>`, `h2.creature.<id>`, `h2.town.<race>`, `h2.object.<class>[:<sub>]`, tried before
+ * the HoMM3 keys (`glbCandidates`, `heroGlbCandidates`), so a HoMM2 model replaces the shared look only where it exists.
+ * The model is normalised on load:
  * standing on y = 0, centred on its footprint, turned by `yaw` so it faces +Z, scaled to `height` (and down to fit the
  * footprint). Materials whose name contains `owner` (or the entry's `ownerMaterial`) get the player's colour.
  */
+import type { Hero, MapObject } from '../../model/world.ts';
 import { Box3, CanvasTexture, Color, Matrix4, Mesh, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three';
 
 export interface GlbEntry {
@@ -54,6 +58,37 @@ export function heroKey(heroClass: number | undefined): string {
 
 export function creatureKey(creature: number): string {
   return `creature.${creature}`;
+}
+
+/** Town class (HoMM3 id; HoMM2 towns use it too). */
+const TOWN_CLASS = 98;
+
+/**
+ * Manifest keys for a map object, most specific first (T100): HoMM2 keys in a HoMM2 world, then the object's class and
+ * subclass, then the HoMM3 creature key of a monster (class 54).
+ */
+export function glbCandidates(o: MapObject, h2: boolean): string[] {
+  const t = o.template;
+  const out: string[] = [];
+  if (h2) {
+    const mons = /^h2:MONS32:(\d+)$/.exec(t.defName);
+    if (mons) out.push(`h2.creature.${Number(mons[1]) + 1}`);
+    if (t.objClass === TOWN_CLASS && o.town?.h2Race !== undefined) out.push(`h2.town.${o.town.h2Race}`);
+    out.push(`h2.object.${t.objClass}:${t.objSubclass}`, `h2.object.${t.objClass}`);
+  }
+  if (t.objClass === 54) out.push(creatureKey(t.objSubclass));
+  else out.push(`object.${t.objClass}:${t.objSubclass}`, `object.${t.objClass}`);
+  return out;
+}
+
+/** Manifest keys for a hero on the map, most specific first: the HoMM2 race, then might / magic. */
+export function heroGlbCandidates(h: Hero, heroClass: number | undefined): string[] {
+  return h.h2Race !== undefined ? [`h2.hero.${h.h2Race}`, heroKey(heroClass)] : [heroKey(heroClass)];
+}
+
+/** True for keys of a creature or hero model (scaled to 1 tile; objects fit their footprint). */
+export function isFigureKey(key: string): boolean {
+  return /^(h2\.)?(hero|creature)\./.test(key);
 }
 
 /**
@@ -251,9 +286,15 @@ export class GlbLibrary {
     return key in (await this.manifest());
   }
 
-  /** The normalised model for a key, or undefined (not listed / failed to load). */
-  get(key: string, footprint = { w: 1, h: 1 }): Promise<GlbModel | undefined> {
-    const id = `${key}|${footprint.w}x${footprint.h}`;
+  /** The first of `keys` the manifest lists (keys ordered most specific first), or undefined. */
+  async first(keys: readonly string[]): Promise<string | undefined> {
+    const man = await this.manifest();
+    return keys.find((k) => !!man[k]?.file);
+  }
+
+  /** The normalised model for a key, or undefined (not listed / failed to load). `height`: default when the entry has none. */
+  get(key: string, footprint = { w: 1, h: 1 }, height?: number): Promise<GlbModel | undefined> {
+    const id = `${key}|${footprint.w}x${footprint.h}|${height ?? ''}`;
     let p = this.models.get(id);
     if (!p) {
       p = this.manifest().then(async (man) => {
@@ -261,7 +302,7 @@ export class GlbLibrary {
         if (!entry?.file) return undefined;
         try {
           const scene = await this.loadScene(`${this.base}${entry.file}`);
-          return normalizeScene(scene, key, entry, footprint, key.startsWith('hero.') ? 1.5 : 1.2);
+          return normalizeScene(scene, key, entry, footprint, height ?? (/^(h2\.)?hero\./.test(key) ? 1.5 : 1.2));
         } catch (e) {
           console.warn(`GLB ${key} (${entry.file}) se nepodařilo načíst, zůstává procedurální model:`, e);
           return undefined;

@@ -74,7 +74,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T97 ✅ | Průzkum formátu savů fheroes2 (verze `10032`, komprese `.savc`, big-endian) → `FH2SAVE_FORMAT.md` | 🗺️ | T96 | M |
 | T98 🟡 | Čtení savů fheroes2 (`fh2save.ts`): mapa, objekty, hrdinové, hráči, datum, vlastníci, spojení s mapou | 🧪 + 🗺️ | T93, T97 | L |
 | T99 | Modely HoMM2, 1. vlna podle četnosti (objekty bez ekvivalentu v H3) → pokrytí ≥ 95 % | 🗺️ + 👤 | T94 | L — ✅ 2026-12-20: 1. vlna altán (305), hřbitov (304), chýše šamana (306), menhiry (307) schváleny pro začátek (uživatel 2026-12-20: „není to profesionálně detailní, ale je vidět, o co jde“); četnost na 97 mapách: 305 734×, 304 384×, 306 301×, 307 283×, 308 461×, 303 254×, 302 171×, 300 82×, 301 74×; 2. vlna (schválena 2026-12-20): sfinga (300), Xanadu jako zámeček (301), věštírna (302), ďáblova jeskyně (303, poušť hnědě), Price of Loyalty rozlišené podle spritu (`expansionKind`): věž alchymisty, aréna, stáje, mořská panna, sirény, chýše a oko mágů. Pokrytí `inspect coverage --h2`: 100 % vlastními nebo převzatými modely. Uživatel: „symbolika je dobrá“; finální modely si nechá udělat v 3D programu (GLB přes manifest, viz T41) |
-| T100 | Modely HoMM2, 2. vlna + města 6 frakcí zvenku + bytosti a hrdinové → pokrytí ≥ 99 % | 🗺️ + 👤 | T99 | L |
+| T100 | Modely HoMM2, 2. vlna + města 6 frakcí zvenku + bytosti a hrdinové → pokrytí ≥ 99 % | 🗺️ + 👤 | T99 | L — ✅ 2026-12-20 (rozhodnutí uživatele, varianta A): města, bytosti a hrdinové zůstávají převzaté z HoMM3 (rasa → frakce, 66 bytostí → dvojníci, hrdina podle rasy); vlastní modely z 3D programu se napojí manifestem GLB klíči `h2.hero.<rasa>`, `h2.creature.<id>`, `h2.town.<rasa>`, `h2.object.<třída>[:<podtyp>]` (`ASSETS.md`, „Bytosti z GLB“) |
 | T101 ✅ | Vzhled terénu HoMM2 (pláž, paleta), 2D vzhled ze spritů `ICN` / `TIL`, minimapa | 🧪 + 🗺️ + 👤 | T92, T94 | M |
 | T102 ✅ | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
 | T103 | Uzavření M7: kritéria M1, M2, M4 na mapě i savu HoMM2, ROADMAP / PROGRESS | 🗺️ + 👤 | vše | S |
@@ -232,6 +232,6 @@ sprite HoMM2, když se do pole DEF napíše jméno `.ICN` (načtené `HEROES2.AG
 | M4: ≥ 30 FPS na střední kvalitě | `&bench` na Alteris [81, 53], viditelné okno, GTX 1660 Ti (uživatel 2026-12-20) | ✅ FPS ⌀ 141,7 · 1% low 68,2 · snímek p95 7,8 ms, 1 263 objektů |
 | Sdílený odkaz | `inspect snapshot --h2`, otevření odkazu | ✅ max 5 982 znaků, save h2b 1 406 znaků, otevře stejný záběr |
 
-Zbývá mimo kritéria: vlastní 3D modely HoMM2 (T99, T100 — teď náhradní modely H3), barvy 3D terénu, `.fh2m` (T104).
+Zbývá mimo kritéria: barvy 3D terénu, `.fh2m` (T104). Modely HoMM2: T99 a T100 hotové 2026-12-20 (symbolické, finální z 3D programu přes klíče `h2.*` manifestu GLB).
 
 **Rozhodnutí uživatele 2026-12-20:** M7 se odškrtne až po dokončení všech tasků (včetně T99, T100), ne jen po této tabulce.

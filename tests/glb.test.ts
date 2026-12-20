@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { creatureKey, GlbLibrary, heroKey, modelsBase, normalizeScene, recolourHue, type GlbModel } from '../src/render/models/glb.ts';
+import { creatureKey, GlbLibrary, glbCandidates, heroGlbCandidates, heroKey, isFigureKey, modelsBase, normalizeScene, recolourHue, type GlbModel } from '../src/render/models/glb.ts';
 
 function bounds(m: GlbModel): Box3 {
   const b = new Box3();
@@ -116,6 +116,39 @@ describe('GlbLibrary', () => {
     expect(m.parts).toHaveLength(1);
     expect(m.parts[0].owner).toBe(true);
     expect(bounds(m).max.y).toBeCloseTo(1);
+  });
+});
+
+describe('manifest keys for HoMM2 (T100)', () => {
+  const obj = (defName: string, objClass: number, objSubclass: number, town?: object) =>
+    ({ x: 5, y: 5, z: 0, template: { defName, objClass, objSubclass, printPriority: 0 }, ...(town ? { town } : {}) }) as unknown as Parameters<typeof glbCandidates>[0];
+
+  it('a HoMM2 monster tries its own id first, then the HoMM3 look-alike', () => {
+    expect(glbCandidates(obj('h2:MONS32:12', 54, 88), true)).toEqual(['h2.creature.13', 'h2.object.54:88', 'h2.object.54', 'creature.88']);
+  });
+
+  it('a HoMM2 town by race, objects by class and subtype; HoMM3 worlds only get the shared keys', () => {
+    expect(glbCandidates(obj('h2town', 98, 6, { h2Race: 1 }), true)).toEqual(['h2.town.1', 'h2.object.98:6', 'h2.object.98', 'object.98:6', 'object.98']);
+    expect(glbCandidates(obj('h2:X_LOC2:4', 308, 3), true)[0]).toBe('h2.object.308:3');
+    expect(glbCandidates(obj('AVXmn1b0', 57, 0), false)).toEqual(['object.57:0', 'object.57']);
+    expect(glbCandidates(obj('AVWmon1', 54, 26), false)).toEqual(['creature.26']);
+  });
+
+  it('a HoMM2 hero by race, then might / magic', () => {
+    expect(heroGlbCandidates({ h2Race: 3 } as never, 11)).toEqual(['h2.hero.3', 'hero.magic']);
+    expect(heroGlbCandidates({} as never, 0)).toEqual(['hero.might']);
+    expect(isFigureKey('h2.hero.3') && isFigureKey('creature.5') && !isFigureKey('h2.town.1')).toBe(true);
+  });
+
+  it('the library picks the first listed key and sizes objects to their footprint', async () => {
+    const json = async () => ({ 'creature.88': { file: 'wolf.glb' }, 'h2.object.304': { file: 'graveyard.glb' } });
+    const lib = new GlbLibrary('/m/', async () => boxScene([4, 1, 2]), json);
+    expect(await lib.first(['h2.creature.13', 'h2.object.54:88', 'creature.88'])).toBe('creature.88');
+    expect(await lib.first(['h2.town.0'])).toBeUndefined();
+    const m = await lib.get('h2.object.304', { w: 3, h: 2 }, 1.1);
+    const b = bounds(m!);
+    expect(b.max.x - b.min.x).toBeLessThanOrEqual(3 + 1e-6);
+    expect(b.max.y).toBeLessThanOrEqual(1.1 + 1e-6);
   });
 });
 

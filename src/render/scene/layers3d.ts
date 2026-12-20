@@ -15,7 +15,7 @@ import { catalogEntry, generatorCategory, isAvailable, pieceParams, type Catalog
 import { MaterialLibrary } from '../models/materials.ts';
 import { facing, placeObject, type Piece } from '../models/placement.ts';
 import { loadGenerators } from '../models/registry.ts';
-import { creatureKey, GlbLibrary, heroKey, modelsBase, ownerTint, type GlbModel } from '../models/glb.ts';
+import { glbCandidates, GlbLibrary, heroGlbCandidates, isFigureKey, modelsBase, ownerTint, type GlbModel } from '../models/glb.ts';
 import type { DetailLevel, ModelCategory, ModelGenerator } from '../models/types.ts';
 import { buildBatchedMeshes, type InstanceBatch } from './batching.ts';
 import type { Sprite } from '../assets.ts';
@@ -268,11 +268,6 @@ const classOf = (h: Hero): number | undefined => h.heroClass ?? heroClassOfType(
 
 /** GLB creature models (T41), shared by all scenes; without a manifest everything stays procedural. */
 const glbs = new GlbLibrary(modelsBase());
-/** GLB key of a monster object: only a known creature (class 54, subclass = creature id). */
-function monsterKey(o: MapObject, entry: CatalogEntry): string | undefined {
-  return entry.generator === 'creature.monster' && o.template.objClass === 54 ? creatureKey(o.template.objSubclass) : undefined;
-}
-
 /** Every upright object: model where the catalogue has an existing generator, otherwise a placeholder. */
 export const objectLayer: Layer = async (ctx: LayerContext) => {
   const d = new Disposer();
@@ -288,17 +283,24 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   const categories = placed.map((p) => generatorCategory(p.entry.generator)).filter((c): c is ModelCategory => !!c);
   if (heroes.length) categories.push('creature');
   const gens = await loadGenerators(categories);
-  // GLB models where the manifest has them (loaded once, then cached)
-  const glbKeys = new Set<string>(heroes.map((h) => heroKey(classOf(h))));
-  for (const { o, entry } of placed) {
-    const k = monsterKey(o, entry);
-    if (k) glbKeys.add(k);
-  }
-  const glbModels = new Map<string, GlbModel>();
-  await Promise.all([...glbKeys].map(async (k) => {
-    const m = await glbs.get(k);
-    if (m?.parts.length) glbModels.set(k, m);
-  }));
+  // GLB models where the manifest has them (loaded once, then cached); HoMM2 keys first in a HoMM2 world (T100)
+  const h2 = ctx.world.game === 'h2';
+  const objectGlb = new Map<MapObject, GlbModel>();
+  const heroGlb = new Map<Hero, GlbModel>();
+  await Promise.all([
+    ...placed.map(async ({ o, entry, pieces }) => {
+      const key = await glbs.first(glbCandidates(o, h2));
+      if (!key || !pieces.length) return;
+      const p = pieces[0];
+      const m = isFigureKey(key) ? await glbs.get(key) : await glbs.get(key, { w: p.w, h: p.d }, entry.height);
+      if (m?.parts.length) objectGlb.set(o, m);
+    }),
+    ...heroes.map(async (h) => {
+      const key = await glbs.first(heroGlbCandidates(h, classOf(h)));
+      const m = key ? await glbs.get(key) : undefined;
+      if (m?.parts.length) heroGlb.set(h, m);
+    }),
+  ]);
   const addGlb = (g: GlbModel, m: THREE.Matrix4, owner: number | undefined) => {
     const colour = owner !== undefined && owner !== 255 ? (PLAYER_COLORS[owner] ?? NEUTRAL_FLAG) : undefined;
     g.parts.forEach((part, i) => {
@@ -355,7 +357,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
       continue;
     }
     const gen: ModelGenerator<FootprintParams> | undefined = isAvailable(entry.generator) ? gens.get(entry.generator) : undefined;
-    const glb = glbModels.get(monsterKey(o, entry) ?? '');
+    const glb = objectGlb.get(o);
     for (const p of pieces) {
       if (glb) {
         addGlb(glb, pieceMatrix(p, false), o.owner);
@@ -390,7 +392,7 @@ export const objectLayer: Layer = async (ctx: LayerContext) => {
   for (const h of heroes) {
     const x = h.x + 0.5, z = h.y + 0.5;
     const rot = facing(ctx.cx - x, ctx.cz - z) + Math.PI / 2;
-    const glb = glbModels.get(heroKey(classOf(h)));
+    const glb = heroGlb.get(h);
     if (glb) {
       const gm = new THREE.Matrix4().compose(new THREE.Vector3(x, ctx.heightAt(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1));
       addGlb(glb, gm, h.owner);

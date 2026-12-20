@@ -171,6 +171,14 @@ Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kresl�
 - Klíče: `hero.might` (sudé třídy: rytíř, hraničář…), `hero.magic` (liché: klerik, druid…), `creature.<id>` — id bytosti
   podle VCMI (seznam se jmény je v galerii v rozbalovacím seznamu `creature`, `src/gallery/choices.ts`).
   Náhodné příšery (71–75, 162–164) zatím zůstávají procedurální.
+- Libovolný objekt: `object.<třída>:<podtyp>` nebo `object.<třída>` (např. `object.57` monolit); model se vejde do
+  půdorysu objektu a výchozí výška je výška z katalogu.
+- **HoMM2 (T100)** — v mapě nebo savu HoMM2 se nejdřív zkouší klíče HoMM2, pak teprve sdílené z HoMM3 (`glbCandidates`
+  v `glb.ts`): `h2.hero.<rasa>` (0 rytíř, 1 barbar, 2 čarodějka, 3 černokněžník, 4 kouzelník, 5 nekromant),
+  `h2.creature.<id>` (id bytosti HoMM2 1–66 podle fheroes2, pořadí jmen v `H2_MONSTER_NAMES` v `mp2objects.ts`),
+  `h2.town.<rasa>`, `h2.object.<třída>[:<podtyp>]` (třídy jen HoMM2 300–308, Price of Loyalty `308:1`–`308:7`, viz tabulka
+  generátorů). Bez záznamu zůstane převzatý model HoMM3 (`creature.<id dvojníka>`, `hero.might/magic`) nebo procedurální.
+  Ověřeno 2026-12-20 testovacím manifestem v `local/models-t100/` (`h2.creature.60`, `h2.object.305`).
 - `height` cílová výška v dlaždicích (výchozí hrdina 1,5, bytost 1,2); model se zmenší, aby se vešel na 1 dlaždici.
 - `yaw` otočení (radiány), aby model koukal na **+Z (jih)**; ve scéně se pak natáčí k divákovi (hrdina bokem).
 - Materiál, jehož jméno obsahuje `owner` (nebo `ownerMaterial`), dostane **barvu vlastníka** — pojmenuj tak plášť,
