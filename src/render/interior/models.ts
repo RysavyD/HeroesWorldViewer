@@ -31,6 +31,7 @@ const CHUNKS: Partial<Record<number, () => Promise<{ models: FactionModels }>>> 
   0: () => import('./factions/castle.ts'),
   1: () => import('./factions/rampart.ts'),
   2: () => import('./factions/tower.ts'),
+  3: () => import('./factions/inferno.ts'),
 };
 
 const loaded = new Map<number, Promise<FactionModels>>();

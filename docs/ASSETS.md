@@ -180,6 +180,25 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.2.34` | Věž | altar of wishes | `tower.ts` | 👀 2026-12-20 | mramorový oltář se zlatou lampou a modrým plamenem (41 + kupole na sloupech) |
 | `interior.2.35` | Věž | golden pavilion | `tower.ts` | 👀 2026-12-20 | otevřený pavilon se zlatou střechou nad bazénem (42 druhé patro) |
 | `interior.2.36` | Věž | cloud temple | `tower.ts` | 👀 2026-12-20 | kupolový chrám na mracích na štíhlém sloupu (43 vyšší) |
+| `interior.3.0` | Peklo | mage guild 1 | `inferno.ts` | 👀 2026-12-20 | černá šestiboká věž, patro s ohnivým oknem na stupeň (0–4), hořící koule |
+| `interior.3.5` | Peklo | tavern | `inferno.ts` | 👀 2026-12-20 | rudá síň, komín s ohněm, žároviště |
+| `interior.3.10` | Peklo | village hall | `inferno.ts` | 👀 2026-12-20 | rudá tvrz s rohatou věží, s každým stupněm další věže, kapitol žárovišti (10–13) |
+| `interior.3.14` | Peklo | marketplace | `inferno.ts` | 👀 2026-12-20 | stánky, žárovišť |
+| `interior.3.15` | Peklo | resource silo | `inferno.ts` | 👀 2026-12-20 | černá věž, baňky rtuti, hromada síry |
+| `interior.3.16` | Peklo | blacksmith | `inferno.ts` | 👀 2026-12-20 | rudá kovárna s pecí a lávovým žlabem |
+| `interior.3.18` | Peklo | birthing pools | `inferno.ts` | 👀 2026-12-20 | lávové jezírko s vejci (19 + druhé jezírko, žárovišť) |
+| `interior.3.21` | Peklo | brimstone stormclouds | `inferno.ts` | 👀 2026-12-20 | černá skála pod mrakem, ze kterého prší oheň |
+| `interior.3.22` | Peklo | castle gate | `inferno.ts` | 👀 2026-12-20 | brána s rudým portálem mezi rohatými věžemi |
+| `interior.3.23` | Peklo | order of fire | `inferno.ts` | 👀 2026-12-20 | stupňovitá pyramida s ohnivou mísou |
+| `interior.3.24` | Peklo | cages | `inferno.ts` | 👀 2026-12-20 | železné klece (25 tři klece) |
+| `interior.3.26` | Peklo | grail | `inferno.ts` | 👀 2026-12-20 | Božstvo ohně: rohatý idol s hořícíma rukama nad lávou |
+| `interior.3.30` | Peklo | imp crucible | `inferno.ts` | 👀 2026-12-20 | železný kotel nad ohněm (37 + druhý kotel a komín) |
+| `interior.3.31` | Peklo | hall of sins | `inferno.ts` | 👀 2026-12-20 | rudá síň s ohnivými okny (38 + rohatá věž) |
+| `interior.3.32` | Peklo | kennels | `inferno.ts` | 👀 2026-12-20 | nízké psince, kosti (39 + druhá psinec, žárovišť) |
+| `interior.3.33` | Peklo | demon gate | `inferno.ts` | 👀 2026-12-20 | brána z rohatých pilířů s rudým portálem (40 + koruna hrotů) |
+| `interior.3.34` | Peklo | hell hole | `inferno.ts` | 👀 2026-12-20 | hořící kráter v černé skále (41 + hroty kolem) |
+| `interior.3.35` | Peklo | fire lake | `inferno.ts` | 👀 2026-12-20 | lávové jezero s ostrůvkem a ohnivým sloupem (42 + další sloupy) |
+| `interior.3.36` | Peklo | forsaken palace | `inferno.ts` | 👀 2026-12-20 | černý palác z rohatých věží (43 vyšší s ohnivou korunou) |
 
 ## Materiály
 
