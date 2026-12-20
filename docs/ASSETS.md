@@ -316,6 +316,24 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.9.34` | Přístav | tower of the seas | `cove.ts` | 👀 2026-12-20 | štíhlá věž s modrou lucernou (41 + druhá věž) |
 | `interior.9.35` | Přístav | nix fort | `cove.ts` | 👀 2026-12-20 | pevnůstka ve vodě s kupolemi jako mušle (42 + druhá kupole) |
 | `interior.9.36` | Přístav | maelstrom | `cove.ts` | 👀 2026-12-20 | vír v kruhu skal (43 + skalní oblouk) |
+| `interior.10.0` | Továrna | mage guild 1 | `factory.ts` | 👀 2026-12-20 | cihlová věž s kovovými obručemi, patro na stupeň (0–4), teslova cívka |
+| `interior.10.5` | Továrna | tavern | `factory.ts` | 👀 2026-12-20 | dřevěný saloon s plechovou střechou a verandou |
+| `interior.10.10` | Továrna | village hall | `factory.ts` | 👀 2026-12-20 | cihlová radnice s hodinami, komín na stupeň, křídlo, kapitol zlaté ozubené kolo (10–13) |
+| `interior.10.14` | Továrna | marketplace | `factory.ts` | 👀 2026-12-20 | stánky, ozubené kolo |
+| `interior.10.15` | Továrna | resource silo | `factory.ts` | 👀 2026-12-20 | rezavá nádrž na nohách |
+| `interior.10.16` | Továrna | blacksmith | `factory.ts` | 👀 2026-12-20 | cihlová kovárna s komínem a bucharem |
+| `interior.10.17` | Továrna | artifact merchants | `factory.ts` | 👀 2026-12-20 | obchod se skleněnou kupolí v železné kostře |
+| `interior.10.18` | Továrna | pen | `factory.ts` | 👀 2026-12-20 | ohrada se žlabem (19 + stodola) |
+| `interior.10.21` | Továrna | bank | `factory.ts` | 👀 2026-12-20 | cihlová banka se sloupy, štítem a trezorovými dveřmi |
+| `interior.10.22` | Továrna | mana generator | `factory.ts` | 👀 2026-12-20 | dynamo s cívkami a modrým jádrem |
+| `interior.10.26` | Továrna | grail | `factory.ts` | 👀 2026-12-20 | Hromosvod: železná příhradová věž s modrou jiskrou |
+| `interior.10.30` | Továrna | halfling adobe | `factory.ts` | 👀 2026-12-20 | hliněná chýše (37 + druhá a žebřík) |
+| `interior.10.31` | Továrna | foundry | `factory.ts` | 👀 2026-12-20 | cihlová slévárna s komínem a kolem (38 + jeřáb) |
+| `interior.10.32` | Továrna | ranch | `factory.ts` | 👀 2026-12-20 | ranč s ohradou (39 + vodárenská věž) |
+| `interior.10.33` | Továrna | manufactory | `factory.ts` | 👀 2026-12-20 | tovární hala s pilovitou střechou a komíny (40 + potrubní most) |
+| `interior.10.34` | Továrna | catacombs | `factory.ts` | 👀 2026-12-20 | pískovcový vchod dolů mezi pilíři (41 + oblouk) |
+| `interior.10.35` | Továrna | watchtower | `factory.ts` | 👀 2026-12-20 | dřevěná strážní věž se střechou (42 na cihlové základně s cimbuřím) |
+| `interior.10.36` | Továrna | serpentarium | `factory.ts` | 👀 2026-12-20 | stupňovitý chrám se zlatým hadem (43 + pernatá křídla) |
 
 ## Materiály
 
