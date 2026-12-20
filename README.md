@@ -1,6 +1,6 @@
 # Heroes World Viewer
 
-Postav se na místo svého hrdiny z **Heroes of Might and Magic III** a rozhlédni se kolem: aplikace z uloženého savu
+Postav se na místo svého hrdiny z **Heroes of Might and Magic III** (nebo **II**) a rozhlédni se kolem: aplikace z uloženého savu
 nebo mapy postaví **360° 3D pohled z první osoby**. Pohled jde uložit jako 360° fotku (Facebook, Google Photos)
 nebo poslat odkazem, který se otevře i na mobilu, kde se rozhlížíš natáčením telefonu.
 
@@ -33,6 +33,13 @@ Bez vlastních souborů to jde vyzkoušet tlačítkem **Načíst demo svět**.
 prohlížeč si ji zapamatuje, takže příště ji nevybíráš znovu (v Chrome / Edge jen potvrdíš povolení). Tlačítko
 „Zapomenout herní soubory“ ji z prohlížeče smaže.
 
+### Heroes of Might and Magic II
+
+Stejně se otevře i druhý díl: mapy `.mp2` / `.mx2` (Succession Wars i Price of Loyalty), savy původní hry `.GM1` / `.GX1`
+(složka `GAMES` v instalaci) a savy **fheroes2** `.sav` (fheroes2 1.1.14; Windows: `%APPDATA%\fheroes2\files\save`).
+Save HoMM2 nese jen terén, hrdiny a vlastníky — objekty doplní původní mapa ze složky `MAPS`, přidaná pod savem;
+sebrané suroviny a poražené příšery pak zmizí. Objekty HoMM2 mají zatím 3D modely z HoMM3 s nejbližším vzhledem.
+
 ### Sdílení a mobil
 
 - **Odkaz** obsahuje jen výřez mapy kolem stanoviště (do dohledu) a směr pohledu — bez herních souborů a jmen hrdinů.
@@ -61,5 +68,5 @@ npm run build
 
 Stav projektu a plán: [docs/PROGRESS.md](docs/PROGRESS.md), [docs/ROADMAP.md](docs/ROADMAP.md) (i na `/roadmap`), pravidla
 pro práci v repu v [CLAUDE.md](CLAUDE.md). Formáty: [docs/SAVEGAME_FORMAT.md](docs/SAVEGAME_FORMAT.md),
-[docs/H3M_NOTES.md](docs/H3M_NOTES.md), [docs/SNAPSHOT_FORMAT.md](docs/SNAPSHOT_FORMAT.md) (sdílený odkaz); 3D vzhled
+[docs/H3M_NOTES.md](docs/H3M_NOTES.md), HoMM2 [docs/H2_NOTES.md](docs/H2_NOTES.md), [docs/SNAPSHOT_FORMAT.md](docs/SNAPSHOT_FORMAT.md) (sdílený odkaz); 3D vzhled
 [docs/RENDER_3D.md](docs/RENDER_3D.md). Deploy na Netlify z `main`.

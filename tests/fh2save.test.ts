@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadWorldFile, mergeSaveWithMap } from '../src/formats/loader.ts';
 import { fh2ColorIndex, looksLikeFh2Save, readFh2Header } from '../src/formats/fh2save.ts';
+import { heroLabel } from '../src/model/heroes.ts';
 import { Terrain } from '../src/model/world.ts';
 import { buildFh2Save, buildMp2 } from './builders.ts';
 
@@ -31,6 +32,12 @@ describe('fheroes2 save (T98)', () => {
     expect([1, 2, 4, 8, 0x10, 0x20, 3, 0].map(fh2ColorIndex)).toEqual([0, 1, 2, 3, 4, 5, undefined, undefined]);
   });
 
+  it('a broken save of an unverified version gets its own advice (T95)', async () => {
+    const bad = buildFh2Save({ size: 36, heroCount: 300, version: 10040 });
+    await expect(loadWorldFile('new.sav', bad)).rejects.toMatchObject({ kind: 'fh2-version', detail: 'formát 10040' });
+    await expect(loadWorldFile('old.sav', buildFh2Save({ size: 36, heroCount: 300 }))).rejects.toMatchObject({ kind: 'corrupt' });
+  });
+
   it('reads the header with map file, size and date', () => {
     expect(readFh2Header(SAVE)).toMatchObject({ version: 10032, mapFile: 'SKIRMISH.MX2', name: 'Skirmish', size: 36, kingdoms: 9, humans: 1, date: { month: 1, week: 2, day: 4 } });
   });
@@ -40,7 +47,9 @@ describe('fheroes2 save (T98)', () => {
     expect(w).toMatchObject({ source: 'fh2save', game: 'h2', size: 36, levels: 1, date: { day: 4 }, currentPlayer: 1 });
     expect(w.tiles[0][0].terrain).toBe(Terrain.Water);
     expect(w.tiles[0][5].terrain).toBe(Terrain.Grass);
-    expect(w.heroes.map((h) => [h.name, h.x, h.y, h.owner, h.heroClass])).toEqual([['Sir Gallant', 20, 12, 1, 0], ['Luna', 6, 21, 2, 3]]);
+    expect(w.heroes.map((h) => [h.name, h.x, h.y, h.owner, h.heroClass, h.h2Race])).toEqual([['Sir Gallant', 20, 12, 1, 0, 0], ['Luna', 6, 21, 2, 3, 2]]);
+    expect(heroLabel(w.heroes[1])).toBe('Luna — Čarodějka [6, 21]');
+    expect(w.game).toBe('h2');
   });
 
   it('takes objects from the original .mp2 map, keeping its own terrain and heroes', async () => {

@@ -296,7 +296,7 @@ export function parseMp2(data: Uint8Array): World {
   for (const t of m.towns) {
     // the table holds the entrance; HoMM3 town templates are anchored 2 tiles right of it
     const faction = t.race < 6 ? H2_RACE_TO_FACTION[t.race] : undefined;
-    const town: TownInfo = { faction, fort: (t.castleBuilt ?? t.castle) ? 1 : 0, capitol: false, mageGuild: t.mageGuild ?? 0 };
+    const town: TownInfo = { faction, fort: (t.castleBuilt ?? t.castle) ? 1 : 0, capitol: false, mageGuild: t.mageGuild ?? 0, ...(t.race < 6 ? { h2Race: t.race } : {}) };
     objects.push({
       x: t.x + 2,
       y: t.y,
@@ -312,12 +312,13 @@ export function parseMp2(data: Uint8Array): World {
   const heroes: Hero[] = m.heroes
     .filter((h) => !h.jail)
     .map((h) => ({
-      name: h.name || H2_RACE_NAMES[h.race] || 'hrdina',
+      name: h.name || 'Hrdina',
       x: h.x,
       y: h.y,
       z: 0,
       owner: h3Color(h.color),
       heroClass: H2_RACE_TO_HERO_CLASS[h.race],
+      ...(h.race < 6 ? { h2Race: h.race } : {}),
       army: h.army,
     }));
 

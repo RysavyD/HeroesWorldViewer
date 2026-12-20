@@ -658,7 +658,7 @@ function setWorld(w: World, show = true): void {
   customPos = undefined;
   topLevel.innerHTML = '<option value="0">povrch</option>' + (w.levels > 1 ? '<option value="1">podzemí</option>' : '');
   notesEl.innerHTML = '';
-  note(`${w.name} — ${w.size}×${w.size}${w.levels > 1 ? ', 2 úrovně' : ''}, objektů ${w.objects.length}, hrdinů ${w.heroes.length}`);
+  note(`${w.name} — ${w.game === 'h2' ? 'Heroes II, ' : ''}${w.size}×${w.size}${w.levels > 1 ? ', 2 úrovně' : ''}, objektů ${w.objects.length}, hrdinů ${w.heroes.length}`);
   for (const n of w.notes) note(n);
   heroSelect.innerHTML = '';
   const turn = w.players?.find((p) => p.color === w.currentPlayer);
@@ -697,7 +697,7 @@ function setWorld(w: World, show = true): void {
     worldStatus.textContent = 'Objekty v savu nenalezeny — přidej původní mapu (.h3m) níže.';
   } else if ((w.source === 'fh2save' || w.source === 'h2save') && !mapWorld) {
     worldStatus.className = 'status';
-    worldStatus.textContent = 'Save fheroes2 má jen terén a hrdiny — objekty doplní původní mapa (.mp2 / .mx2) níže.';
+    worldStatus.textContent = 'Save HoMM2 má jen terén a hrdiny — objekty doplní původní mapa (.mp2 / .mx2) níže.';
   }
   if (w.heroes.length) heroSelect.value = String(defaultHeroIndex(w));
   else {

@@ -938,6 +938,8 @@ export interface TestFh2Save {
   heroCount?: number;
   /** Captured objects by entrance tile: object type (151 mine, 163 castle) and owner color bit. */
   captured?: { x: number; y: number; type: number; color: number }[];
+  /** Save format version (default 10032). */
+  version?: number;
 }
 
 /** Synthetic fheroes2 save in the layout of format 10032 (docs/H2_NOTES.md, „Savy fheroes2“). */
@@ -999,8 +1001,8 @@ export function buildFh2Save(s: TestFh2Save): Uint8Array {
   out.length = 0;
   // header
   u16(0xff03);
-  str('10032');
-  u16(10032);
+  str(String(s.version ?? 10032));
+  u16(s.version ?? 10032);
   u16(0x4000);
   str(s.mapFile ?? 'TEST.MP2');
   str(s.name ?? 'Test');

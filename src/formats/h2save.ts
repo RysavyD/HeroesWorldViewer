@@ -206,6 +206,7 @@ export function parseH2Save(data: Uint8Array): World {
       owner: color(h.kingdom),
       heroType: h.id,
       heroClass: h.race < 6 ? H2_RACE_TO_HERO_CLASS[h.race] : undefined,
+      ...(h.race < 6 ? { h2Race: h.race } : {}),
     }));
   const owners = [
     ...s.castles.map((c) => ({ x: c.x, y: c.y, z: 0, owner: c.kingdom === 0xff ? 0xff : color(c.kingdom) })),

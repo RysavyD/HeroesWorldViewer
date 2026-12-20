@@ -20,6 +20,8 @@ export interface Station {
 }
 
 // HotA 9–11: working names until checked against the Czech HotA in the game (T82)
+/** HoMM2 towns by race (knight … necromancer). */
+export const H2_TOWN_NAMES = ['Město rytířů', 'Město barbarů', 'Město čarodějek', 'Město černokněžníků', 'Město kouzelníků', 'Město nekromantů'];
 export const FACTION_NAMES = ['Hrad', 'Bašta', 'Věž', 'Peklo', 'Nekropole', 'Kobka', 'Pevnost', 'Tvrz', 'Soutok', 'Přístav', 'Továrna', 'Bulwark'];
 
 const isTown = (o: MapObject) => o.template.objClass === OBJ.TOWN || o.template.objClass === OBJ.RANDOM_TOWN;
@@ -99,7 +101,8 @@ export function townStations(world: World): TownStation[] {
       }
     }
     const faction = o.town?.faction;
-    const name = faction === undefined ? 'Město' : `${FACTION_NAMES[faction] ?? 'Město'}`;
+    const race = o.town?.h2Race;
+    const name = race !== undefined ? (H2_TOWN_NAMES[race] ?? 'Město') : faction === undefined ? 'Město' : `${FACTION_NAMES[faction] ?? 'Město'}`;
     const owner = o.owner !== undefined && o.owner < 8 ? o.owner : undefined;
     const label = `${name} [${gate.x}, ${gate.y}${o.z ? ', podzemí' : ''}]${owner === undefined ? '' : ` — ${PLAYER_NAMES[owner]}`}`;
     out.push({ x: pos.x, y: pos.y, z: o.z, kind: 'town', index, label, owner });

@@ -69,7 +69,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T92 ✅ | Čtení `AGG` (`agg.ts`), spritů `ICN` a dlaždic `TIL` s paletou (`icn.ts`), CLI `npm run agg -- list\|icn` | 🗺️ | T91 | M |
 | T93 ✅ | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
 | T94 ✅ | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
-| T95 | Model a UI pro dvě hry: `World.game`, loader rozpozná HoMM2, hlášky, názvy terénů a frakcí, README | 🧪 | T93 | S–M |
+| T95 ✅ | Model a UI pro dvě hry: `World.game`, loader rozpozná HoMM2, hlášky, názvy terénů a frakcí, README | 🧪 | T93 | S–M |
 | T96 ✅ | Referenční sada na PC s hrou: savy `h2a` / `h2b`, screeny, verze fheroes2, pozice z editoru fheroes2 | 🎮 + 👤 | — (souběžně s T91) | M |
 | T97 ✅ | Průzkum formátu savů fheroes2 (verze `10032`, komprese `.savc`, big-endian) → `FH2SAVE_FORMAT.md` | 🗺️ | T96 | M |
 | T98 🟡 | Čtení savů fheroes2 (`fh2save.ts`): mapa, objekty, hrdinové, hráči, datum, vlastníci, spojení s mapou | 🧪 + 🗺️ | T93, T97 | L |
@@ -144,6 +144,12 @@ vlastnost dlaždice. `npm run inspect -- coverage local/maps/h2 --h2`: 97 map, 1
 - `World.game`, `source: 'mp2' | 'fh2save'`; loader rozpozná `.mp2`/`.mx2`/`.sav`/`.savc` podle obsahu.
 - Názvy terénů, frakcí a tříd hrdinů HoMM2 v UI, chybové hlášky (neznámá verze savu fheroes2), README.
 - **Hotovo, když:** mapa HoMM2 se otevře v aplikaci a UI ukáže hru.
+
+**Stav (2026-12-20):** hotovo. `World.game = 'h2'` a zdroje `mp2` / `fh2save` / `h2save` už byly z T93–T106; nově
+`Hero.h2Race` a `TownInfo.h2Race` → v nabídce třídy HoMM2 (Rytíř, Barbar, Čarodějka, Černokněžník, Kouzelník, Nekromant)
+a „Město rytířů“ … „Město nekromantů“, hrdina bez jména „Hrdina“; souhrn ukáže „Heroes II“. Chyba `fh2-version`
+(neověřená verze savu fheroes2, která se nenačte), obecná chyba zmiňuje i soubory HoMM2, pole pro mapu bere `.mp2`/`.mx2`,
+README má oddíl o HoMM2.
 
 ## T96 — Referenční sada HoMM2 (PC s hrou) 👤
 

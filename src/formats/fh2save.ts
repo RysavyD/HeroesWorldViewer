@@ -290,6 +290,7 @@ export async function parseFh2Save(data: Uint8Array): Promise<World> {
       owner: rec.color !== undefined ? H2_COLOR_TO_H3[rec.color] : 0xff,
       heroType: rec.id,
       heroClass: race !== undefined ? H2_RACE_TO_HERO_CLASS[race] : undefined,
+      ...(race !== undefined ? { h2Race: race } : {}),
     });
   });
   const owners = w.captured.map((c) => ({

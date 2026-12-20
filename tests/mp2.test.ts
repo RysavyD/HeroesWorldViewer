@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { loadWorldFile } from '../src/formats/loader.ts';
 import { h2Terrain, looksLikeMp2, parseMp2, readMp2 } from '../src/formats/mp2.ts';
 import { OBJ } from '../src/model/h3objects.ts';
+import { heroLabel } from '../src/model/heroes.ts';
+import { townStations } from '../src/model/viewpoint.ts';
 import { H2_CLASS, groupMp2Objects } from '../src/formats/mp2objects.ts';
 import { Terrain, templateFootprint } from '../src/model/world.ts';
 import { buildMp2, buildSodMap } from './builders.ts';
@@ -67,9 +69,15 @@ describe('HoMM2 map (T93)', () => {
     expect(w.tiles[0][30 * 36 + 3]).toMatchObject({ road: 1, river: 0 });
     expect(w.tiles[0][31 * 36 + 2]).toMatchObject({ road: 0, river: 1 });
     expect(w.objects.some((o) => o.template.objClass === OBJ.LIGHTHOUSE)).toBe(true);
-    expect(w.heroes.map((h) => [h.name, h.x, h.y, h.owner, h.heroClass])).toEqual([['Thundax', 7, 7, 0, 12], ['kouzelník', 15, 9, 1, 5]]);
+    expect(w.heroes.map((h) => [h.name, h.x, h.y, h.owner, h.heroClass])).toEqual([['Thundax', 7, 7, 0, 12], ['Hrdina', 15, 9, 1, 5]]);
     expect(w.players?.map((p) => p.color)).toEqual([1, 0]);
     expect(parseMp2(MAP).name).toBe('Ostrovy');
+  });
+
+  it('names heroes and towns as HoMM2 does (T95)', async () => {
+    const w = await loadWorldFile('ostrovy.mp2', MAP);
+    expect(w.heroes.map((h) => heroLabel(h))).toEqual(['Thundax — Barbar [7, 7]', 'Hrdina — Kouzelník [15, 9]']);
+    expect(townStations(w).map((t) => t.label)).toEqual(['Město rytířů [5, 6] — Modrý', 'Město nekromantů [20, 20]']);
   });
 
   it('groups sprite parts by UID into objects with HoMM3 classes (T94)', async () => {

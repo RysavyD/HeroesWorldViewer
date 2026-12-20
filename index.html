@@ -31,10 +31,10 @@
 
       <section>
         <h2>2. Savegame nebo mapa</h2>
-        <p class="hint"><code>.GM1</code> / <code>.GM2–8</code> / <code>.CGM</code> nebo <code>.h3m</code>; HoMM2 mapa <code>.mp2</code> / <code>.mx2</code></p>
+        <p class="hint">HoMM3: <code>.GM1</code> / <code>.GM2–8</code> / <code>.CGM</code> nebo <code>.h3m</code>; HoMM2: save <code>.GM1</code>, fheroes2 <code>.sav</code>, mapa <code>.mp2</code> / <code>.mx2</code></p>
         <input type="file" id="worldInput" />
         <p class="hint">Původní mapa savegamu (.h3m, HoMM2 .mp2 / .mx2) — doplní objekty:</p>
-        <input type="file" id="mapInput" accept=".h3m" />
+        <input type="file" id="mapInput" accept=".h3m,.mp2,.mx2" />
         <button id="demoBtn" type="button">Načíst demo svět</button>
         <div id="worldStatus" class="status" role="alert"></div>
       </section>

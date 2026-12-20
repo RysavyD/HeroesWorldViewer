@@ -2,7 +2,7 @@ import { maybeGunzip } from './decompress.ts';
 import { LoadError } from './errors.ts';
 import { H3M_VERSION, isH3mVersion, MAX_HOTA_REVISION, parseH3m } from './h3m.ts';
 import { looksLikeSave, parseH3Save } from './h3save.ts';
-import { looksLikeFh2Save, parseFh2Save } from './fh2save.ts';
+import { FH2_VERIFIED_VERSIONS, looksLikeFh2Save, parseFh2Save, readFh2Header } from './fh2save.ts';
 import { looksLikeH2Save, parseH2Save } from './h2save.ts';
 import { looksLikeMp2, MP2_OBJ, parseMp2 } from './mp2.ts';
 import { ACTION, h2ObjectClass, isRemovableType } from './mp2objects.ts';
@@ -27,7 +27,19 @@ export async function loadWorldFile(fileName: string, raw: Uint8Array): Promise<
     if (looksLikeMp2(data)) {
       world = parseMp2(data);
     } else if (looksLikeFh2Save(data)) {
-      world = await parseFh2Save(data);
+      try {
+        world = await parseFh2Save(data);
+      } catch (err) {
+        // an unverified save version that fails gets its own advice; a verified one is just corrupt
+        let version: number | undefined;
+        try {
+          version = readFh2Header(data).version;
+        } catch {
+          version = undefined;
+        }
+        if (version !== undefined && !FH2_VERIFIED_VERSIONS.includes(version)) throw new LoadError('fh2-version', fileName, `formát ${version}`);
+        throw err;
+      }
     } else if (looksLikeH2Save(data)) {
       world = parseH2Save(data);
     } else if (looksLikeSave(data)) {

@@ -1,5 +1,8 @@
 import type { Hero, World } from './world.ts';
 
+/** HoMM2 hero classes = races (knight, barbarian, sorceress, warlock, wizard, necromancer), as in the Czech HoMM2 wording. */
+export const H2_CLASS_NAMES = ['Rytíř', 'Barbar', 'Čarodějka', 'Černokněžník', 'Kouzelník', 'Nekromant'];
+
 /**
  * Hero type → hero class → adventure-map sprite (`AH00_` … `AH15_`), facts as in VCMI `config/heroes/*.json`.
  * Classes: 0 Knight, 1 Cleric, 2 Ranger, 3 Druid, 4 Alchemist, 5 Wizard, 6 Demoniac, 7 Heretic,
@@ -139,6 +142,6 @@ export function heroGroups(world: Pick<World, 'heroes' | 'players' | 'currentPla
 
 /** Option text: name, class, position and level ("Ivor — Hraničář [57, 102]"). */
 export function heroLabel(h: Hero, selectedInGame = false): string {
-  const cls = heroClassName(h.heroClass ?? heroClassOfType(h.heroType));
+  const cls = h.h2Race !== undefined ? H2_CLASS_NAMES[h.h2Race] : heroClassName(h.heroClass ?? heroClassOfType(h.heroType));
   return `${h.name}${cls ? ` — ${cls}` : ''} [${h.x}, ${h.y}${h.z ? ', podzemí' : ''}]${selectedInGame ? ' ◄ vybraný ve hře' : ''}`;
 }

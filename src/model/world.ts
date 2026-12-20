@@ -76,6 +76,8 @@ export interface TownInfo {
   capitol: boolean;
   /** Mage guild level 0..5. */
   mageGuild: number;
+  /** HoMM2 town: race 0..5 (knight, barbarian, sorceress, warlock, wizard, necromancer); `faction` is the HoMM3 look. */
+  h2Race?: number;
 }
 
 /**
@@ -98,8 +100,10 @@ export interface Hero {
   z: number;
   owner: number; // 0..7, 255 = none
   heroType?: number;
-  /** Hero class 0..15 (Knight … Witch), when known (savegame). */
+  /** Hero class 0..15 (Knight … Witch), when known (savegame). HoMM2: the HoMM3 class with the closest look. */
   heroClass?: number;
+  /** HoMM2 hero: race 0..5 (knight … necromancer), which is also its class in that game (T95). */
+  h2Race?: number;
   /** Army slots (up to 7): creature id and count; empty slots are left out. */
   army?: { slot: number; creature: number; count: number }[];
 }
