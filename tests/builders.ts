@@ -819,7 +819,16 @@ export interface TestMp2 {
   heroes?: { x: number; y: number; color: number; race: number; name?: string; army?: [number, number][] }[];
   /** Rumors: info blocks that belong to no tile. */
   rumors?: string[];
+  /** Empty addon records (not linked to any tile). */
   addons?: number;
+  /**
+   * Objects (T94): a w × h block of ground parts ending at (x, y) with one UID; type ≥ 128 is put on the action
+   * tile (default the bottom-right one) and type − 128 on the others. `roof` adds a top part row above (with that type).
+   */
+  objects?: { x: number; y: number; w?: number; h?: number; type: number; icn: number; frame?: number; layer?: number; action?: [number, number]; roof?: boolean }[];
+  /** Road (ICN ROAD frame 0) and stream (ICN STREAM) tiles, terrain layer. */
+  roads?: [number, number][];
+  streams?: [number, number][];
 }
 
 /** Synthetic HoMM2 map in the layout verified on the original 97 maps (docs/H2_NOTES.md). */
@@ -853,17 +862,52 @@ export function buildMp2(m: TestMp2): Uint8Array {
   }
   for (const text of m.rumors ?? []) blocks.push(new BinWriter().u8(0).zeros(7).fixedStr(text, text.length + 1).build());
 
-  for (let y = 0; y < m.size; y++) {
-    for (let x = 0; x < m.size; x++) {
-      const o = tileMeta.get(y * m.size + x);
-      const q = (o?.meta ?? 0) << 3;
-      w.u16(m.terrain?.(x, y) ?? 30).u8((o?.icn ?? 0) << 2).u8(o?.image ?? 0xff).u8(q & 0xff).u8(q >> 8).u8(0).u8(0xff);
-      w.u8(0).u8(o?.type ?? 0).u16(0).u32(0).u32(0);
+  // sprite parts per tile: the first ground / top part goes into the tile record, the rest into linked addons
+  type Part = { icn: number; frame: number; layer: number; uid: number };
+  const cells = Array.from({ length: m.size * m.size }, () => ({ ground: [] as Part[], top: [] as Part[], type: 0 }));
+  let uid = 100;
+  for (const o of m.objects ?? []) {
+    uid++;
+    const [ax, ay] = o.action ?? [o.x, o.y];
+    for (let y = o.y - (o.h ?? 1) + 1; y <= o.y; y++) {
+      for (let x = o.x - (o.w ?? 1) + 1; x <= o.x; x++) {
+        const c = cells[y * m.size + x];
+        c.ground.push({ icn: o.icn, frame: o.frame ?? 0, layer: o.layer ?? 0, uid });
+        c.type = o.type >= 128 && (x !== ax || y !== ay) ? o.type - 128 : o.type;
+        if (o.roof && y === o.y - (o.h ?? 1) + 1 && y > 0) {
+          // the roof covers the tile above, which takes the building's (non-action) type like in the original maps
+          const above = cells[(y - 1) * m.size + x];
+          above.top.push({ icn: o.icn, frame: 99, layer: 0, uid });
+          above.type = o.type >= 128 ? o.type - 128 : o.type;
+        }
+      }
     }
   }
-  const nAddons = m.addons ?? 0;
-  w.u32(nAddons);
-  for (let i = 0; i < nAddons; i++) w.u16(0).u8(0).u8(0xff).u8(0).u8(0).u8(0xff).u32(0).u32(0);
+  for (const [x, y] of m.roads ?? []) cells[y * m.size + x].ground.push({ icn: 30, frame: 0, layer: 3, uid: ++uid });
+  for (const [x, y] of m.streams ?? []) cells[y * m.size + x].ground.push({ icn: 45, frame: 0, layer: 3, uid: ++uid });
+  const addons: { next: number; g?: Part; t?: Part }[] = [];
+  const dummy = Math.max(m.addons ?? 0, cells.some((c) => c.ground.length > 1 || c.top.length > 1) ? 1 : 0);
+  for (let y = 0; y < m.size; y++) {
+    for (let x = 0; x < m.size; x++) {
+      const i = y * m.size + x;
+      const o = tileMeta.get(i);
+      const c = cells[i];
+      const g = c.ground[0];
+      const t = c.top[0];
+      let next = 0;
+      for (let k = Math.max(c.ground.length, c.top.length) - 1; k >= 1; k--) {
+        addons.push({ next, g: c.ground[k], t: c.top[k] });
+        next = dummy + addons.length - 1;
+      }
+      const q = ((o?.meta ?? 0) << 3) | (g?.layer ?? 0);
+      w.u16(m.terrain?.(x, y) ?? 30).u8((o?.icn ?? g?.icn ?? 0) << 2).u8(o?.image ?? g?.frame ?? 0xff).u8(q & 0xff).u8(q >> 8);
+      w.u8((t?.icn ?? 0) << 2).u8(t?.frame ?? 0xff).u8(0).u8(o?.type ?? c.type).u16(next).u32(g?.uid ?? 0).u32(t?.uid ?? 0);
+    }
+  }
+  w.u32(dummy + addons.length);
+  for (let i = 0; i < dummy; i++) w.u16(0).u8(0).u8(0xff).u8(0).u8(0).u8(0xff).u32(0).u32(0);
+  // the bottom ICN byte of an addon is stored halved
+  for (const a of addons) w.u16(a.next).u8((a.g?.icn ?? 0) << 1).u8(a.g?.frame ?? 0xff).u8(a.g?.layer ?? 0).u8((a.t?.icn ?? 0) << 2).u8(a.t?.frame ?? 0xff).u32(a.g?.uid ?? 0).u32(a.t?.uid ?? 0);
   const table = (rows: { x: number; y: number; type: number }[], n: number) => {
     for (let i = 0; i < n; i++) rows[i] ? w.u8(rows[i].x).u8(rows[i].y).u8(rows[i].type) : w.u8(0xff).u8(0xff).u8(0xff);
   };

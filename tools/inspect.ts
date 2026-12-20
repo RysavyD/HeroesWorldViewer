@@ -41,9 +41,9 @@ const USAGE = `usage:
   npm run inspect -- objects <mapa> [--class N] [--near x,y,z,r] [--strict] [--json out.json]
   npm run inspect -- templates <mapa> [--strict]
   npm run inspect -- tiles <mapa> [--level 0] [--layer ${TILE_LAYERS.join('|')}]
-  npm run inspect -- stats <složka|soubor> [--hota|--sod] [--md out.md] [--json out.json]
-  npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--hota|--sod] [--json out.json]
-  npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24] [--hota|--sod] [--json out.json]
+  npm run inspect -- stats <složka|soubor> [--hota|--sod|--h2] [--md out.md] [--json out.json]
+  npm run inspect -- coverage <mapa|složka> [--near x,y,z,r] [--hota|--sod|--h2] [--json out.json]
+  npm run inspect -- snapshot <mapa|složka> [--at x,y,z] [--radius 24] [--hota|--sod|--h2] [--json out.json]
   npm run inspect -- save map <save>
   npm run inspect -- save diff <save-a> <save-b> [--max 200]
   npm run inspect -- save find <save> --hex "0c 00 41" | --u16 72 | --str AVCtowx0
@@ -122,7 +122,7 @@ const bool = new Set<string>();
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (!a.startsWith('--')) die(`neznámý argument ${a}\n${USAGE}`);
-  if (a === '--strict' || a === '--hota' || a === '--sod') bool.add(a.slice(2));
+  if (a === '--strict' || a === '--hota' || a === '--sod' || a === '--h2') bool.add(a.slice(2));
   else if (i + 1 < args.length) flags.set(a.slice(2), args[++i]);
   else die(`${a} potřebuje hodnotu`);
 }
@@ -155,7 +155,8 @@ function listFiles(path: string): string[] {
   for (const entry of readdirSync(path, { withFileTypes: true })) {
     const p = join(path, entry.name);
     if (entry.isDirectory()) out.push(...listFiles(p));
-    else if (/\.(h3m|h3c|gm\d|cgm|tgm)$/i.test(entry.name)) out.push(p);
+    // HoMM2 maps (M7) only with --h2, so the HoMM3 statistics stay as they were
+    else if (bool.has('h2') ? /\.(mp2|mx2)$/i.test(entry.name) : /\.(h3m|h3c|gm\d|cgm|tgm)$/i.test(entry.name)) out.push(p);
   }
   return out.sort();
 }
@@ -273,8 +274,8 @@ async function stats(): Promise<number> {
     console.log(`${String(r.count).padStart(6)}  ${((100 * cum) / s.objects).toFixed(1).padStart(5)} %  ${r.category.padEnd(13)} ${r.name} (${r.key})`);
   }
   const md = flags.get('md');
-  const game = bool.has('hota') ? ' — HotA mapy' : bool.has('sod') ? ' — mapy RoE/AB/SoD' : '';
-  const cmd = `npm run inspect -- stats ${target}${bool.has('hota') ? ' --hota' : bool.has('sod') ? ' --sod' : ''}`;
+  const game = bool.has('h2') ? ' — mapy HoMM2' : bool.has('hota') ? ' — HotA mapy' : bool.has('sod') ? ' — mapy RoE/AB/SoD' : '';
+  const cmd = `npm run inspect -- stats ${target}${bool.has('h2') ? ' --h2' : bool.has('hota') ? ' --hota' : bool.has('sod') ? ' --sod' : ''}`;
   if (md) writeOut(md, `# Četnost objektů${game}\n\nVygenerováno \`${cmd}\`.\n\n${statsMarkdown(s)}`);
   const json = flags.get('json');
   if (json) writeOut(json, JSON.stringify(s, null, 2));

@@ -47,7 +47,17 @@ describe('fheroes2 save (T98)', () => {
     const save = await loadWorldFile('h2b.sav', SAVE);
     const map = await loadWorldFile(
       'SKIRMISH.MX2',
-      buildMp2({ size: 36, kingdoms: [0, 3], towns: [{ x: 5, y: 6, race: 0, owner: 0 }], captures: [{ x: 20, y: 12, type: 2 }, { x: 15, y: 15, type: 6 }, { x: 30, y: 30, type: 0 }] }),
+      buildMp2({
+        size: 36,
+        kingdoms: [0, 3],
+        towns: [{ x: 5, y: 6, race: 0, owner: 0 }],
+        captures: [{ x: 20, y: 12, type: 2 }, { x: 15, y: 15, type: 6 }, { x: 30, y: 30, type: 0 }],
+        objects: [
+          { x: 21, y: 12, w: 3, type: 151, icn: 31, frame: 112, action: [20, 12] },
+          { x: 16, y: 15, w: 3, type: 151, icn: 31, frame: 112, action: [15, 15] },
+          { x: 31, y: 30, w: 3, type: 157, icn: 57, frame: 245, action: [30, 30] },
+        ],
+      }),
     );
     const w = mergeSaveWithMap(save, map);
     expect(w.objects).toHaveLength(map.objects.length);

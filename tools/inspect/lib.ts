@@ -5,6 +5,7 @@
 import { maybeGunzip } from '../../src/formats/decompress.ts';
 import { H3M_VERSION, isH3mVersion, parseH3mDetailed } from '../../src/formats/h3m.ts';
 import { looksLikeSave, parseH3Save } from '../../src/formats/h3save.ts';
+import { looksLikeMp2, parseMp2 } from '../../src/formats/mp2.ts';
 import { OBJ, describeObject, objectCategory, objectClass, type ObjectCategory } from '../../src/model/h3objects.ts';
 import { templateFootprint, templateTiles, type ObjectTemplate, type World } from '../../src/model/world.ts';
 
@@ -15,7 +16,7 @@ export interface FileReport {
   status: Status;
   /** Why it failed / was skipped. */
   reason?: string;
-  kind?: 'h3m' | 'save' | 'campaign';
+  kind?: 'h3m' | 'save' | 'campaign' | 'mp2';
   version?: string;
   size?: number;
   levels?: number;
@@ -53,6 +54,10 @@ export async function inspectBytes(file: string, raw: Uint8Array, opts: { strict
       // No heroes = the heuristics did not recognise the layout (e.g. a HotA save) — the rest is guesswork.
       if (world.heroes.length === 0) return { report: { ...saveReport, status: 'SKIP', reason: 'save: pole hrdinů nenalezeno (HotA?)' } };
       return { report: saveReport, world };
+    }
+    if (looksLikeMp2(data)) {
+      const world = parseMp2(data);
+      return { report: { ...report, ...worldSummary(world), kind: 'mp2', version: 'HoMM2', notes: [...report.notes, ...world.notes] }, world };
     }
     const v = data.length >= 4 ? (data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24)) >>> 0 : -1;
     if (!isH3mVersion(v)) {
@@ -292,7 +297,8 @@ export function collectStats(worlds: World[]): Stats {
       };
       const name = sub === undefined ? objectClass(t.objClass).name : describeObject(t.objClass, sub);
       add(byClass, sub === undefined ? `${t.objClass}` : `${t.objClass}/${sub}`, name, sub);
-      const def = t.defName.toLowerCase().replace(/\.def$/, '');
+      // HoMM2 objects (T94) are named by their sprite set, without the frame
+      const def = t.defName.toLowerCase().replace(/\.def$/, '').replace(/^(h2:[a-z0-9_]+):\d+$/, '$1');
       add(byDef, def, def);
     }
   });

@@ -332,6 +332,16 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   39: e('visitable.camp', 'single', 0.8), // lean-to
   59: e('resource.flotsam', 'single', 0.2, { rotation: 'random', float: -0.05 }), // ocean bottle
   13: e('landmark.tower', 'single', 2.0, { rotation: 'fixed', scale: [1, 1], params: { kind: 0 } }), // cartographer
+  // HoMM2 objects without a HoMM3 class (M7, T94/T99): the closest existing generator until they get their own
+  300: e('visitable.ruin', 'single', 1.4, { rotation: 'fixed', scale: [1, 1], params: { kind: 2 } }), // sphinx
+  301: e('landmark.school', 'single', 1.8, { rotation: 'fixed', scale: [1, 1], params: { kind: 1 } }), // xanadu
+  302: e('landmark.tower', 'single', 2.0, { rotation: 'fixed', scale: [1, 1], params: { kind: 2 } }), // oracle
+  303: e('landmark.bank', 'single', 1.5, { rotation: 'fixed', scale: [1, 1], params: { kind: 7 } }), // daemon cave
+  304: e('landmark.tomb', 'single', 0.8, { rotation: 'fixed', scale: [1, 1] }), // graveyard
+  305: e('visitable.shrine', 'single', 1.3, { params: { level: 1 } }), // gazebo
+  306: e('landmark.witch-hut', 'single', 1.3, { rotation: 'fixed', scale: [1, 1] }), // witch doctor's hut
+  307: e('visitable.learning-stone', 'single', 1.2), // standing stones
+  308: e('visitable.idol', 'single', 1.3), // other Price of Loyalty objects
   // heroes on the map are drawn from `World.heroes` (layers3d); the entry only marks them as modelled
   34: e('creature.hero', 'single', 1.5, { rotation: 'viewer' }),
   70: e('creature.hero', 'single', 1.5, { rotation: 'viewer' }),

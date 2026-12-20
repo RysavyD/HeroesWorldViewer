@@ -8,6 +8,7 @@
  * draw them. All other objects are kept raw in `Mp2Map.tiles` for the catalog (T94).
  */
 import { BinReader, decodeText } from './binreader.ts';
+import { h2MapObjects, isRoadPart, isStreamPart, mp2TileParts } from './mp2objects.ts';
 import { OBJ } from '../model/h3objects.ts';
 import { Terrain, blockMasks, type Hero, type MapObject, type ObjectTemplate, type PlayerInfo, type Tile, type TownInfo, type World } from '../model/world.ts';
 
@@ -192,7 +193,8 @@ export function readMp2(data: Uint8Array): Mp2Map {
     const q = r.u8();
     const n2 = r.u8();
     const image2 = r.u8();
-    addons.push({ next, icn1: n1 >> 2, image1, layer: q & 3, icn2: n2 >> 2, image2, uid1: r.u32(), uid2: r.u32() });
+    // the bottom ICN byte of an addon is stored halved (fheroes2 multiplies it by 2)
+    addons.push({ next, icn1: ((n1 * 2) & 0xff) >> 2, image1, layer: q & 3, icn2: n2 >> 2, image2, uid1: r.u32(), uid2: r.u32() });
   }
 
   const towns: Mp2Town[] = [];
@@ -276,23 +278,16 @@ function template(defName: string, objClass: number, objSubclass: number, w: num
 
 const h3Color = (c: number | undefined) => (c !== undefined && c < 6 ? H2_COLOR_TO_H3[c] : 0xff);
 
-/** Capture-table type → HoMM3 class and subtype (mines share the H3 resource order). */
-function captureTemplate(type: number): ObjectTemplate | undefined {
-  if (type <= 6) return template(`h2mine${type}`, OBJ.MINE, type, 3, 2, { dx: -1, dy: 0 });
-  if (type === 0x64) return template('h2lighthouse', OBJ.LIGHTHOUSE, 0, 2, 2, { dx: -1, dy: 0 });
-  if (type === 0x67) return template('h2abandoned', OBJ.ABANDONED_MINE, 0, 3, 2, { dx: -1, dy: 0 });
-  return undefined; // dragon city: catalog in T94
-}
-
-/** World from a HoMM2 map: terrain, towns, heroes and the capture table (other objects: T94). */
+/** World from a HoMM2 map: terrain with roads and streams, towns, heroes and all other objects (catalog T94, `mp2objects.ts`). */
 export function parseMp2(data: Uint8Array): World {
   const m = readMp2(data);
-  const tiles: Tile[] = m.tiles.map((t) => ({
+  const parts = mp2TileParts(m);
+  const tiles: Tile[] = m.tiles.map((t, i) => ({
     terrain: h2Terrain(t.terrainImage),
     terrainFrame: t.terrainImage,
-    river: 0,
+    river: parts[i].ground.some((p) => isStreamPart(p.icn, p.frame)) ? 1 : 0,
     riverFrame: 0,
-    road: 0,
+    road: parts[i].ground.some((p) => isRoadPart(p.icn, p.frame)) ? 1 : 0,
     roadFrame: 0,
     mirror: t.terrainFlags & 3,
   }));
@@ -311,10 +306,8 @@ export function parseMp2(data: Uint8Array): World {
       town,
     });
   }
-  for (const c of m.captures) {
-    const tpl = captureTemplate(c.type);
-    if (tpl) objects.push({ x: c.x + 1, y: c.y, z: 0, template: tpl });
-  }
+  const others = h2MapObjects(m, (i) => tiles[i].terrain);
+  objects.push(...others);
 
   const heroes: Hero[] = m.heroes
     .filter((h) => !h.jail)
@@ -330,8 +323,7 @@ export function parseMp2(data: Uint8Array): World {
 
   const players: PlayerInfo[] = m.kingdoms.flatMap((present, c) => (present ? [{ color: H2_COLOR_TO_H3[c], human: m.humans[c] }] : []));
   const notes = [
-    `Mapa HoMM2 „${m.name}“ ${m.size}×${m.size}: ${m.towns.length} měst, ${m.captures.length} dolů a majáků, ${heroes.length} hrdinů.`,
-    'Ostatní objekty HoMM2 zatím nejsou v katalogu (T94), zobrazí se jen terén, města, doly a hrdinové.',
+    `Mapa HoMM2 „${m.name}“ ${m.size}×${m.size}: ${m.towns.length} měst, ${others.length} dalších objektů, ${heroes.length} hrdinů.`,
   ];
   return { source: 'mp2', game: 'h2', name: m.name, size: m.size, levels: 1, tiles: [tiles], objects, heroes, players, notes };
 }

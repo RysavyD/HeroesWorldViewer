@@ -306,6 +306,16 @@ const TABLE: Record<number, Entry> = {
   229: ['Magic Clouds', 'terrain-decor', 'flat'],
   230: ['Magic Plains', 'terrain-decor', 'flat'],
   231: ['Rocklands', 'terrain-decor', 'flat'],
+  // --- HoMM2 objects without a HoMM3 equivalent (M7, T94; `H2_CLASS` in formats/mp2objects.ts)
+  300: ['Sphinx (HoMM2)', 'visitable'],
+  301: ['Xanadu (HoMM2)', 'visitable'],
+  302: ['Oracle (HoMM2)', 'visitable'],
+  303: ['Daemon Cave (HoMM2)', 'visitable'],
+  304: ['Graveyard (HoMM2)', 'visitable'],
+  305: ['Gazebo (HoMM2)', 'visitable'],
+  306: ["Witch Doctor's Hut (HoMM2)", 'visitable'],
+  307: ['Standing Stones (HoMM2)', 'visitable'],
+  308: ['Expansion Object (HoMM2)', 'visitable'],
 };
 
 export const OBJECT_CLASSES: Readonly<Record<number, ObjectClassInfo>> = Object.fromEntries(
