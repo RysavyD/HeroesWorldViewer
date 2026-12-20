@@ -201,6 +201,7 @@ Aktualizuj na konci každé session (na kterémkoli počítači) a pushni.
 - 2026-12-20 — **T93:** `mp2.ts` čte 97/97 map HoMM2 do posledního bajtu; v aplikaci terén, města, doly a hrdinové (zbytek objektů T94).
 - 2026-12-20 — **T96, T97, T98 (část):** referenční savy HoMM2 v `local/reference/m7`; `fh2save.ts` čte savy fheroes2 (terén, hrdinové, datum), objekty z mapy; `FH2SAVE_FORMAT.md`.
 - 2026-12-20 — **T98:** vlastníci dolů a měst ze savu fheroes2. **T105 (průzkum):** rozložení savů původní HoMM2 v `H2SAVE_FORMAT.md` (hrdinové, hrady, dlaždice); otevřené barvy vlastníků.
+- 2026-12-20 — **T106 (část):** `h2save.ts` čte savy původní HoMM2 (.GM1/.GX1): terén, hrdinové, vlastníci měst; barvy = pořadí království, člověk první (potvrdil uživatel).
 
 ## Další kroky
 

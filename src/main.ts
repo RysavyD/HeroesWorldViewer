@@ -695,7 +695,7 @@ function setWorld(w: World, show = true): void {
   } else if (w.source === 'h3save' && !w.objects.length && !mapWorld) {
     worldStatus.className = 'status';
     worldStatus.textContent = 'Objekty v savu nenalezeny — přidej původní mapu (.h3m) níže.';
-  } else if (w.source === 'fh2save' && !mapWorld) {
+  } else if ((w.source === 'fh2save' || w.source === 'h2save') && !mapWorld) {
     worldStatus.className = 'status';
     worldStatus.textContent = 'Save fheroes2 má jen terén a hrdiny — objekty doplní původní mapa (.mp2 / .mx2) níže.';
   }

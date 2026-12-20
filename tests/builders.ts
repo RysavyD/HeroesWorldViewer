@@ -978,3 +978,48 @@ export function buildFh2Save(s: TestFh2Save): Uint8Array {
   u32(0);
   return new Uint8Array([...out, ...zip]);
 }
+
+// ---------------------------------------------------------------- original HoMM2 saves (T106)
+
+export interface TestH2Save {
+  size: number;
+  /** The Price of Loyalty (`.GX1`, 250 B hero records) instead of The Succession Wars (`.GM1`, 236 B). */
+  pol?: boolean;
+  /** HoMM2 colors of the kingdoms and those a human may play (map header). */
+  kingdoms: number[];
+  humans: number[];
+  terrain?: (x: number, y: number) => number;
+  /** Heroes on the map by id (0 Lord Kilburn, 1 Sir Gallant, …); kingdom = owner index, human first. */
+  heroes?: { id: number; x: number; y: number; kingdom: number; race: number }[];
+  castles?: { x: number; y: number; race: number; kingdom: number }[];
+}
+
+/** Synthetic original HoMM2 save in the layout of docs/H2SAVE_FORMAT.md. */
+export function buildH2Save(s: TestH2Save): Uint8Array {
+  const w = new BinWriter();
+  if (s.pol) w.u32(0xffffffff);
+  w.u32(s.size).u32(s.size);
+  const header = buildMp2({ size: s.size, kingdoms: s.kingdoms, name: 'Ostrovy' }).slice(0, 428);
+  for (let c = 0; c < 6; c++) header[14 + c] = s.humans.includes(c) ? 1 : 0;
+  w.bytes(header).zeros(1500);
+  const rec = s.pol ? 250 : 236;
+  for (let id = 0; id < 60; id++) {
+    const h = s.heroes?.find((x) => x.id === id);
+    const name = id === 0 ? 'Lord Kilburn' : id === 1 ? 'Sir Gallant' : `Hero${String.fromCharCode(65 + (id % 26))}`;
+    const r = new BinWriter().zeros(7).u8(h ? h.kingdom : 0xff).zeros(6).fixedStr(name, 13).u8(h?.race ?? Math.floor(id / 9)).u8(id);
+    r.u32(h?.x ?? 0xffffffff).u32(h?.y ?? 0xffffffff);
+    const b = r.build();
+    w.bytes(b).zeros(rec - b.length);
+  }
+  w.bytes([0xff, 0xff, 0xff]).zeros(40);
+  for (let i = 0; i < 72; i++) {
+    const c = s.castles?.[i];
+    w.u8(i).u8(c ? c.kingdom : 0xff).u8(0).u8(c?.race ?? 0).u8(c?.x ?? 0).u8(c?.y ?? 0).zeros(94);
+  }
+  w.zeros(300);
+  for (let y = 0; y < s.size; y++) {
+    for (let x = 0; x < s.size; x++) w.u16(s.terrain?.(x, y) ?? 40).u8(0).u8(0xff).u8(0).u8(0).u8(0).u8(0xff).u8(0).u8(0).u16(0);
+  }
+  w.zeros(500);
+  return w.build();
+}

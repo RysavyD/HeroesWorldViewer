@@ -137,3 +137,23 @@ describe.skipIf(!existsSync(join(M7, 'h2b.sav')))('fheroes2 saves (T98)', () => 
     expect(a.tiles[0].map((t) => t.terrain)).toEqual(m.tiles[0].map((t) => t.terrain));
   });
 });
+
+/** T106: original HoMM2 saves from DOSBox (user: Skirmish blue Knight, River Crossing red Necromancer). */
+describe.skipIf(!existsSync(join(M7, 'o2c.GM1')))('original HoMM2 saves (T106)', () => {
+  const load = (n: string) => loadWorldFile(n, new Uint8Array(readFileSync(join(M7, n))));
+  it.each([
+    ['o2a.GX1', 'Skirmish', ['Ambrose 24,13 1', 'Gem 9,22 2'], ['24,13 1', '9,22 2']],
+    ['o2b.GX1', 'Skirmish', ['Dimitri 29,9 1', 'Gem 22,23 2'], ['24,13 1', '9,22 2']],
+    ['o2c.GM1', 'River Crossing', ['Ruby 31,9 2', 'Dimitri 27,2 2', 'Dawn 7,34 1', 'Zom 1,21 0'], ['32,4 2', '5,17 0', '14,19 2', '13,32 1']],
+  ])('%s', async (file, name, heroes, towns) => {
+    const w = await load(file);
+    expect(w).toMatchObject({ source: 'h2save', name });
+    expect(w.heroes.map((h) => `${h.name} ${h.x},${h.y} ${h.owner}`)).toEqual(heroes);
+    expect(w.owners?.map((o) => `${o.x},${o.y} ${o.owner}`)).toEqual(towns);
+    const map = join(ROOT, '..', 'maps', 'h2', file.startsWith('o2c') ? 'RIVER.MP2' : 'SKIRMISH.MX2');
+    if (existsSync(map)) {
+      const m = await loadWorldFile(map, new Uint8Array(readFileSync(map)));
+      expect(w.tiles[0].map((t) => t.terrain)).toEqual(m.tiles[0].map((t) => t.terrain));
+    }
+  });
+});

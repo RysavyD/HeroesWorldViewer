@@ -79,8 +79,8 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T102 | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
 | T103 | Uzavření M7: kritéria M1, M2, M4 na mapě i savu HoMM2, ROADMAP / PROGRESS | 🗺️ + 👤 | vše | S |
 | T104 | (volitelné) Mapy `.fh2m` z editoru fheroes2 | 🗺️ | T93 | M |
-| T105 🟡 | Průzkum savů původní HoMM2 `.GM1` (rozdílové páry z DOSBoxu) → `H2SAVE_FORMAT.md` | 🗺️ | T96 | M–L |
-| T106 | Čtení savů původní HoMM2 (`h2save.ts`), spojení s mapou, loader rozliší `.GM1` HoMM2 od HoMM3 | 🧪 + 🗺️ | T93, T105 | L |
+| T105 ✅ | Průzkum savů původní HoMM2 `.GM1` (rozdílové páry z DOSBoxu) → `H2SAVE_FORMAT.md` | 🗺️ | T96 | M–L |
+| T106 🟡 | Čtení savů původní HoMM2 (`h2save.ts`), spojení s mapou, loader rozliší `.GM1` HoMM2 od HoMM3 | 🧪 + 🗺️ | T93, T105 | L |
 
 Doporučené pořadí: **T91** a souběžně **T96** (uživatel na PC s hrou), pak T92 → T93 → T94 / T95, savy T97 → T98,
 modely T99 → T100 s T101, nakonec T102 a T103.

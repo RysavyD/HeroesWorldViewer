@@ -43,8 +43,17 @@ Offsety se mezi mapami liší; čtečka je má najít podle obsahu (jako u HoMM3
 `u16` obrázek terénu (stejný jako v `.mp2`), `u8` ICN objektu, `u8` snímek, `u8` × 2 množství, `u8` ICN 2, `u8` snímek 2,
 `u8` příznaky, `u8` **typ objektu** (`MP2::MapObjectType`; sebraná surovina zmizí), `u16` další addon.
 
-## Otevřená otázka: barvy vlastníků
+## Barvy vlastníků (potvrzeno uživatelem 2026-12-20)
 
-Vlastník hrdiny a hradu není přímo barva HoMM2. V River Crossing (mapa: červená = člověk, modrá a žlutá počítač)
-má červený hrad 5,17 vlastníka `00`, modrý 13,32 `01` a žluté `02`. Ve Skirmish (modrá člověk, žlutá) modrá `00`, žlutá `01`.
-Hypotéza: index do pořadí království, člověk první. Potvrdí barva vlajek ve hře (dotaz na uživatele).
+Vlastník hrdiny a hradu není barva HoMM2, ale **index království: člověk první, ostatní podle barev**.
+River Crossing (uživatel červený nekromant; modrá, žlutá počítač): červený hrad 5,17 má `00`, modrý 13,32 `01`, žluté `02`.
+Skirmish (uživatel modrý rytíř, žlutá): modrá `00`, žlutá `01`. Člověk = první barva, kterou hlavička mapy povoluje
+lidem (`humans`); u map s víc barvami pro lidi a hry za jinou barvu to může selhat (barvu volí hráč při startu,
+v savu jsme ji zatím nenašli).
+
+## Čtení (T106, `src/formats/h2save.ts`)
+
+Hlavička → hrdinové podle jmen „Lord Kilburn“ a „Sir Gallant“ (velikost záznamu = jejich vzdálenost) → hrady jako
+72 záznamů začínajících pořadím → dlaždice jako první úsek, kde všechny mají terén < 432 a prázdný sprite má snímek `ff`
+(na všech 3 savech jednoznačné). Objekty z mapy jako u fheroes2, vlastníci měst ze savu. Zatím ne: datum, vlastníci dolů,
+sebrané objekty (typ objektu v dlaždici je k dispozici pro T94).
