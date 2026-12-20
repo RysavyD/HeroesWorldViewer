@@ -334,6 +334,26 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.10.34` | Továrna | catacombs | `factory.ts` | 👀 2026-12-20 | pískovcový vchod dolů mezi pilíři (41 + oblouk) |
 | `interior.10.35` | Továrna | watchtower | `factory.ts` | 👀 2026-12-20 | dřevěná strážní věž se střechou (42 na cihlové základně s cimbuřím) |
 | `interior.10.36` | Továrna | serpentarium | `factory.ts` | 👀 2026-12-20 | stupňovitý chrám se zlatým hadem (43 + pernatá křídla) |
+| `interior.11.0` | Bulwark | mage guild 1 | `bulwark.ts` | 👀 2026-12-20 | roubená věž z pater s doškovými stříškami (0–3), modré runy |
+| `interior.11.5` | Bulwark | tavern | `bulwark.ts` | 👀 2026-12-20 | srub s drnovou střechou a sněhem na hřebeni |
+| `interior.11.6` | Bulwark | shipyard | `bulwark.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.11.10` | Bulwark | village hall | `bulwark.ts` | 👀 2026-12-20 | dlouhý dům s drnovou střechou, další domy podle stupně, kapitol patro na kůlech a korouhve (10–13) |
+| `interior.11.14` | Bulwark | marketplace | `bulwark.ts` | 👀 2026-12-20 | stánky s kůžemi |
+| `interior.11.15` | Bulwark | resource silo | `bulwark.ts` | 👀 2026-12-20 | sýpka na kůlech, ruda |
+| `interior.11.16` | Bulwark | blacksmith | `bulwark.ts` | 👀 2026-12-20 | srubová kovárna |
+| `interior.11.17` | Bulwark | fair | `bulwark.ts` | 👀 2026-12-20 | barevné stany a májka |
+| `interior.11.18` | Bulwark | hay bins | `bulwark.ts` | 👀 2026-12-20 | kupky sena a sušák (19 + stodola) |
+| `interior.11.20` | Bulwark | ship | `bulwark.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.11.21` | Bulwark | sieidi of the runes | `bulwark.ts` | 👀 2026-12-20 | posvátný kámen s runovými kameny kolem |
+| `interior.11.22` | Bulwark | altar of the runes | `bulwark.ts` | 👀 2026-12-20 | kamenný oltář s runami pod přístřeškem |
+| `interior.11.26` | Bulwark | grail | `bulwark.ts` | 👀 2026-12-20 | Duchové předků: kruh totemů kolem modrého plamene |
+| `interior.11.30` | Bulwark | colliery | `bulwark.ts` | 👀 2026-12-20 | vchod do dolu v zasněženém pahorku, uhlí (37 + těžní věž) |
+| `interior.11.31` | Bulwark | frigid spur | `bulwark.ts` | 👀 2026-12-20 | skalní ostroh se sněhem a vyhlídkou (38 + rampouchy) |
+| `interior.11.32` | Bulwark | hall of the bold | `bulwark.ts` | 👀 2026-12-20 | dlouhý dům se štíty (39 + strážní věž) |
+| `interior.11.33` | Bulwark | mountain embassy | `bulwark.ts` | 👀 2026-12-20 | kamenná síň s velkou branou (40 + dlouhý dům) |
+| `interior.11.34` | Bulwark | shaman fane | `bulwark.ts` | 👀 2026-12-20 | kožený stan, runové kameny, buben (41 větší stan, oheň) |
+| `interior.11.35` | Bulwark | mammoth stalls | `bulwark.ts` | 👀 2026-12-20 | dlouhá stáj s ohradou a kly (42 + druhá stáj) |
+| `interior.11.36` | Bulwark | frosthome | `bulwark.ts` | 👀 2026-12-20 | dlouhý dům pod zasněženou skálou (43 + druhá skála, led) |
 
 ## Materiály
 
