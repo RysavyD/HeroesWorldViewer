@@ -181,3 +181,41 @@ canvas {
 [hidden] {
   display: none !important;
 }
+
+/* interior mode (M8, T111) */
+#interiorView {
+  position: absolute;
+  inset: 0;
+}
+
+#interiorView[hidden],
+canvas[hidden],
+#overlay[hidden] {
+  display: none;
+}
+
+#ivList {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+
+#ivList li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+#ivList li span {
+  cursor: pointer;
+}
+
+#ivList li.active {
+  background: var(--border);
+}
+
+.row button.active {
+  background: var(--border);
+}

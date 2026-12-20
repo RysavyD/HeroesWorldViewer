@@ -53,9 +53,19 @@ import { Terrain, blockMasks, type MapObject, type Tile, type World } from '../m
 import { ANIM, setFoliageSun, TRANSLUCENCY } from '../render/models/shading.ts';
 import { TONE_MAPPINGS, lookFromParams, rigFor, sunColorAt, sunDirection } from '../render/scene/look.ts';
 import { parseAssetStatus } from './status.ts';
+import { FACTION_NAMES } from '../model/viewpoint.ts';
+import { defaultBuildings, factionBuildings, fullBuildings, minimalBuildings, normalizeBuildings, type BuildingDef } from '../model/townbuildings.ts';
+import { PanoramaView } from '../render/scene/view.ts';
+import { DEFAULT_VIEW } from '../render/scene/layer.ts';
+import { AFTERNOON, withTime } from '../render/scene/look.ts';
+import { INTERIOR_EYE, INTERIOR_RADIUS, slotOf } from '../render/interior/layout.ts';
+import { environOf } from '../render/interior/environ.ts';
+import { loadFactionModels } from '../render/interior/models.ts';
+import { placeholderModel } from '../render/interior/common.ts';
+import { fitToFootprint } from '../render/models/geom.ts';
 import { creatureKey, GlbLibrary, modelsBase, ownerTint, type GlbModel } from '../render/models/glb.ts';
 
-type Mode = 'grid' | 'detail' | 'materials' | 'terrains' | 'towns';
+type Mode = 'grid' | 'detail' | 'materials' | 'terrains' | 'towns' | 'interior';
 type AnyGenerator = ModelGenerator<Record<string, number>>;
 
 /** Reference DEFs from the game per generator (most frequent templates on the reference maps). */
@@ -581,12 +591,19 @@ function showTowns(): void {
 
 function render(): void {
   $('detailPanel').hidden = mode !== 'detail';
-  $('spritePanel').hidden = mode !== 'detail';
+  $('spritePanel').hidden = mode !== 'detail' && !(mode === 'interior' && iv.view === 'building');
+  $('interiorPanel').hidden = mode !== 'interior';
+  $('genSection').hidden = mode === 'interior';
+  const square = mode === 'interior' && iv.view === 'square';
+  $('interiorView').hidden = !square;
+  canvas.hidden = square;
+  overlay.hidden = square;
   for (const b of document.querySelectorAll<HTMLButtonElement>('.tabs button')) b.classList.toggle('active', b.dataset.mode === mode);
   if (mode === 'grid') showGrid();
   else if (mode === 'materials') showMaterials();
   else if (mode === 'terrains') showTerrains();
   else if (mode === 'towns') showTowns();
+  else if (mode === 'interior') void showInterior();
   else {
     void showDetail(true);
   }
@@ -680,8 +697,8 @@ $('seedNext').onclick = () => reseed((+seedInput.value || 0) + 1);
 $('seedRandom').onclick = () => reseed(Math.floor(Math.random() * 100000));
 detailSelect.onchange = () => (mode === 'detail' ? void showDetail() : render());
 terrainSelect.onchange = () => (mode === 'detail' ? void showDetail() : render());
-defName.onchange = () => void showDetail(true);
-defFrame.onchange = () => void showDetail();
+defName.onchange = () => (mode === 'interior' ? void showInterior() : void showDetail(true));
+defFrame.onchange = () => (mode === 'interior' ? void showInterior() : void showDetail());
 
 // ---------- LOD ----------
 
@@ -696,6 +713,7 @@ async function addLod(name: string, data: Uint8Array): Promise<void> {
   assets = new AssetProvider(lod, agg);
   $('lodStatus').textContent = `Načteno: ${[...lod.names, ...agg.archiveNames].join(', ')}`;
   if (mode === 'detail') void showDetail(true);
+  if (mode === 'interior' && iv.view === 'building') void showInterior();
 }
 
 $<HTMLInputElement>('lodInput').onchange = async (e) => {
@@ -717,6 +735,121 @@ async function lodFromUrl(path: string): Promise<void> {
   await addLod(path.split('/').pop()!, new Uint8Array(await res.arrayBuffer()));
 }
 
+// ---------- interior (M8, T111) ----------
+
+/** Gallery state of the interior mode: faction, buildings, 360° square or one building next to its sprite. */
+const iv = { faction: 1, buildings: fullBuildings(1), view: 'square' as 'square' | 'building', building: 10, time: AFTERNOON };
+let pano: PanoramaView | undefined;
+const FACTION_CODES = ['CS', 'RM', 'TW', 'IN', 'NC', 'DN', 'ST', 'FR', 'EL'];
+/** Town screen sprite of a building (`TB<frakce><budova>.def` in H3sprite.lod; HotA towns only as screens, T109). */
+function townSpriteDef(faction: number, b: BuildingDef): string {
+  const code = FACTION_CODES[faction];
+  if (!code) return '';
+  const byId: Record<number, string> = { 0: 'MAGE', 1: 'MAG2', 2: 'MAG3', 3: 'MAG4', 4: 'MAG5', 5: 'TVRN', 6: 'DOCK', 20: 'BOAT', 7: 'CSTL', 8: 'CAS2', 9: 'CAS3', 10: 'HALL', 11: 'HAL2', 12: 'HAL3', 13: 'HAL4', 14: 'MARK', 15: 'SILO', 16: 'BLAK', 17: 'SPEC', 18: 'HRD1', 19: 'HRD2', 21: 'EXT0', 22: 'EXT1', 23: 'EXT2', 24: 'HRD3', 25: 'HRD4', 26: 'HOLY' };
+  const suffix = b.id >= 30 && b.id <= 36 ? `DW_${b.id - 30}` : b.id >= 37 && b.id <= 43 ? `UP_${b.id - 37}` : byId[b.id];
+  return suffix ? `TB${code}${suffix}` : '';
+}
+const ivStatus = (faction: number, id: number) => statuses.get(`interior.${faction}.${id}`)?.label.split(' ')[0];
+
+function syncInteriorPanel(): void {
+  const sel = $<HTMLSelectElement>('ivFaction');
+  if (!sel.options.length) sel.append(...FACTION_NAMES.map((n, i) => Object.assign(document.createElement('option'), { value: String(i), textContent: `${n} (${i})` })));
+  sel.value = String(iv.faction);
+  $('ivSquare').classList.toggle('active', iv.view === 'square');
+  $('ivBuilding').classList.toggle('active', iv.view === 'building');
+  const have = new Set(iv.buildings);
+  $('ivList').replaceChildren(
+    ...factionBuildings(iv.faction).buildings.map((b) => {
+      const li = document.createElement('li');
+      li.classList.toggle('active', iv.view === 'building' && iv.building === b.id);
+      const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: have.has(b.id), title: 'postaveno' });
+      box.onchange = () => {
+        const fb = factionBuildings(iv.faction).buildings;
+        let next = iv.buildings.filter((id) => id !== b.id);
+        if (box.checked) next.push(b.id);
+        // unchecking a level drops the higher ones of the same slot
+        else next = next.filter((id) => { const o = fb.find((d) => d.id === id); return !(o && o.slot === b.slot && o.level > b.level); });
+        iv.buildings = normalizeBuildings(iv.faction, next);
+        syncInteriorPanel();
+        void showInterior();
+      };
+      const name = document.createElement('span');
+      name.textContent = `${ivStatus(iv.faction, b.id) ?? '⬜'} ${b.name}`;
+      name.title = `${b.en} · id ${b.id} · slot ${b.slot}`;
+      name.onclick = () => {
+        iv.view = 'building';
+        iv.building = b.id;
+        defName.value = townSpriteDef(iv.faction, b);
+        defFrame.value = '0';
+        syncInteriorPanel();
+        render();
+      };
+      li.append(box, name);
+      return li;
+    }),
+  );
+}
+
+$<HTMLSelectElement>('ivFaction').onchange = (e) => {
+  iv.faction = +(e.target as HTMLSelectElement).value;
+  iv.buildings = fullBuildings(iv.faction);
+  syncInteriorPanel();
+  render();
+};
+$('ivAll').onclick = () => { iv.buildings = fullBuildings(iv.faction); syncInteriorPanel(); render(); };
+$('ivDefault').onclick = () => { iv.buildings = normalizeBuildings(iv.faction, defaultBuildings(true)); syncInteriorPanel(); render(); };
+$('ivMin').onclick = () => { iv.buildings = minimalBuildings(); syncInteriorPanel(); render(); };
+$('ivSquare').onclick = () => { iv.view = 'square'; syncInteriorPanel(); render(); };
+$('ivBuilding').onclick = () => { iv.view = 'building'; syncInteriorPanel(); render(); };
+$<HTMLInputElement>('ivTime').oninput = (e) => {
+  iv.time = +(e.target as HTMLInputElement).value / 100;
+  if (iv.view === 'square') void showInterior();
+};
+
+let ivToken = 0;
+async function showInterior(): Promise<void> {
+  const token = ++ivToken;
+  const q = new URLSearchParams(location.search);
+  q.set('mode', 'interior');
+  q.set('faction', String(iv.faction));
+  if (iv.view === 'building') q.set('building', String(iv.building));
+  else q.delete('building');
+  history.replaceState(null, '', `?${q}`);
+  if (iv.view === 'square') {
+    if (!pano) {
+      pano = new PanoramaView($('interiorView'));
+      Object.assign(window, { gallery: { ...(window as unknown as { gallery: object }).gallery, pano } });
+    }
+    pano.look = withTime(lookFromParams(q), iv.time);
+    const tile: Tile = { terrain: 2, terrainFrame: 0, river: 0, riverFrame: 0, road: 0, roadFrame: 0, mirror: 0 };
+    const world: World = { source: 'demo', name: 'interiér', size: 1, levels: 1, tiles: [[tile]], objects: [], heroes: [], notes: [] };
+    await pano.show(world, { x: 0, y: 0, z: 0 }, assets, { ...DEFAULT_VIEW, eyeHeight: INTERIOR_EYE, radius: INTERIOR_RADIUS, pixelated: false, interior: { faction: iv.faction, buildings: iv.buildings } });
+    return;
+  }
+  // one building on a plate, next to its town screen sprite
+  clearContent();
+  const def = factionBuildings(iv.faction).buildings.find((b) => b.id === iv.building);
+  const slot = def && slotOf(def.slot);
+  if (!def || !slot) return;
+  const models = await loadFactionModels(iv.faction);
+  if (token !== ivToken) return;
+  const model = models[def.id];
+  const parts = bakeModelOcclusion(fitToFootprint((model ?? placeholderModel)(createRng(mixSeed(iv.faction, def.id)), { def, slot, env: environOf(iv.faction), detail: 'high', built: new Set(iv.buildings) }), slot.w, slot.d, slot.h));
+  const g = modelGroup(parts);
+  content.add(g);
+  content.add(groundPlate(Math.ceil(slot.w) + 2, Math.ceil(slot.d) + 2, environOf(iv.faction).terrain));
+  addLabel(`${model ? '' : '(zástupný) '}${def.name}`, new Vector3(0, -0.05, slot.d / 2 + 0.8));
+  $('modelStats').replaceChildren();
+  const sprite = await spritePlane();
+  if (token !== ivToken) return;
+  if (sprite) {
+    sprite.position.x = slot.w / 2 + 0.8 + sprite.userData.width / 2;
+    content.add(sprite);
+    addLabel(`${defName.value} (sprite)`, new Vector3(sprite.position.x, -0.05, 0));
+  }
+  frameObject(content, 0.9, new Vector3(0.2, 0.35, 1));
+}
+
 // ---------- start ----------
 
 async function start(): Promise<void> {
@@ -729,7 +862,19 @@ async function start(): Promise<void> {
   const initial = generators.find((g) => g.id === q.get('g'));
   renderList();
   if (initial) selectGenerator(initial, Math.trunc(+(q.get('seed') ?? 0)), q);
-  else if (q.get('mode') === 'materials' || q.get('mode') === 'terrains' || q.get('mode') === 'towns') {
+  else if (q.get('mode') === 'interior') {
+    mode = 'interior';
+    if (q.has('faction')) iv.faction = Math.max(0, Math.min(11, +q.get('faction')!));
+    iv.buildings = q.get('b') === 'min' ? minimalBuildings() : q.get('b') === 'default' ? defaultBuildings(true) : fullBuildings(iv.faction);
+    if (q.has('building')) {
+      iv.view = 'building';
+      iv.building = +q.get('building')!;
+      const b = factionBuildings(iv.faction).buildings.find((d) => d.id === iv.building);
+      if (b) defName.value = townSpriteDef(iv.faction, b);
+    }
+    syncInteriorPanel();
+    render();
+  } else if (q.get('mode') === 'materials' || q.get('mode') === 'terrains' || q.get('mode') === 'towns') {
     mode = q.get('mode') as Mode;
     render();
   } else render();

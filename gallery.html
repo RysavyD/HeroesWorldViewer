@@ -21,13 +21,31 @@
           <button type="button" data-mode="materials">Materiály</button>
           <button type="button" data-mode="terrains">Terény</button>
           <button type="button" data-mode="towns">Města</button>
+          <button type="button" data-mode="interior">Interiér</button>
         </div>
       </section>
 
-      <section>
+      <section id="genSection">
         <h2>Generátory</h2>
         <ul id="genList"></ul>
         <p class="hint">Stav schválení se čte z <code>docs/ASSETS.md</code>: ⬜ rozpracováno · 👀 ke kontrole · ✅ schváleno · ❌ vrátit.</p>
+      </section>
+
+      <section id="interiorPanel" hidden>
+        <h2>Interiér města (M8)</h2>
+        <label>Frakce <select id="ivFaction"></select></label>
+        <div class="row">
+          <button type="button" id="ivAll">Vše</button>
+          <button type="button" id="ivDefault">Výchozí</button>
+          <button type="button" id="ivMin">Minimum</button>
+        </div>
+        <div class="row">
+          <button type="button" id="ivSquare" class="active">Náměstí 360°</button>
+          <button type="button" id="ivBuilding">Budova</button>
+        </div>
+        <label>Denní doba <input id="ivTime" type="range" min="0" max="100" value="75" /></label>
+        <p class="hint">Vylepšení zapne i základ, vypnutí základu vypne vylepšení. Budova: klik na název. Stav z <code>docs/ASSETS.md</code> (sekce Interiéry).</p>
+        <ul id="ivList"></ul>
       </section>
 
       <section id="detailPanel">
@@ -77,6 +95,7 @@
     </aside>
     <main>
       <canvas id="canvas"></canvas>
+      <div id="interiorView" hidden></div>
       <div id="overlay"></div>
     </main>
     <script type="module" src="/src/gallery/main.ts"></script>

@@ -24,7 +24,7 @@ export function parseAssetStatus(markdown: string): Map<string, GeneratorStatus>
   const out = new Map<string, GeneratorStatus>();
   let inSection = false;
   for (const line of markdown.split(/\r?\n/)) {
-    if (/^##\s/.test(line)) inSection = /^##\s+Generátory/.test(line);
+    if (/^##\s/.test(line)) inSection = /^##\s+(Generátory|Interiéry)/.test(line);
     if (!inSection || !line.startsWith('|')) continue;
     const cells = line.split('|').slice(1, -1).map((c) => c.trim());
     const id = /^`([^`]+)`$/.exec(cells[0] ?? '')?.[1];
