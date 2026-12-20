@@ -15,6 +15,10 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
   ne savy původní hry: hlavička `ff 03`, verze formátu jako text `"10032"`, délky řetězců jako **big-endian `u32`**, pak
   jméno souboru mapy (`SKIRMISH.MX2`, `CAMPG03.H2C`) a název. Zbytek je serializace fheroes2 (`.savc` nejspíš komprimovaná).
 
+- **Původní HoMM2 Gold** (Ubisoft, DOS přes DOSBox) v `C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games\Heroes of Might and Magic 2\`:
+  stejná `DATA\HEROES2.AGG` / `HEROES2X.AGG` i mapy (50 `.mp2`, 47 `.mx2`), **původní editor `EDITOR2.EXE`** (pozice objektů
+  pro T96) a savy původní hry `GAMES\*.GM1` (zatím jen `TUTORIAL.GM1`).
+
 **Zjištění, která mění zadání:**
 
 1. **Savy jsou ve formátu fheroes2**, který se mění s verzemi fheroes2 (číslo `10032`). Je veřejně popsaný jen zdrojovým
@@ -54,7 +58,7 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
   hru podle obsahu souboru.
 - **Jeden 3D vzhled pro obě hry**, sdílené modely; HoMM2 může mít vlastní barevnou paletu terénu.
 - **Mapy `.fh2m`** (editor fheroes2) až po `.mp2`/`.mx2` — volitelný task T104.
-- **Savy původní HoMM2** (DOS / Windows `.GM1`) mimo rozsah, uživatel hraje přes fheroes2.
+- **Savy původní HoMM2** (`.GM1` z DOSBoxu) — rozhodnutí uživatele čeká (T91); návrh: nejdřív savy fheroes2, `.GM1` jako T105.
 
 ## Přehled a pořadí
 
