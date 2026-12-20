@@ -199,6 +199,26 @@ Modely budov v interiéru města (M8, `src/render/interior/factions/`). Klíč `
 | `interior.3.34` | Peklo | hell hole | `inferno.ts` | 👀 2026-12-20 | hořící kráter v černé skále (41 + hroty kolem) |
 | `interior.3.35` | Peklo | fire lake | `inferno.ts` | 👀 2026-12-20 | lávové jezero s ostrůvkem a ohnivým sloupem (42 + další sloupy) |
 | `interior.3.36` | Peklo | forsaken palace | `inferno.ts` | 👀 2026-12-20 | černý palác z rohatých věží (43 vyšší s ohnivou korunou) |
+| `interior.4.0` | Nekropole | mage guild 1 | `necropolis.ts` | 👀 2026-12-20 | černá hranolová věž, patro se zeleným oknem na stupeň (0–4), zelená koule |
+| `interior.4.5` | Nekropole | tavern | `necropolis.ts` | 👀 2026-12-20 | tmavá gotická síň, lebka na štítu |
+| `interior.4.6` | Nekropole | shipyard | `necropolis.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.4.10` | Nekropole | village hall | `necropolis.ts` | 👀 2026-12-20 | gotická síň s jehlanovou věží, s každým stupněm další věže, kapitol zelený prstenec (10–13) |
+| `interior.4.14` | Nekropole | marketplace | `necropolis.ts` | 👀 2026-12-20 | tmavé stánky, lebky |
+| `interior.4.15` | Nekropole | resource silo | `necropolis.ts` | 👀 2026-12-20 | tmavá krypta, ruda a dřevo |
+| `interior.4.16` | Nekropole | blacksmith | `necropolis.ts` | 👀 2026-12-20 | černá kovárna se zeleným ohněm |
+| `interior.4.17` | Nekropole | cover of darkness | `necropolis.ts` | 👀 2026-12-20 | černý obelisk vydechující temný mrak |
+| `interior.4.18` | Nekropole | unearthed graves | `necropolis.ts` | 👀 2026-12-20 | rozkopané hroby s náhrobky (19 víc hrobů, plot) |
+| `interior.4.20` | Nekropole | ship | `necropolis.ts` | 👀 2026-12-20 | sdílený model `shared.ts` |
+| `interior.4.21` | Nekropole | necromancy amplifier | `necropolis.ts` | 👀 2026-12-20 | kruh kostěných sloupů kolem zelené koule |
+| `interior.4.22` | Nekropole | skeleton transformer | `necropolis.ts` | 👀 2026-12-20 | tmavá dílna s násypkou a kostmi |
+| `interior.4.26` | Nekropole | grail | `necropolis.ts` | 👀 2026-12-20 | Vězení duší: klec z kostěných žeber se zelenými dušemi |
+| `interior.4.30` | Nekropole | cursed temple | `necropolis.ts` | 👀 2026-12-20 | zřícený chrám s polámanými sloupy (37 + štít) |
+| `interior.4.31` | Nekropole | graveyard | `necropolis.ts` | 👀 2026-12-20 | náhrobky, mrtvý strom, plot (38 + krypta) |
+| `interior.4.32` | Nekropole | tomb of souls | `necropolis.ts` | 👀 2026-12-20 | hrobka v mohyle se zelenými dveřmi (39 + jehlanová věž) |
+| `interior.4.33` | Nekropole | estate | `necropolis.ts` | 👀 2026-12-20 | temné panství se dvěma věžemi (40 + třetí věž a balkon) |
+| `interior.4.34` | Nekropole | mausoleum | `necropolis.ts` | 👀 2026-12-20 | kupolové mauzoleum na stupních (41 + zelené urny) |
+| `interior.4.35` | Nekropole | hall of darkness | `necropolis.ts` | 👀 2026-12-20 | gotická síň s cimbuřím a temným rytířem (42 + věž) |
+| `interior.4.36` | Nekropole | dragon vault | `necropolis.ts` | 👀 2026-12-20 | černá skála s jeskyní, dračí lebka a žebra (43 + druhá skála) |
 
 ## Materiály
 
