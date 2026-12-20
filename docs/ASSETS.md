@@ -104,6 +104,14 @@ Stav schválení: ⬜ rozpracováno · 👀 čeká na kontrolu v galerii · ✅ 
 | `landmark.graveyard` | landmark | HoMM2 304 | `landmarks.ts` | ✅ 2026-12-20 (pro začátek, méně detailní) | kamenná zeď s železným plotem a branou na jihu, náhrobky a kříže v řadách, dva suché stromy vzadu (T99, `OBJNMUL2.ICN` 208) |
 | `landmark.witch-doctor` | landmark | HoMM2 306 | `landmarks.ts` | ✅ 2026-12-20 (pro začátek, méně detailní) | kulatá hliněná chýše na kůlech s vysokou doškovou střechou a žebříkem ke dveřím (T99, `OBJNMULT.ICN` 69) |
 | `landmark.standing-stones` | landmark | HoMM2 307 | `landmarks.ts` | ✅ 2026-12-20 (pro začátek, méně detailní) | kruh vztyčených kamenů s překlady (T99, `OBJNMULT.ICN` 84) |
+| `landmark.sphinx` | landmark | HoMM2 300 | `landmarks.ts` | 👀 | ležící lví tělo s lidskou hlavou a zlatou čelenkou z pískovce na písečném podstavci, vchod pod hrudí (T99, `OBJNDSRT.ICN` 87) |
+| `landmark.manor` | landmark | HoMM2 301 (Xanadu) | `landmarks.ts` | 👀 | šedé kamenné sídlo s červenou střechou, tři kulaté věže s kuželovými střechami, zahrada s keři a cypřiši (T99, `OBJNSWMP.ICN` 81) |
+| `landmark.oracle` | landmark | HoMM2 302 | `landmarks.ts` | 👀 | vysoké špičaté skály kolem jezírka, květiny na břehu (T99, `OBJNGRA2.ICN` 125) |
+| `landmark.daemon-cave` | landmark | HoMM2 303 | `landmarks.ts` | 👀 | skalní kopec jako hlava netvora: obočí, žhnoucí oči, tlama s tesáky jako vchod; `kind` 1 = poušť (hnědý kámen) (T99, `OBJNLAVA.ICN` 115, `OBJNDSRT.ICN` 117) |
+| `landmark.alchemist-tower` | landmark | HoMM2 308:1 | `landmarks.ts` | 👀 | štíhlá dřevěná věž s balkonem, doškovým kuželem a komínem, sud u paty (T99, `X_LOC1.ICN` 3) |
+| `landmark.stables` | landmark | HoMM2 308:3 | `landmarks.ts` | 👀 | dlouhá dřevěná stáj s tmavou střechou, otevřené boxy, hlava koně, ohrada, kupka sena (T99, `X_LOC2.ICN` 4) |
+| `landmark.sea-rock` | landmark | HoMM2 308:4, 308:5 | `landmarks.ts` | 👀 | skalní ostrůvek s mořskou pannou (`kind` 0) nebo dvěma sirénami (`kind` 1) (T99, `X_LOC2.ICN` 37, 101) |
+| `landmark.magi-eye` | landmark | HoMM2 308:7 | `landmarks.ts` | 👀 | kruh kamenů s fialovým zářícím okem (T99, `X_LOC3.ICN` 50); chýše mágů 308:6 = `landmark.witch-doctor` `kind` 1 (na kořenech), aréna 308:2 = `landmark.colosseum` |
 | `visitable.watering-place` | visitable | HotA 144/3 | `visitables.ts` | ✅ 2026-12-20 | blátivé jezírko s rákosím, dlouhé dřevěné koryto s vodou na kozách a vědro (T90) |
 
 ## Materiály

@@ -119,6 +119,14 @@ export const AVAILABLE_GENERATORS: Readonly<Record<string, ModelCategory>> = {
   'landmark.graveyard': 'landmark',
   'landmark.witch-doctor': 'landmark',
   'landmark.standing-stones': 'landmark',
+  'landmark.sphinx': 'landmark',
+  'landmark.manor': 'landmark',
+  'landmark.oracle': 'landmark',
+  'landmark.daemon-cave': 'landmark',
+  'landmark.alchemist-tower': 'landmark',
+  'landmark.stables': 'landmark',
+  'landmark.sea-rock': 'landmark',
+  'landmark.magi-eye': 'landmark',
   'landmark.sub-gate': 'landmark',
   'landmark.monolith': 'landmark',
   'landmark.garrison': 'landmark',
@@ -337,10 +345,10 @@ const BY_CLASS: Record<number, CatalogEntry> = {
   59: e('resource.flotsam', 'single', 0.2, { rotation: 'random', float: -0.05 }), // ocean bottle
   13: e('landmark.tower', 'single', 2.0, { rotation: 'fixed', scale: [1, 1], params: { kind: 0 } }), // cartographer
   // HoMM2 objects without a HoMM3 class (M7, T94/T99): the closest existing generator until they get their own
-  300: e('visitable.ruin', 'single', 1.4, { rotation: 'fixed', scale: [1, 1], params: { kind: 2 } }), // sphinx
-  301: e('landmark.school', 'single', 1.8, { rotation: 'fixed', scale: [1, 1], params: { kind: 1 } }), // xanadu
-  302: e('landmark.tower', 'single', 2.0, { rotation: 'fixed', scale: [1, 1], params: { kind: 2 } }), // oracle
-  303: e('landmark.bank', 'single', 1.5, { rotation: 'fixed', scale: [1, 1], params: { kind: 7 } }), // daemon cave
+  300: e('landmark.sphinx', 'single', 1.0, { rotation: 'fixed', scale: [1, 1] }), // sphinx (T99)
+  301: e('landmark.manor', 'single', 1.9, { rotation: 'fixed', scale: [1, 1] }), // xanadu (T99)
+  302: e('landmark.oracle', 'single', 1.6, { rotation: 'fixed', scale: [1, 1] }), // oracle (T99)
+  303: e('landmark.daemon-cave', 'single', 1.4, { rotation: 'fixed', scale: [1, 1], subclassParam: 'kind' }), // daemon cave (T99; sub 1 = desert)
   304: e('landmark.graveyard', 'single', 1.1, { rotation: 'fixed', scale: [1, 1] }), // graveyard (T99)
   305: e('landmark.gazebo', 'single', 1.3, { rotation: 'fixed', scale: [1, 1] }), // gazebo (T99)
   306: e('landmark.witch-doctor', 'single', 1.6, { rotation: 'fixed', scale: [1, 1] }), // witch doctor's hut (T99)
@@ -384,6 +392,14 @@ function hotaRules(): Record<string, CatalogEntry> {
   const flat = (generator: string, height: number, more: Partial<CatalogEntry> = {}) => e(generator, 'single', height, { rotation: 'random', ...more });
   const fixed = (generator: string, height: number, more: Partial<CatalogEntry> = {}) => e(generator, 'single', height, { rotation: 'fixed', scale: [1, 1], ...more });
   const r: Record<string, CatalogEntry> = {
+    // HoMM2 Price of Loyalty objects (class 308, subtype from mp2objects `expansionKind`, T99)
+    '308:1': fixed('landmark.alchemist-tower', 1.7),
+    '308:2': fixed('landmark.colosseum', 1.6),
+    '308:3': fixed('landmark.stables', 1.1),
+    '308:4': fixed('landmark.sea-rock', 0.8, kind(0)),
+    '308:5': fixed('landmark.sea-rock', 0.9, kind(1)),
+    '308:6': fixed('landmark.witch-doctor', 1.3, kind(1)),
+    '308:7': fixed('landmark.magi-eye', 0.5),
     // 139 decorations
     '139:0': flat('visitable.cargo', 0.4, kind(0)),
     '139:1': flat('visitable.cargo', 0.5, kind(1)),

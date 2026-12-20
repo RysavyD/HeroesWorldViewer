@@ -452,7 +452,7 @@ export function h2ObjectClass(type: number, icn: number, frame: number, terrain 
     case H2T.SKELETON:
       return c(OBJ.CORPSE);
     case H2T.DAEMON_CAVE:
-      return c(H2_CLASS.DAEMON_CAVE);
+      return c(H2_CLASS.DAEMON_CAVE, icn === ICN.OBJNDSRT ? 1 : 0); // 1 = desert (brown rock)
     case H2T.TREASURE_CHEST:
       return icn === ICN.OBJNWATR ? c(OBJ.SEA_CHEST) : c(OBJ.TREASURE_CHEST);
     case H2T.FAERIE_RING:
@@ -622,12 +622,30 @@ export function h2ObjectClass(type: number, icn: number, frame: number, terrain 
     case H2T.TRAVELLER_TENT:
       return c(10);
     case H2T.EXPANSION_OBJECT:
-      return c(H2_CLASS.EXPANSION_OBJECT);
+      return c(H2_CLASS.EXPANSION_OBJECT, expansionKind(icn, frame));
     case H2T.JAIL:
       return c(OBJ.PRISON);
   }
   return decorationClass(icn, frame, terrain);
 }
+
+/**
+ * Price of Loyalty object (class 308) by its sprite (T99): 1 alchemist's tower, 2 arena, 3 stables, 4 mermaid,
+ * 5 sirens, 6 hut of the magi, 7 eye of the magi; 0 other (generic model). Keyed by the frame of the action part,
+ * which is fixed per object (the animation frames are separate parts), as found on 97 maps.
+ */
+export function expansionKind(icn: number, frame: number): number {
+  return EXPANSION_KINDS[`${icn}:${frame}`] ?? 0;
+}
+const EXPANSION_KINDS: Readonly<Record<string, number>> = {
+  [`${ICN.X_LOC1}:3`]: 1,
+  [`${ICN.X_LOC1}:70`]: 2,
+  [`${ICN.X_LOC2}:4`]: 3,
+  [`${ICN.X_LOC2}:37`]: 4,
+  [`${ICN.X_LOC2}:101`]: 5,
+  [`${ICN.X_LOC3}:30`]: 6,
+  [`${ICN.X_LOC3}:50`]: 7,
+};
 
 /** Objects without a type (or "nothing special"): the class from the sprite set. */
 function decorationClass(icn: number, _frame: number, terrain: number): H2Class | undefined {

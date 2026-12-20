@@ -1130,9 +1130,21 @@ export const witchDoctor = gen('landmark.witch-doctor', { w: 1, h: 1, height: 1.
   const out: Part[] = [];
   const H = p.height;
   const s = seg(ctx, 10, 6);
-  const floor = H * 0.3, r = 0.3;
+  // kind 1 = hut of the magi (Price of Loyalty): squat hut on gnarled red roots instead of stilts
+  const magi = p.kind === 1;
+  const floor = H * (magi ? 0.16 : 0.3), r = magi ? 0.34 : 0.3;
   const stilts: BufferGeometry[] = [];
-  for (let i = 0; i < 4; i++) {
+  if (magi) {
+    const roots: BufferGeometry[] = [];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.3;
+      const mid: V3 = [Math.cos(a) * r * 1.1, floor * 0.5, Math.sin(a) * r * 1.1];
+      roots.push(tube([Math.cos(a) * r * 0.6, floor, Math.sin(a) * r * 0.6], mid, 0.03, 0.022, 4));
+      roots.push(tube(mid, [Math.cos(a) * r * 1.45, 0, Math.sin(a) * r * 1.45], 0.022, 0.01, 4));
+    }
+    out.push([merge(roots), 'ashlar-red']);
+  }
+  for (let i = 0; i < (magi ? 0 : 4); i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     stilts.push(tube([Math.cos(a) * r * 0.8, 0, Math.sin(a) * r * 0.8], [Math.cos(a) * r * 0.8, floor, Math.sin(a) * r * 0.8], 0.025, 0.022, 4));
   }
@@ -1145,10 +1157,10 @@ export const witchDoctor = gen('landmark.witch-doctor', { w: 1, h: 1, height: 1.
     stilts.push(tube([-0.07, floor * f, lz0 + (lz1 - lz0) * f], [0.07, floor * f, lz0 + (lz1 - lz0) * f], 0.008, 0.008, 3));
   }
   out.push([merge(stilts), 'wood']);
-  out.push([new CylinderGeometry(r, r * 1.05, H * 0.28, s).translate(0, floor + H * 0.14, 0), 'mud']);
+  out.push([new CylinderGeometry(r, r * 1.05, H * 0.28, s).translate(0, floor + H * 0.14, 0), magi ? 'wood' : 'mud']);
   out.push([opening(-0.07, 0.07, floor + 0.02, floor + H * 0.2, r + 0.005), 'shadow']);
   out.push([new ConeGeometry(r + 0.12, H * 0.42, s).translate(0, floor + H * 0.28 + H * 0.21, 0), 'roof-thatch']);
-  out.push([new ConeGeometry(0.04, 0.1, 5).translate(0, H * 0.98, 0), 'gold']);
+  out.push([new ConeGeometry(0.04, 0.1, 5).translate(0, floor + H * 0.7 + 0.03, 0), 'gold']);
   return out;
 });
 
@@ -1178,10 +1190,175 @@ export const standingStones = gen('landmark.standing-stones', { w: 2, h: 1, heig
   return out;
 });
 
+/** Sphinx (HoMM2, class 300): a lying lion body with a human head and headdress, gold sandstone on a sand base. */
+export const sphinx = gen('landmark.sphinx', { w: 2, h: 1, height: 1.0 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const s = seg(ctx, 10, 6);
+  out.push([lumpyBlob(waveNoise(rng.fork('n'), 3, [1, 2]), waveNoise(rng.fork('f'), 3, [4, 7]), seg(ctx, 2, 1), [0, 0, 0], 0.62, 0.12), 'sand']);
+  const body: BufferGeometry[] = [];
+  const ls = Math.max(4, s - 3);
+  body.push(new SphereGeometry(1, s, ls).scale(0.42, 0.2, 0.21).translate(0.12, 0.22, 0)); // torso
+  body.push(new SphereGeometry(1, s, ls).scale(0.2, 0.17, 0.24).translate(0.42, 0.16, 0)); // haunch
+  body.push(new SphereGeometry(1, s, ls).scale(0.2, 0.24, 0.2).translate(-0.22, 0.3, 0)); // chest
+  for (const z of [-0.11, 0.11]) body.push(new BoxGeometry(0.42, 0.08, 0.09).translate(-0.48, 0.05, z)); // front paws
+  body.push(new SphereGeometry(0.12, s, ls).scale(0.95, 1.1, 0.9).translate(-0.34, 0.2 + H * 0.4, 0)); // head
+  body.push(tube([0.58, 0.12, 0.05], [0.62, 0.04, 0.22], 0.02, 0.015, 4)); // tail
+  out.push([merge(body), 'sand-stone']);
+  // nemes headdress: lappets over the shoulders and a band on the brow
+  out.push([merge([
+    new SphereGeometry(0.13, s, ls, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.85, 1, 1.1).translate(-0.29, 0.21 + H * 0.4, 0),
+    new BoxGeometry(0.06, 0.2, 0.08).translate(-0.33, 0.2 + H * 0.26, -0.15),
+    new BoxGeometry(0.06, 0.2, 0.08).translate(-0.33, 0.2 + H * 0.26, 0.15),
+  ]), 'gold']);
+  out.push([opening(-0.05, 0.1, 0, 0.13, 0.215), 'shadow']);
+  return out;
+});
+
+/** Xanadu (HoMM2, class 301): a grey stone manor with red steep roofs, round corner towers with conical caps, a garden. */
+export const manor = gen('landmark.manor', { w: 3, h: 2, height: 1.9 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  const H = p.height;
+  const hi = ctx.detail === 'high';
+  const r = { x0: -0.8, x1: 0.55, z0: -0.45, z1: 0.2 };
+  const wallH = H * 0.42;
+  out.push([box(r.x0, r.x1, 0, wallH, r.z0, r.z1), 'stone']);
+  out.push([gableRoof(r, wallH, H * 0.25), 'roof-tiles']);
+  dark.push(opening(-0.2, -0.08, 0, wallH * 0.45, r.z1 + 0.003));
+  for (let i = 0; i < 4; i++) dark.push(opening(r.x0 + 0.12 + i * 0.36, r.x0 + 0.2 + i * 0.36, wallH * 0.55, wallH * 0.85, r.z1 + 0.003));
+  const stone: BufferGeometry[] = [], roofs: BufferGeometry[] = [];
+  tower(0.1, 0.28, 0.17, H * 0.6, H * 0.32, hi, stone, roofs);
+  tower(0.62, 0.2, 0.16, H * 0.62, H * 0.32, hi, stone, roofs);
+  tower(-0.85, 0.15, 0.13, H * 0.48, H * 0.25, hi, stone, roofs);
+  out.push([merge(stone), 'stone'], [merge(roofs), 'roof-tiles']);
+  out.push([box(-0.2, -0.08, 0, 0.012, r.z1, p.h / 2), 'stone']); // path to the door
+  // a garden: round bushes and two slim cypresses
+  const bushes: BufferGeometry[] = [];
+  for (let i = 0; i < seg(ctx, 8, 4); i++) bushes.push(new SphereGeometry(rng.range(0.07, 0.12), 6, 4).translate(rng.range(-1.2, 1.2), 0.07, rng.range(0.45, 0.85)));
+  bushes.push(new ConeGeometry(0.06, 0.42, 6).translate(-0.32, 0.21, 0.42), new ConeGeometry(0.06, 0.42, 6).translate(0.05, 0.21, 0.5));
+  out.push([merge(bushes), 'leaves']);
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
+/** Oracle (HoMM2, class 302): tall pointed rocks around a little pond, flowers on the bank. */
+export const oracle = gen('landmark.oracle', { w: 3, h: 2, height: 1.6 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const spires: BufferGeometry[] = [];
+  const spots: [number, number, number][] = [[-0.95, -0.2, 0.75], [-0.55, -0.45, 1], [-0.15, -0.55, 0.55], [0.35, -0.5, 0.95], [0.85, -0.25, 0.7], [-0.75, 0.4, 0.6], [0.95, 0.35, 0.45]];
+  for (const [x, z, k] of spots) {
+    const h = H * k * rng.range(0.9, 1.05), rad = 0.13 + k * 0.08;
+    spires.push(new ConeGeometry(rad, h, seg(ctx, 7, 5)).scale(1, 1, 0.8).rotateZ(rng.range(-0.08, 0.08)).translate(x, h / 2, z));
+  }
+  out.push([merge(spires), 'stone']);
+  out.push([new CircleGeometry(0.42, seg(ctx, 14, 8)).rotateX(-Math.PI / 2).scale(1.3, 1, 0.7).translate(0.05, 0.02, 0.1), 'water-still']);
+  const blooms: BufferGeometry[] = [];
+  for (let i = 0; i < seg(ctx, 14, 6); i++) blooms.push(new SphereGeometry(0.025, 4, 3).translate(rng.range(-1.1, 1.1), 0.03, rng.range(0.45, 0.8)));
+  out.push([merge(blooms), 'petals']);
+  return out;
+});
+
+/** Daemon cave (HoMM2, class 303): a rock mound shaped like a monster's head, glowing eyes, a fanged mouth as the entrance. */
+export const daemonCave = gen('landmark.daemon-cave', { w: 2, h: 2, height: 1.4 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const rock: MaterialKey = p.kind === 1 ? 'sand-stone' : 'stone-dark';
+  out.push([lumpyBlob(waveNoise(rng.fork('n'), 5, [1.5, 3.5]), waveNoise(rng.fork('f'), 4, [6, 10]), seg(ctx, 3, 2), [0, 0, -0.1], 0.85, H * 0.95), rock]);
+  // brow ridges and a crooked snout over the mouth
+  out.push([merge([
+    new SphereGeometry(0.16, 6, 4).scale(1.4, 0.5, 0.8).translate(-0.24, H * 0.72, 0.55),
+    new SphereGeometry(0.16, 6, 4).scale(1.4, 0.5, 0.8).translate(0.24, H * 0.72, 0.55),
+    new SphereGeometry(0.12, 6, 4).scale(1, 0.8, 1.1).translate(0, H * 0.55, 0.68),
+  ]), rock]);
+  out.push([merge([new SphereGeometry(0.05, 6, 4).translate(-0.24, H * 0.64, 0.66), new SphereGeometry(0.05, 6, 4).translate(0.24, H * 0.64, 0.66)]), 'lava']);
+  out.push([new CircleGeometry(0.26, seg(ctx, 10, 6), 0, Math.PI).scale(1.2, 1.3, 1).translate(0, 0, 0.74), 'shadow']);
+  const fangs: BufferGeometry[] = [];
+  for (let i = 0; i < 5; i++) {
+    const x = -0.24 + i * 0.12;
+    fangs.push(new ConeGeometry(0.03, 0.12, 4).rotateX(Math.PI).translate(x, H * 0.32 - (i % 2) * 0.03, 0.76));
+  }
+  out.push([merge(fangs), 'bone']);
+  return out;
+});
+
+/** Alchemist's tower (Price of Loyalty): a slim wooden tower with a balcony, a thatched cone and a crooked chimney. */
+export const alchemistTower = gen('landmark.alchemist-tower', { w: 1, h: 1, height: 1.7 }, (p, _rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const s = seg(ctx, 10, 6);
+  out.push([new CylinderGeometry(0.3, 0.36, H * 0.12, s).translate(0, H * 0.06, 0), 'stone']);
+  out.push([new CylinderGeometry(0.22, 0.27, H * 0.5, s).translate(0, H * 0.12 + H * 0.25, 0), 'wood']);
+  out.push([new CylinderGeometry(0.3, 0.3, 0.04, s).translate(0, H * 0.62, 0), 'wood']); // balcony
+  out.push([new TorusGeometry(0.3, 0.012, 3, s).rotateX(Math.PI / 2).translate(0, H * 0.62 + 0.08, 0), 'wood']);
+  out.push([new CylinderGeometry(0.18, 0.2, H * 0.14, s).translate(0, H * 0.62 + H * 0.07, 0), 'plaster']);
+  out.push([new ConeGeometry(0.28, H * 0.22, s).translate(0, H * 0.76 + H * 0.11, 0), 'roof-thatch']);
+  out.push([tube([0.08, H * 0.85, 0], [0.12, H * 1.0, 0.02], 0.025, 0.02, 5), 'metal']);
+  out.push([opening(-0.07, 0.07, H * 0.12, H * 0.12 + 0.2, 0.25), 'shadow']);
+  out.push([new CylinderGeometry(0.06, 0.06, 0.12, 6).translate(0.34, 0.06, 0.2), 'wood']); // barrel
+  return out;
+});
+
+/** Stables (Price of Loyalty): a long timber stable with a red roof and open stalls facing south, hay by the side. */
+export const stables = gen('landmark.stables', { w: 3, h: 2, height: 1.1 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const dark: BufferGeometry[] = [];
+  const H = p.height;
+  const r = { x0: -p.w / 2 + 0.25, x1: p.w / 2 - 0.45, z0: -0.45, z1: 0.3 };
+  const wallH = H * 0.55;
+  out.push([box(r.x0, r.x1, 0, wallH, r.z0, r.z1), 'wood']);
+  out.push([gableRoof(r, wallH, H * 0.3, 0.1), 'roof-dark']);
+  const stalls = 4;
+  const w = (r.x1 - r.x0) / stalls;
+  for (let i = 0; i < stalls; i++) dark.push(opening(r.x0 + i * w + 0.06, r.x0 + (i + 1) * w - 0.06, 0, wallH * 0.75, r.z1 + 0.003));
+  // a horse head in one stall, a fence rail in front
+  out.push([new BoxGeometry(0.07, 0.1, 0.16).translate(r.x0 + w * 1.5, wallH * 0.55, r.z1 + 0.04), 'hide-light']);
+  out.push([merge([tube([r.x0, 0.18, r.z1 + 0.25], [r.x1, 0.18, r.z1 + 0.25], 0.012, 0.012, 3), tube([r.x0, 0, r.z1 + 0.25], [r.x0, 0.22, r.z1 + 0.25], 0.015, 0.015, 3), tube([r.x1, 0, r.z1 + 0.25], [r.x1, 0.22, r.z1 + 0.25], 0.015, 0.015, 3)]), 'wood']);
+  out.push([lump(rng.fork('hay'), seg(ctx, 1, 0), [r.x1 + 0.25, 0.08, r.z1 - 0.05], 0.18), 'leaves-dead']);
+  out.push([merge(dark), 'shadow']);
+  return out;
+});
+
+/** Mermaid and sirens (Price of Loyalty; kind 0 mermaid, 1 sirens): a rocky islet with figures; the water is the map's. */
+export const seaRock = gen('landmark.sea-rock', { w: 2, h: 1, height: 0.8 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  const H = p.height;
+  const sirens = p.kind === 1;
+  const rocks: BufferGeometry[] = [];
+  const n = sirens ? 6 : 3;
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * (p.w * 0.7 / n) + rng.range(-0.05, 0.05);
+    rocks.push(lump(rng.fork(`r${i}`), seg(ctx, 1, 0), [x, 0.05, rng.range(-0.1, 0.1)], rng.range(0.18, 0.28), 0.6));
+  }
+  out.push([merge(rocks), 'stone-dark']);
+  out.push([lump(rng.fork('m'), 0, [0, 0.12, 0.05], 0.12, 0.4), 'moss']);
+  const figures = sirens ? [-0.35, 0.3] : [0];
+  for (const x of figures) {
+    const y0 = 0.2;
+    out.push([new SphereGeometry(0.08, 6, 5).scale(1, 1.6, 0.8).translate(x, y0 + 0.12, 0), 'skin']);
+    out.push([new SphereGeometry(0.05, 6, 5).translate(x, y0 + H * 0.38, 0), 'skin']);
+    out.push([new SphereGeometry(0.06, 6, 4).scale(1, 1.3, 0.8).translate(x, y0 + H * 0.36, -0.03), sirens ? 'hide-dark' : 'gold']); // hair
+    if (sirens) out.push([new ConeGeometry(0.11, 0.22, 6).translate(x, y0 + 0.08, 0), 'cloth']); // dress
+    else out.push([tube([x, y0, 0], [x + 0.25, 0.08, 0.12], 0.06, 0.02, 6), 'kelp']); // fish tail
+  }
+  return out;
+});
+
+/** Eye of the magi (Price of Loyalty): a low cairn holding a glowing violet eye-stone. */
+export const magiEye = gen('landmark.magi-eye', { w: 1, h: 1, height: 0.5 }, (p, rng, ctx) => {
+  const out: Part[] = [];
+  stoneRing(0, 0, 0.18, seg(ctx, 7, 5), 0.07, rng.fork('r'), 'stone-dark', out);
+  out.push([new SphereGeometry(0.11, seg(ctx, 10, 6), seg(ctx, 8, 5)).translate(0, p.height * 0.35, 0), 'portal']);
+  out.push([new SphereGeometry(0.045, 6, 4).translate(0, p.height * 0.35, 0.08), 'shadow']);
+  return out;
+});
+
 /** All generators of this chunk (registry.ts). */
 export const generators: ModelGenerator<any>[] = [
   bank, windmill, waterWheel, witchHut, scholar, survivor, mercCamp, keyTent, faerieRing, tomb,
   subGate, monolith, garrison, towerLandmark, observatory, school, temple, shipwreck, shipyard,
   boat, whirlpool, altar, coverDarkness, denThieves, blackMarket, pillarFire, prison, tradingPost, sandPit, freelancersGuild, questGuard, wagon,
   warehouse, colosseum, junkman, gazebo, graveyard, witchDoctor, standingStones,
+  sphinx, manor, oracle, daemonCave, alchemistTower, stables, seaRock, magiEye,
 ];
