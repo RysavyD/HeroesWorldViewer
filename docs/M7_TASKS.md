@@ -58,13 +58,14 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
   hru podle obsahu souboru.
 - **Jeden 3D vzhled pro obě hry**, sdílené modely; HoMM2 může mít vlastní barevnou paletu terénu.
 - **Mapy `.fh2m`** (editor fheroes2) až po `.mp2`/`.mx2` — volitelný task T104.
-- **Savy původní HoMM2** (`.GM1` z DOSBoxu) — rozhodnutí uživatele čeká (T91); návrh: nejdřív savy fheroes2, `.GM1` jako T105.
+- **Savy obou her** (rozhodnutí uživatele 2026-12-20): savy fheroes2 (T97, T98) i savy původní HoMM2 `.GM1` z DOSBoxu (T105, T106).
+  Formát `.GM1` popsaný není, zmapujeme ho rozdílovými savy jako u HoMM3 (T14–T19).
 
 ## Přehled a pořadí
 
 | # | Task | Data | Závisí na | Velikost |
 |---|---|---|---|---|
-| T91 ◐ | Inventura a rozhodnutí: `.gitignore`, audit nezávislosti `World` a katalogu, mapování terénů a objektů → `H2_NOTES.md` | 🧪 + 👤 | — | S–M |
+| T91 ✅ | Inventura a rozhodnutí: `.gitignore`, audit nezávislosti `World` a katalogu, mapování terénů a objektů → `H2_NOTES.md` | 🧪 + 👤 | — | S–M |
 | T92 | Čtení `AGG` (`agg.ts`), spritů `ICN` a dlaždic `TIL` s paletou (`icn.ts`), CLI `npm run agg -- list\|icn` | 🗺️ | T91 | M |
 | T93 | Parser map `.mp2` / `.mx2` (`mp2.ts`): hlavička, dlaždice, objekty a addony, města, hrdinové; syntetická mapa v `builders.ts` | 🧪 + 🗺️ | T91 | L |
 | T94 | Katalog HoMM2: sprity ICN → druh objektu → třída H3 nebo `h2:*`, terény, 6 frakcí; `inspect stats\|coverage --h2` | 🗺️ | T92, T93 | M |
@@ -78,6 +79,8 @@ Stav tasků odškrtávej zde (✅ v tabulce i v nadpisu tasku), souhrn milníku 
 | T102 | Sdílený odkaz `v1` s daty HoMM2, galerie (HoMM2 sprity jako reference), referenční pohledy | 🧪 + 🗺️ | T95, T101 | S |
 | T103 | Uzavření M7: kritéria M1, M2, M4 na mapě i savu HoMM2, ROADMAP / PROGRESS | 🗺️ + 👤 | vše | S |
 | T104 | (volitelné) Mapy `.fh2m` z editoru fheroes2 | 🗺️ | T93 | M |
+| T105 | Průzkum savů původní HoMM2 `.GM1` (rozdílové páry z DOSBoxu) → `H2SAVE_FORMAT.md` | 🗺️ | T96 | M–L |
+| T106 | Čtení savů původní HoMM2 (`h2save.ts`), spojení s mapou, loader rozliší `.GM1` HoMM2 od HoMM3 | 🧪 + 🗺️ | T93, T105 | L |
 
 Doporučené pořadí: **T91** a souběžně **T96** (uživatel na PC s hrou), pak T92 → T93 → T94 / T95, savy T97 → T98,
 modely T99 → T100 s T101, nakonec T102 a T103.
@@ -94,7 +97,7 @@ modely T99 → T100 s T101, nakonec T102 a T103.
 - Zkopírovat mapy z `C:\Program Files\fheroes2\maps` do `local/maps/h2/` (gitem ignorováno).
 - **Hotovo, když:** `H2_NOTES.md` má mapování a uživatel potvrdil rozhodnutí výše.
 
-**Stav (2026-12-20):** hotovo až na rozhodnutí uživatele o savech (fheroes2 / původní `.GM1`). `H2_NOTES.md`: rozložení
+**Stav (2026-12-20):** hotovo až na rozhodnutí o savech — 2026-12-20 uživatel chce obojí (T105, T106). `H2_NOTES.md`: rozložení
 `.mp2` ověřené na 97 mapách (hlavička 428 B, dlaždice 20 B, addony 15 B), terény podle indexu TIL → `Terrain`, frakce →
 styly měst, audit herní nezávislosti; mapy zkopírované do `local/maps/h2/`.
 
@@ -135,6 +138,7 @@ Udělá uživatel na `C:\Prace` (fheroes2), výsledek do `local/reference/m7/` (
 | `h2a` | nová hra (Standard Game) na mapě The Price of Loyalty (`.mx2`), hned 1. den, save + screenshot + jméno hrdiny |
 | `h2b` | po pár tazích: hrdina popojde, obsadí důl, sebere objekt (zapsat co a kde) |
 | `h2c` | jiná mapa (`.mp2`, The Succession Wars), jiná frakce, město s pár budovami |
+| `o2a`, `o2b`, `o2c` | totéž v původní HoMM2 (DOSBox, `GAMES\*.GM1`) na **stejných mapách** jako `h2a`–`h2c` — umožní porovnat oba formáty |
 | pozice | u 3–5 objektů zapsat souřadnice z editoru fheroes2 |
 
 - **Hotovo, když:** v `local/reference/m7/` jsou savy, screeny a `notes.txt`.
@@ -169,6 +173,6 @@ Udělá uživatel na `C:\Prace` (fheroes2), výsledek do `local/reference/m7/` (
 ## T103 — Uzavření M7
 
 - Kritéria na reálných datech: **M1** 3+ mapy HoMM2 bez chyby, objekty na dlaždicích z editoru; **M2** hrdinové, sebrané
-  objekty, vlastníci ze savů fheroes2; **M4** 3 referenční pohledy, export 8 192 px, ≥ 30 FPS na střední kvalitě.
+  objekty, vlastníci ze savů fheroes2 i původní HoMM2; **M4** 3 referenční pohledy, export 8 192 px, ≥ 30 FPS na střední kvalitě.
 - Odškrtat M7 v `ROADMAP.md`, `PROGRESS.md` přepnout na M8.
 - **Hotovo, když:** uživatel potvrdí tabulku ověření.
