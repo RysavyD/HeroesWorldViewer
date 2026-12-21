@@ -80,8 +80,8 @@ document.getElementById('overall')!.innerHTML = `
   ${bar(overall, 'celkem')}
   ${current ? `<p class="current">Aktuální milník: <a href="#${current.id}">${current.id} — ${inline(current.title)}</a></p>` : ''}`;
 document.getElementById('milestones')!.innerHTML = roadmap.milestones.map(renderMilestone).join('');
-document.getElementById('footer')!.textContent =
-  `Vygenerováno ${new Date(roadmap.builtAt).toLocaleString('cs-CZ')}.`;
+document.getElementById('footer')!.innerHTML =
+  `Vygenerováno ${new Date(roadmap.builtAt).toLocaleString('cs-CZ')}. · Kontakt: <a href="mailto:sqwert@seznam.cz">sqwert@seznam.cz</a>`;
 // Rozbalený je jen jeden milník: ten z odkazu #M5, jinak aktuální (první nedokončený).
 function openMilestone(id: string | undefined): void {
   const el = id ? document.getElementById(id) : null;
