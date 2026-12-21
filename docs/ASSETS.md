@@ -421,7 +421,12 @@ Procedurální `creatures.ts` zůstává jako záloha — kde GLB chybí, kresl�
   u bytostí, čelo modelu ke +Z) a vrhá stíny. Galerie ukáže GLB vlevo od procedurálního modelu, náměstí 360° ho postaví
   na místo (`&models=/local/models/`). Postup pro Meshy: jedna budova na jeden model, prompt „single building, isolated,
   no ground plane, stylized fantasy, <popis>“, po generování **otexturovat** (Texture), stáhnout GLB, zmenšit
-  (`gltfpack -cc -si 0.1`, cíl ≤ 15 k △ a textura 1024 px) a zapsat do manifestu.
+  (`gltfpack -cc -si 0.1`, cíl ≤ 15 k △ a textura 1024 px) a zapsat do manifestu. Diorama s hliněným okrajem
+  podstavy: v manifestu `"sink": 0.1` (část výšky modelu zapuštěná pod zem).
+  **Ověřeno 2026-12-21** na Kouzelném prameni (`interior.1.33`): Meshy image-to-3D podle kresby
+  `local/out/meshy/pegasus-spring.png` dalo 617 k △ a 32 MB; `gltf-transform weld` → `simplify --ratio 0.03 --error 0.01`
+  → `resize 1024` → bez normal a metallicRoughness textury (roughness 0,85, metal 0) → meshopt = 20,7 k △, 0,7 MB.
+  Kvantované pozice z meshopt se při načtení převádějí na float (`dequantize` v `glb.ts`), jinak se ořízly na ±1.
 - **HoMM2 (T100)** — v mapě nebo savu HoMM2 se nejdřív zkouší klíče HoMM2, pak teprve sdílené z HoMM3 (`glbCandidates`
   v `glb.ts`): `h2.hero.<rasa>` (0 rytíř, 1 barbar, 2 čarodějka, 3 černokněžník, 4 kouzelník, 5 nekromant),
   `h2.creature.<id>` (id bytosti HoMM2 1–66 podle fheroes2, pořadí jmen v `H2_MONSTER_NAMES` v `mp2objects.ts`),

@@ -177,3 +177,28 @@ describe('owner colour by hue (T41, baked AI textures)', () => {
     expect(m.parts.every((p) => p.owner)).toBe(true);
   });
 });
+
+describe('quantized GLB attributes', () => {
+  it('dequantize keeps values beyond ±1 after baking the node scale', async () => {
+    const { BufferGeometry, BufferAttribute, Matrix4 } = await import('three');
+    const { dequantize } = await import('../src/render/models/glb.ts');
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Int16Array([32767, 0, -32767]), 3, true));
+    dequantize(g).applyMatrix4(new Matrix4().makeScale(3, 3, 3));
+    const p = g.getAttribute('position');
+    expect(p.getX(0)).toBeCloseTo(3, 3);
+    expect(p.getZ(0)).toBeCloseTo(-3, 3);
+  });
+});
+
+describe('GLB sink', () => {
+  it('sinks the given part of the height below y = 0', async () => {
+    const { BoxGeometry, Mesh, MeshStandardMaterial, Group } = await import('three');
+    const { normalizeScene } = await import('../src/render/models/glb.ts');
+    const root = new Group().add(new Mesh(new BoxGeometry(1, 2, 1), new MeshStandardMaterial()));
+    const m = normalizeScene(root, 'x', { file: 'x', height: 2, sink: 0.25 }, { w: 5, h: 5 });
+    const b = m.parts[0].geometry.boundingBox!;
+    expect(b.min.y).toBeCloseTo(-0.5, 5);
+    expect(b.max.y).toBeCloseTo(1.5, 5);
+  });
+});

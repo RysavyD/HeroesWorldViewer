@@ -11,7 +11,7 @@
  * footprint). Materials whose name contains `owner` (or the entry's `ownerMaterial`) get the player's colour.
  */
 import type { Hero, MapObject } from '../../model/world.ts';
-import { Box3, CanvasTexture, Color, Matrix4, Mesh, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three';
+import { Box3, CanvasTexture, Float32BufferAttribute, Color, Matrix4, Mesh, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from 'three';
 
 export interface GlbEntry {
   /** File name relative to the manifest. */
@@ -28,6 +28,8 @@ export interface GlbEntry {
    */
   ownerHue?: number;
   ownerHueRange?: number;
+  /** Part of the model height sunk below the ground (0–0.5), e.g. the soil rim of a diorama base from an AI tool. */
+  sink?: number;
   /** Provenance, shown in the gallery and kept in docs/ASSETS.md. */
   source?: string;
   license?: string;
@@ -104,7 +106,7 @@ export function normalizeScene(root: Object3D, key: string, entry: GlbEntry, foo
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const mats: Material[] = Array.isArray(o.material) ? o.material : [o.material];
-    const base = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(turn);
+    const base = dequantize(o.geometry.clone()).applyMatrix4(o.matrixWorld).applyMatrix4(turn);
     if (Array.isArray(o.material) && base.groups.length) {
       // one part per material group
       for (const g of base.groups) {
@@ -128,7 +130,8 @@ export function normalizeScene(root: Object3D, key: string, entry: GlbEntry, foo
   let s = size.y > 0 ? height / size.y : 1;
   if (size.x * s > footprint.w) s = footprint.w / size.x;
   if (size.z * s > footprint.h) s = footprint.h / size.z;
-  const m = new Matrix4().makeScale(s, s, s).multiply(new Matrix4().makeTranslation(-centre.x, -box.min.y, -centre.z));
+  const sink = Math.max(0, Math.min(0.5, entry.sink ?? 0)) * size.y;
+  const m = new Matrix4().makeScale(s, s, s).multiply(new Matrix4().makeTranslation(-centre.x, -box.min.y - sink, -centre.z));
   let triangles = 0;
   for (const p of parts) {
     p.geometry.applyMatrix4(m);
@@ -138,6 +141,21 @@ export function normalizeScene(root: Object3D, key: string, entry: GlbEntry, foo
     triangles += (p.geometry.index ? p.geometry.index.count : p.geometry.getAttribute('position').count) / 3;
   }
   return { key, entry, parts, triangles };
+}
+
+/**
+ * Quantized attributes (meshopt / KHR_mesh_quantization: normalized int16 positions, the scale on the node) to float32,
+ * so that baking the node transform does not clamp them to [-1, 1].
+ */
+export function dequantize(g: BufferGeometry): BufferGeometry {
+  for (const name of ['position', 'normal']) {
+    const a = g.getAttribute(name);
+    if (!a || a.array instanceof Float32Array) continue;
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c);
+    g.setAttribute(name, new Float32BufferAttribute(out, a.itemSize));
+  }
+  return g;
 }
 
 function subGeometry(g: BufferGeometry, start: number, count: number): BufferGeometry {
