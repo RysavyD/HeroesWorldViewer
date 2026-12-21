@@ -385,6 +385,7 @@ Celkem 0,67 MB z rozpočtu 20 MB (stav 2026-12-17, T45).
 |---|---|---|---|---|---|
 | `public/models/hero-might.glb` (0,36 MB, ~5,5 k △) | `hero.might` | Meshy 6 Lite (free), text→3D, prompt níže; zmenšeno, meshopt | CC BY 4.0 | Meshy (vygenerováno) | 2026-12-16 |
 | `public/models/hero-magic.glb` (0,31 MB, ~5,1 k △) | `hero.magic` | Meshy 6 Lite (free), text→3D, mág v modré róbě; zmenšeno, meshopt | CC BY 4.0 | Meshy (vygenerováno) | 2026-12-16 |
+| `public/models/pegasus-spring.glb` (0,7 MB, ~20,7 k △) | `interior.1.33` (Kouzelný pramen, i 40) | Meshy 6 Lite (free), image→3D podle vlastní kresby `local/out/meshy/pegasus-spring.png`; zmenšeno, meshopt, `sink` 0,1 | CC BY 4.0 | Meshy (vygenerováno) | 2026-12-21 |
 
 ## Bytosti z GLB (T41)
 

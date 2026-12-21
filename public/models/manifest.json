@@ -18,5 +18,14 @@
     "author": "Meshy (vygenerováno)",
     "ownerHue": 222,
     "date": "2026-12-16"
+  },
+  "interior.1.33": {
+    "file": "pegasus-spring.glb",
+    "yaw": 0,
+    "sink": 0.1,
+    "source": "Meshy 6 Lite (free), image-to-3D podle kresby (prompt v ASSETS.md), zmenšeno na ~20,7 k trojúhelníků, textura 1024 px, meshopt",
+    "license": "CC BY 4.0",
+    "author": "Meshy (vygenerováno)",
+    "date": "2026-12-21"
   }
 }
